@@ -1,0 +1,41 @@
+[package]
+name = "patcher"
+description = "Builds the English CLANNAD Vita patch from the player's Vita game and Steam release"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[[bin]]
+name = "nagisa"
+path = "src/main.rs"
+
+[dependencies]
+builder = { path = "../builder" }
+clap = { version = "4.6.7", features = ["derive"] }
+ctrlc = { version = "3.5.4", features = ["termination"] }
+ending = { path = "../ending" }
+images = { path = "../images" }
+native = { path = "../native" }
+npdrm = { path = "../npdrm" }
+opening = { path = "../opening" }
+pfs = { path = "../pfs" }
+pt2 = { path = "../pt2" }
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
+sha2 = "0.11"
+tempfile = "3.27.0"
+thiserror = "2"
+
+[dev-dependencies]
+eboot = { path = "../eboot" }
+tblpak = { path = "../tblpak" }
+
+[build-dependencies]
+serde_json = "1.0.152"
+
+[lints]
+workspace = true

@@ -1,0 +1,20 @@
+[package]
+name = "g00"
+description = "RealLive .g00 images, as the Steam release of CLANNAD ships them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+thiserror = "2"
+
+[dev-dependencies]
+sha2 = "0.11"
+
+[lints]
+workspace = true

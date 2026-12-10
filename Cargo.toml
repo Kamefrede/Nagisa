@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Kamefrede/Nagisa"
+readme = "README.md"
+keywords = ["clannad", "vita", "translation", "patch"]
+categories = ["command-line-utilities", "games"]
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+warnings = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+
+# The golden tests repack every archive of the game, 2.7 GB in total.
+[profile.test.package.tblpak]
+opt-level = 3
+
+# The golden tests decode and re-encode every image of the game.
+[profile.test.package.pt2]
+opt-level = 3
+
+# The golden test decodes every g00 of the Steam release.
+[profile.test.package.g00]
+opt-level = 3
+
+# The flow test converts every mapped image.
+[profile.test.package.images]
+opt-level = 3
+
+# The golden test aligns every script against every Steam scene.
+[profile.test.package.builder]
+opt-level = 3
+
+# The flow test decodes and frames every CG of the ending movie.
+[profile.test.package.ending]
+opt-level = 3

@@ -1,0 +1,13 @@
+[env]
+# The native crate links ffmpeg statically from vcpkg (crates/native/README.md). LIBDIR, unlike
+# PATH, hides the system's pkg-config files, so a system ffmpeg can never be linked by accident.
+# A shell variable of the same name overrides this, as macOS and Windows triplets need.
+PKG_CONFIG_LIBDIR = { value = "crates/native/vcpkg_installed/x64-linux-release/lib/pkgconfig", relative = true }
+# The pkg-config crate prefers a variable suffixed with the target. Cross builds to Windows with
+# MinGW use their own vcpkg tree.
+PKG_CONFIG_LIBDIR_x86_64_pc_windows_gnu = { value = "crates/native/vcpkg_installed_mingw/x64-mingw-release/lib/pkgconfig", relative = true }
+PKG_CONFIG_ALLOW_CROSS_x86_64_pc_windows_gnu = "1"
+# ffmpeg-sys-next binds hwcontext_d3d11va.h, whose MinGW d3d11.h pulls in windows.h and with it
+# clang's x86intrin.h. bindgen can't lay out the AMX tile struct in there (conflicting packed and
+# align hints), so mark x86intrin.h as included. No ffmpeg header uses the intrinsics.
+BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu = "-D__X86INTRIN_H"

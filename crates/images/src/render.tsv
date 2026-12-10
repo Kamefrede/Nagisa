@@ -1,0 +1,1583 @@
+image	op	x	y	w	h	arg	text
+imgsys/701deb3	image	-	-	-	-	ui	Config, behaviour tab: rows, selected labels and buttons, help
+imgsys/701deb3	erase	143	7	124	37	clear	-
+imgsys/701deb3	erase	64	89	202	35	clear	-
+imgsys/701deb3	erase	106	168	160	36	clear	-
+imgsys/701deb3	erase	168	396	126	39	clear	-
+imgsys/701deb3	erase	389	398	204	37	clear	-
+imgsys/701deb3	erase	731	397	162	38	clear	-
+imgsys/701deb3	erase	321	15	99	29	column:314,15	-
+imgsys/701deb3	erase	511	16	71	28	column:490,16	-
+imgsys/701deb3	erase	698	16	48	28	column:666,16	-
+imgsys/701deb3	erase	390	96	50	29	column:314,96	-
+imgsys/701deb3	erase	665	97	27	27	column:578,97	-
+imgsys/701deb3	erase	322	175	185	30	column:314,175	-
+imgsys/701deb3	erase	619	175	117	29	column:578,175	-
+imgsys/701deb3	erase	35	525	100	31	column:28,525	-
+imgsys/701deb3	erase	218	526	72	30	column:197,526	-
+imgsys/701deb3	erase	398	526	49	29	column:366,526	-
+imgsys/701deb3	erase	611	525	51	31	column:535,525	-
+imgsys/701deb3	erase	879	527	28	28	column:792,527	-
+imgsys/701deb3	erase	543	582	186	31	column:535,582	-
+imgsys/701deb3	erase	833	582	118	31	column:792,582	-
+imgsys/701deb3	erase	36	683	764	114	clear	-
+imgsys/701deb3	text	2	6	264	40	cfg-label,r	Skip
+imgsys/701deb3	text	2	86	264	40	cfg-label,r	Choice position
+imgsys/701deb3	text	2	166	264	40	cfg-label,r	Voice playback
+imgsys/701deb3	text	28	396	264	40	cfg-label-sel,r	Skip
+imgsys/701deb3	text	327	396	264	40	cfg-label-sel,r	Choice position
+imgsys/701deb3	text	627	396	264	40	cfg-label-sel,r	Voice playback
+imgsys/701deb3	text	298	6	144	48	cfg-button	Read only
+imgsys/701deb3	text	474	6	144	48	cfg-button	All
+imgsys/701deb3	text	650	6	144	48	cfg-button	Off
+imgsys/701deb3	text	298	86	232	48	cfg-button	Center
+imgsys/701deb3	text	562	86	232	48	cfg-button	Bottom
+imgsys/701deb3	text	298	166	232	48	cfg-button	Stop on next page
+imgsys/701deb3	text	562	166	232	48	cfg-button	Don’t stop
+imgsys/701deb3	text	12	516	144	48	cfg-button-sel	Read only
+imgsys/701deb3	text	181	516	144	48	cfg-button-sel	All
+imgsys/701deb3	text	350	516	144	48	cfg-button-sel	Off
+imgsys/701deb3	text	519	516	232	48	cfg-button-sel	Center
+imgsys/701deb3	text	776	516	232	48	cfg-button-sel	Bottom
+imgsys/701deb3	text	519	573	232	48	cfg-button-sel	Stop on next page
+imgsys/701deb3	text	776	573	232	48	cfg-button-sel	Don’t stop
+imgsys/701deb3	text	41	680	770	120	cfg-help,l,wrap,top	{cfg-help-key}Voice playback:{} with “Don’t stop”, a voice keeps playing when you turn the page. It stops when the next page has a voice of its own.
+imgsys/507fc28	image	-	-	-	-	ui	Config, touch tab: rows and selected labels
+imgsys/507fc28	erase	145	9	124	37	clear	-
+imgsys/507fc28	erase	136	91	133	35	clear	-
+imgsys/507fc28	erase	84	169	185	37	clear	-
+imgsys/507fc28	erase	82	249	187	37	clear	-
+imgsys/507fc28	erase	170	398	126	39	clear	-
+imgsys/507fc28	erase	461	400	135	37	clear	-
+imgsys/507fc28	erase	709	398	187	39	clear	-
+imgsys/507fc28	erase	107	466	189	39	clear	-
+imgsys/507fc28	text	2	8	264	40	cfg-label,r	Skip
+imgsys/507fc28	text	2	88	264	40	cfg-label,r	Rewind
+imgsys/507fc28	text	2	168	264	40	cfg-label,r	Jump forward
+imgsys/507fc28	text	2	248	264	40	cfg-label,r	Jump back
+imgsys/507fc28	text	30	398	264	40	cfg-label-sel,r	Skip
+imgsys/507fc28	text	330	398	264	40	cfg-label-sel,r	Rewind
+imgsys/507fc28	text	630	398	264	40	cfg-label-sel,r	Jump forward
+imgsys/507fc28	text	30	466	264	40	cfg-label-sel,r	Jump back
+imgsys/7608a81	image	-	-	-	-	ui	Config, text tab: rows, scales, selected labels and buttons
+imgsys/7608a81	erase	147	12	118	34	clear	-
+imgsys/7608a81	erase	65	89	201	35	clear	-
+imgsys/7608a81	erase	63	169	203	35	clear	-
+imgsys/7608a81	erase	17	249	249	35	clear	-
+imgsys/7608a81	erase	172	401	120	36	clear	-
+imgsys/7608a81	erase	390	398	203	37	clear	-
+imgsys/7608a81	erase	688	398	205	37	clear	-
+imgsys/7608a81	erase	42	466	251	37	clear	-
+imgsys/7608a81	erase	346	176	48	28	column:314,176	-
+imgsys/7608a81	erase	522	176	48	28	column:490,176	-
+imgsys/7608a81	erase	661	176	123	29	column:314,176	-
+imgsys/7608a81	erase	60	526	49	29	column:28,526	-
+imgsys/7608a81	erase	229	526	49	29	column:197,526	-
+imgsys/7608a81	erase	361	525	124	31	column:28,525	-
+imgsys/7608a81	erase	302	15	95	28	column:314,175	-
+imgsys/7608a81	erase	425	14	110	30	column:314,174	-
+imgsys/7608a81	erase	585	14	53	29	column:576,14	-
+imgsys/7608a81	erase	703	14	78	30	column:314,174	-
+imgsys/7608a81	erase	16	639	96	29	column:28,525	-
+imgsys/7608a81	erase	134	638	115	31	column:28,524	-
+imgsys/7608a81	erase	293	638	54	30	column:284,638	-
+imgsys/7608a81	erase	408	638	79	31	column:28,524	-
+imgsys/7608a81	erase	286	81	47	24	clear	-
+imgsys/7608a81	erase	758	80	47	25	clear	-
+imgsys/7608a81	erase	286	241	69	24	clear	-
+imgsys/7608a81	erase	758	241	47	24	clear	-
+imgsys/7608a81	text	2	9	264	40	cfg-label,r	Font
+imgsys/7608a81	text	2	86	264	40	cfg-label,r	Text speed
+imgsys/7608a81	text	2	166	264	40	cfg-label,r	Mark read text
+imgsys/7608a81	text	2	246	264	40	cfg-label,r	Transparency
+imgsys/7608a81	text	26	399	264	40	cfg-label-sel,r	Font
+imgsys/7608a81	text	327	396	264	40	cfg-label-sel,r	Text speed
+imgsys/7608a81	text	627	396	264	40	cfg-label-sel,r	Mark read text
+imgsys/7608a81	text	27	464	264	40	cfg-label-sel,r	Transparency
+imgsys/7608a81	text	298	166	144	48	cfg-button	On
+imgsys/7608a81	text	474	166	144	48	cfg-button	Off
+imgsys/7608a81	text	650	166	144	48	cfg-button	Choices only
+imgsys/7608a81	text	12	516	144	48	cfg-button-sel	On
+imgsys/7608a81	text	181	516	144	48	cfg-button-sel	Off
+imgsys/7608a81	text	350	516	144	48	cfg-button-sel	Choices only
+imgsys/7608a81	text	298	6	103	48	cfg-button	Gothic
+imgsys/7608a81	text	429	6	103	48	cfg-button	Rounded
+imgsys/7608a81	text	560	6	103	48	cfg-button-serif	Serif
+imgsys/7608a81	text	691	6	103	48	cfg-button	Modern
+imgsys/7608a81	text	12	630	103	48	cfg-button-sel	Gothic
+imgsys/7608a81	text	140	630	103	48	cfg-button-sel	Rounded
+imgsys/7608a81	text	268	630	103	48	cfg-button-serif-sel	Serif
+imgsys/7608a81	text	396	630	103	48	cfg-button-sel	Modern
+imgsys/7608a81	text	288	77	160	32	cfg-scale,l	Slow
+imgsys/7608a81	text	643	76	160	32	cfg-scale,r	Fast
+imgsys/7608a81	text	288	237	160	32	cfg-scale,l	Opaque
+imgsys/7608a81	text	643	237	160	32	cfg-scale,r	Clear
+imgsys/b670eff	image	-	-	-	-	ui	Config, volume tab: rows, selected labels and buttons
+imgsys/b670eff	erase	172	10	95	36	clear	-
+imgsys/b670eff	erase	166	171	101	35	clear	-
+imgsys/b670eff	erase	112	251	155	35	clear	-
+imgsys/b670eff	erase	104	328	160	36	clear	-
+imgsys/b670eff	erase	197	399	97	38	clear	-
+imgsys/b670eff	erase	791	400	103	37	clear	-
+imgsys/b670eff	erase	137	468	157	37	clear	-
+imgsys/b670eff	erase	429	465	162	38	clear	-
+imgsys/b670eff	erase	390	336	48	28	column:314,336	-
+imgsys/b670eff	erase	654	336	48	28	column:578,336	-
+imgsys/b670eff	erase	611	526	49	29	column:535,526	-
+imgsys/b670eff	erase	868	526	49	29	column:792,526	-
+imgsys/b670eff	text	2	8	264	40	cfg-label,r	Voice
+imgsys/b670eff	text	2	168	264	40	cfg-label,r	SFX
+imgsys/b670eff	text	2	248	264	40	cfg-label,r	System sounds
+imgsys/b670eff	text	2	326	264	40	cfg-label,r	Voice output
+imgsys/b670eff	text	28	398	264	40	cfg-label-sel,r	Voice
+imgsys/b670eff	text	628	398	264	40	cfg-label-sel,r	SFX
+imgsys/b670eff	text	28	466	264	40	cfg-label-sel,r	System sounds
+imgsys/b670eff	text	325	464	264	40	cfg-label-sel,r	Voice output
+imgsys/b670eff	text	298	326	232	48	cfg-button	On
+imgsys/b670eff	text	562	326	232	48	cfg-button	Off
+imgsys/b670eff	text	519	516	232	48	cfg-button-sel	On
+imgsys/b670eff	text	776	516	232	48	cfg-button-sel	Off
+imgsys/273b93c	image	-	-	-	-	ui	Config, sound tab: rows and selected labels
+imgsys/273b93c	erase	166	91	101	35	clear	-
+imgsys/273b93c	erase	112	171	155	35	clear	-
+imgsys/273b93c	erase	491	400	103	37	clear	-
+imgsys/273b93c	erase	737	400	157	37	clear	-
+imgsys/273b93c	text	2	88	264	40	cfg-label,r	SFX
+imgsys/273b93c	text	2	168	264	40	cfg-label,r	System sounds
+imgsys/273b93c	text	328	398	264	40	cfg-label-sel,r	SFX
+imgsys/273b93c	text	628	398	264	40	cfg-label-sel,r	System sounds
+imgsys/4174fe8	image	-	-	-	-	ui	Config, auto mode tab: rows, scales, selected labels, help
+imgsys/4174fe8	erase	32	11	235	36	clear	-
+imgsys/4174fe8	erase	129	89	136	36	clear	-
+imgsys/4174fe8	erase	57	400	237	38	clear	-
+imgsys/4174fe8	erase	454	398	138	38	clear	-
+imgsys/4174fe8	erase	285	1	107	25	clear	-
+imgsys/4174fe8	erase	678	1	128	25	clear	-
+imgsys/4174fe8	erase	285	81	48	24	clear	-
+imgsys/4174fe8	erase	758	81	48	24	clear	-
+imgsys/4174fe8	erase	36	683	758	120	clear	-
+imgsys/4174fe8	erase	36	797	767	74	clear	-
+imgsys/4174fe8	text	2	9	264	40	cfg-label,r	Wait per character
+imgsys/4174fe8	text	2	87	264	40	cfg-label,r	Base wait
+imgsys/4174fe8	text	28	399	264	40	cfg-label-sel,r	Wait per character
+imgsys/4174fe8	text	326	397	264	40	cfg-label-sel,r	Base wait
+imgsys/4174fe8	text	287	0	200	29	cfg-scale,l	0 s per char
+imgsys/4174fe8	text	604	0	200	29	cfg-scale,r	0.2 s per char
+imgsys/4174fe8	text	287	77	200	32	cfg-scale,l	0 s
+imgsys/4174fe8	text	604	77	200	32	cfg-scale,r	3 s
+imgsys/4174fe8	text	41	680	770	120	cfg-help,l,wrap,top	{cfg-help-key}Wait per character:{} in auto mode, the wait after a message is fully shown, set per character of the message.
+imgsys/4174fe8	text	41	794	770	80	cfg-help,l,wrap,top	{cfg-help-key}Base wait:{} a fixed wait added on top of the wait per character.
+imgsys/27245d5	image	-	-	-	-	ui	Config, colour tone tab: rows, selected labels and buttons, help, notice
+imgsys/27245d5	erase	37	2	710	34	clear	-
+imgsys/27245d5	erase	98	79	168	35	clear	-
+imgsys/27245d5	erase	123	398	170	37	clear	-
+imgsys/27245d5	erase	123	466	170	37	clear	-
+imgsys/27245d5	erase	322	85	98	30	column:314,85	-
+imgsys/27245d5	erase	501	84	90	30	column:490,84	-
+imgsys/27245d5	erase	676	84	91	30	column:666,84	-
+imgsys/27245d5	erase	36	525	99	31	column:28,525	-
+imgsys/27245d5	erase	208	524	91	31	column:197,524	-
+imgsys/27245d5	erase	376	524	92	31	column:366,524	-
+imgsys/27245d5	erase	39	683	557	34	clear	-
+imgsys/27245d5	erase	39	762	651	35	clear	-
+imgsys/27245d5	erase	39	842	688	35	clear	-
+imgsys/27245d5	erase	48	927	662	40	rows	-
+imgsys/27245d5	text	39	0	760	38	cfg-help,l	Corrects the game’s colors to look closer to the PC version.
+imgsys/27245d5	text	2	76	264	40	cfg-label,r	Color tone
+imgsys/27245d5	text	27	396	264	40	cfg-label-sel,r	Color tone
+imgsys/27245d5	text	27	464	264	40	cfg-label-off,r	Color tone
+imgsys/27245d5	text	298	76	144	48	cfg-button	None
+imgsys/27245d5	text	474	76	144	48	cfg-button	Type A
+imgsys/27245d5	text	650	76	144	48	cfg-button	Type B
+imgsys/27245d5	text	12	516	144	48	cfg-button-sel	None
+imgsys/27245d5	text	181	516	144	48	cfg-button-sel	Type A
+imgsys/27245d5	text	350	516	144	48	cfg-button-sel	Type B
+imgsys/27245d5	text	41	680	770	40	cfg-help,l,wrap,top	{cfg-help-key}None:{} no color correction.
+imgsys/27245d5	text	41	760	770	40	cfg-help,l,wrap,top	{cfg-help-key}Type A:{} tones down colors that look too vivid.
+imgsys/27245d5	text	41	840	770	40	cfg-help,l,wrap,top	{cfg-help-key}Type B:{} removes a pale yellow tint.
+imgsys/27245d5	text	52	925	658	44	cfg-notice,l	Set the color tone from the title screen.
+imgsys/3d133cf	image	-	-	-	-	ui	Config, buttons tab: rows, selected labels and buttons
+imgsys/3d133cf	erase	2	7	266	37	clear	-
+imgsys/3d133cf	erase	2	88	266	36	clear	-
+imgsys/3d133cf	erase	99	168	167	36	clear	-
+imgsys/3d133cf	erase	100	248	166	36	clear	-
+imgsys/3d133cf	erase	28	328	237	36	clear	-
+imgsys/3d133cf	erase	27	396	268	39	clear	-
+imgsys/3d133cf	erase	327	397	268	38	clear	-
+imgsys/3d133cf	erase	724	397	169	38	clear	-
+imgsys/3d133cf	erase	125	465	168	38	clear	-
+imgsys/3d133cf	erase	353	465	239	38	clear	-
+imgsys/3d133cf	erase	344	15	140	30	column:314,15	-
+imgsys/3d133cf	erase	618	15	121	30	column:578,15	-
+imgsys/3d133cf	erase	344	95	140	30	column:314,95	-
+imgsys/3d133cf	erase	618	95	121	30	column:578,95	-
+imgsys/3d133cf	erase	329	175	86	29	column:314,175	-
+imgsys/3d133cf	erase	473	175	151	29	column:666,175	-
+imgsys/3d133cf	erase	698	176	50	28	column:666,176	-
+imgsys/3d133cf	erase	330	256	87	28	column:314,256	-
+imgsys/3d133cf	erase	474	255	150	29	column:666,175	-
+imgsys/3d133cf	erase	698	256	50	28	column:666,256	-
+imgsys/3d133cf	erase	338	335	155	29	column:314,335	-
+imgsys/3d133cf	erase	654	336	50	28	column:578,336	-
+imgsys/3d133cf	erase	43	525	87	30	column:28,525	-
+imgsys/3d133cf	erase	180	525	151	30	column:366,525	-
+imgsys/3d133cf	erase	398	526	51	29	column:366,526	-
+imgsys/3d133cf	erase	565	525	141	31	column:535,525	-
+imgsys/3d133cf	erase	832	525	122	31	column:792,525	-
+imgsys/3d133cf	erase	44	583	88	30	column:28,583	-
+imgsys/3d133cf	erase	181	582	150	31	column:366,525	-
+imgsys/3d133cf	erase	398	583	51	29	column:366,583	-
+imgsys/3d133cf	erase	559	582	156	30	column:535,582	-
+imgsys/3d133cf	erase	868	583	51	29	column:792,583	-
+imgsys/3d133cf	text	2	6	264	40	cfg-label,r	R button (skip)
+imgsys/3d133cf	text	2	86	264	40	cfg-label,r	L button (rewind)
+imgsys/3d133cf	text	2	166	264	40	cfg-label,r	D-pad right
+imgsys/3d133cf	text	2	246	264	40	cfg-label,r	D-pad left
+imgsys/3d133cf	text	2	326	264	40	cfg-label,r	START button
+imgsys/3d133cf	text	29	396	264	40	cfg-label-sel,r	R button (skip)
+imgsys/3d133cf	text	329	396	264	40	cfg-label-sel,r	L button (rewind)
+imgsys/3d133cf	text	627	396	264	40	cfg-label-sel,r	D-pad right
+imgsys/3d133cf	text	27	464	264	40	cfg-label-sel,r	D-pad left
+imgsys/3d133cf	text	326	464	264	40	cfg-label-sel,r	START button
+imgsys/3d133cf	text	298	6	232	48	cfg-button	While held
+imgsys/3d133cf	text	562	6	232	48	cfg-button	Toggle
+imgsys/3d133cf	text	298	86	232	48	cfg-button	While held
+imgsys/3d133cf	text	562	86	232	48	cfg-button	Toggle
+imgsys/3d133cf	text	298	166	144	48	cfg-button	Dangopedia
+imgsys/3d133cf	text	474	166	144	48	cfg-button	Next line
+imgsys/3d133cf	text	650	166	144	48	cfg-button	Same as R
+imgsys/3d133cf	text	298	246	144	48	cfg-button	Previous line
+imgsys/3d133cf	text	474	246	144	48	cfg-button	Same as L
+imgsys/3d133cf	text	650	246	144	48	cfg-button	None
+imgsys/3d133cf	text	298	326	232	48	cfg-button	Quick save
+imgsys/3d133cf	text	562	326	232	48	cfg-button	None
+imgsys/3d133cf	text	12	516	144	48	cfg-button-sel	Dangopedia
+imgsys/3d133cf	text	181	516	144	48	cfg-button-sel	Next line
+imgsys/3d133cf	text	350	516	144	48	cfg-button-sel	Same as R
+imgsys/3d133cf	text	519	516	232	48	cfg-button-sel	While held
+imgsys/3d133cf	text	776	516	232	48	cfg-button-sel	Toggle
+imgsys/3d133cf	text	12	573	144	48	cfg-button-sel	Previous line
+imgsys/3d133cf	text	181	573	144	48	cfg-button-sel	Same as L
+imgsys/3d133cf	text	350	573	144	48	cfg-button-sel	None
+imgsys/3d133cf	text	519	573	232	48	cfg-button-sel	Quick save
+imgsys/3d133cf	text	776	573	232	48	cfg-button-sel	None
+imgsys/b8391bf	image	-	-	-	-	ui	Config, controls tab: row, selected label and buttons
+imgsys/b8391bf	erase	130	9	135	35	clear	-
+imgsys/b8391bf	erase	156	398	137	37	clear	-
+imgsys/b8391bf	erase	388	15	51	30	column:313,15	-
+imgsys/b8391bf	erase	632	16	91	28	column:577,16	-
+imgsys/b8391bf	erase	610	525	52	31	column:535,525	-
+imgsys/b8391bf	erase	847	526	92	29	column:792,526	-
+imgsys/b8391bf	text	2	6	264	40	cfg-label,r	Controls
+imgsys/b8391bf	text	27	396	264	40	cfg-label-sel,r	Controls
+imgsys/b8391bf	text	297	6	232	48	cfg-button	Basic
+imgsys/b8391bf	text	561	6	232	48	cfg-button	Custom
+imgsys/b8391bf	text	519	516	232	48	cfg-button-sel	Basic
+imgsys/b8391bf	text	776	516	232	48	cfg-button-sel	Custom
+imgsys/9bcfba8	image	-	-	-	-	ui	Config header and tab bar (colour tone tab unavailable)
+imgsys/9bcfba8	erase	11	11	143	38	rows	-
+imgsys/9bcfba8	erase	206	16	50	27	rows	-
+imgsys/9bcfba8	erase	271	16	70	26	rows	-
+imgsys/9bcfba8	erase	354	17	69	25	rows	-
+imgsys/9bcfba8	erase	437	17	85	25	rows	-
+imgsys/9bcfba8	erase	535	17	114	25	rows	-
+imgsys/9bcfba8	erase	660	17	86	25	rows	-
+imgsys/9bcfba8	erase	759	16	69	26	rows	-
+imgsys/9bcfba8	erase	831	17	64	25	rows	-
+imgsys/9bcfba8	text	12	6	144	44	cfg-title,l	Config
+imgsys/9bcfba8	text	202	10	58	39	tab,c	Game
+imgsys/9bcfba8	text	267	10	78	38	tab,c	Buttons
+imgsys/9bcfba8	text	350	11	78	37	tab,c	Touch
+imgsys/9bcfba8	text	434	11	91	37	tab,c	Text
+imgsys/9bcfba8	text	532	11	120	37	tab,c	Auto
+imgsys/9bcfba8	text	657	11	92	37	tab,c	Sound
+imgsys/9bcfba8	text	756	10	75	38	tab,c	Voice
+imgsys/9bcfba8	text	835	11	56	37	tab-dis,c	Color
+imgsys/ebcd8cf	image	-	-	-	-	ui	Config header and tab bar
+imgsys/ebcd8cf	erase	11	11	143	38	rows	-
+imgsys/ebcd8cf	erase	206	16	50	27	rows	-
+imgsys/ebcd8cf	erase	271	16	70	26	rows	-
+imgsys/ebcd8cf	erase	354	17	69	25	rows	-
+imgsys/ebcd8cf	erase	437	17	85	25	rows	-
+imgsys/ebcd8cf	erase	535	17	114	25	rows	-
+imgsys/ebcd8cf	erase	660	17	86	25	rows	-
+imgsys/ebcd8cf	erase	759	16	69	26	rows	-
+imgsys/ebcd8cf	erase	831	16	64	26	rows	-
+imgsys/ebcd8cf	text	12	6	144	44	cfg-title,l	Config
+imgsys/ebcd8cf	text	202	10	58	39	tab,c	Game
+imgsys/ebcd8cf	text	267	10	78	38	tab,c	Buttons
+imgsys/ebcd8cf	text	350	11	78	37	tab,c	Touch
+imgsys/ebcd8cf	text	434	11	91	37	tab,c	Text
+imgsys/ebcd8cf	text	532	11	120	37	tab,c	Auto
+imgsys/ebcd8cf	text	657	11	92	37	tab,c	Sound
+imgsys/ebcd8cf	text	756	10	75	38	tab,c	Voice
+imgsys/ebcd8cf	text	835	10	56	38	tab-off,c	Color
+imgsys/2d2f561	image	-	-	-	-	ui	Config header and tab bar, older five-tab layout
+imgsys/2d2f561	erase	11	10	161	39	rows	-
+imgsys/2d2f561	erase	402	16	50	27	rows	-
+imgsys/2d2f561	erase	466	17	88	25	rows	-
+imgsys/2d2f561	erase	558	17	144	25	rows	-
+imgsys/2d2f561	erase	698	16	70	26	rows	-
+imgsys/2d2f561	erase	776	16	115	27	rows	-
+imgsys/2d2f561	text	12	6	160	44	cfg-title,l	Config
+imgsys/2d2f561	text	401	10	52	39	tab,c	Game
+imgsys/2d2f561	text	465	11	90	37	tab,c	Text
+imgsys/2d2f561	text	557	11	146	37	tab,c	Auto
+imgsys/2d2f561	text	697	10	72	38	tab,c	Volume
+imgsys/2d2f561	text	775	10	117	39	tab,c	Touch
+imgsys/038cb1e	image	-	-	-	-	ui	Config: selected tab labels and the bottom buttons
+imgsys/038cb1e	erase	3	3	52	29	clear	-
+imgsys/038cb1e	erase	61	2	73	29	clear	-
+imgsys/038cb1e	erase	138	4	72	27	clear	-
+imgsys/038cb1e	erase	216	3	87	29	clear	-
+imgsys/038cb1e	erase	307	4	117	27	clear	-
+imgsys/038cb1e	erase	427	4	89	27	clear	-
+imgsys/038cb1e	erase	519	2	72	29	clear	-
+imgsys/038cb1e	erase	593	3	52	29	clear	-
+imgsys/038cb1e	erase	672	3	52	29	clear	-
+imgsys/038cb1e	erase	5	221	50	27	clear	-
+imgsys/038cb1e	erase	63	220	71	27	clear	-
+imgsys/038cb1e	erase	140	222	70	25	clear	-
+imgsys/038cb1e	erase	218	221	85	27	clear	-
+imgsys/038cb1e	erase	309	222	115	25	clear	-
+imgsys/038cb1e	erase	429	222	87	25	clear	-
+imgsys/038cb1e	erase	521	220	70	27	clear	-
+imgsys/038cb1e	erase	595	221	50	27	clear	-
+imgsys/038cb1e	erase	52	170	169	28	column:238,170	-
+imgsys/038cb1e	erase	297	171	72	27	column:382,171	-
+imgsys/038cb1e	erase	442	171	199	27	column:656,171	-
+imgsys/038cb1e	erase	715	171	95	27	column:824,171	-
+imgsys/038cb1e	text	0	0	58	38	tab-sel,c	Game
+imgsys/038cb1e	text	58	0	78	37	tab-sel,c	Buttons
+imgsys/038cb1e	text	135	0	78	37	tab-sel,c	Touch
+imgsys/038cb1e	text	214	0	91	38	tab-sel,c	Text
+imgsys/038cb1e	text	306	0	120	37	tab-sel,c	Auto
+imgsys/038cb1e	text	426	0	92	37	tab-sel,c	Sound
+imgsys/038cb1e	text	518	0	75	37	tab-sel,c	Voice
+imgsys/038cb1e	text	591	0	56	38	tab-sel,c	Color
+imgsys/038cb1e	text	670	0	56	38	tab-off-sel,c	Color
+imgsys/038cb1e	text	1	215	58	39	tab,c	Game
+imgsys/038cb1e	text	60	214	78	39	tab,c	Buttons
+imgsys/038cb1e	text	136	216	78	37	tab,c	Touch
+imgsys/038cb1e	text	215	215	91	39	tab,c	Text
+imgsys/038cb1e	text	306	216	120	37	tab,c	Auto
+imgsys/038cb1e	text	426	216	92	37	tab,c	Sound
+imgsys/038cb1e	text	518	214	75	39	tab,c	Voice
+imgsys/038cb1e	text	592	215	56	39	tab,c	Color
+imgsys/038cb1e	text	53	166	184	38	pill,l	Restore defaults
+imgsys/038cb1e	text	298	166	83	38	pill,l	Close
+imgsys/038cb1e	text	442	166	213	38	pill,l	Key config
+imgsys/038cb1e	text	716	166	107	38	pill,l	Play
+imgsys/1251528	image	-	-	-	-	ui	Config: selected tab labels and the bottom buttons
+imgsys/1251528	erase	3	3	52	29	clear	-
+imgsys/1251528	erase	61	2	73	29	clear	-
+imgsys/1251528	erase	138	4	72	27	clear	-
+imgsys/1251528	erase	216	3	87	29	clear	-
+imgsys/1251528	erase	307	4	117	27	clear	-
+imgsys/1251528	erase	427	4	89	27	clear	-
+imgsys/1251528	erase	519	2	72	29	clear	-
+imgsys/1251528	erase	593	3	52	29	clear	-
+imgsys/1251528	erase	672	3	52	29	clear	-
+imgsys/1251528	erase	52	170	169	28	column:238,170	-
+imgsys/1251528	erase	297	171	72	27	column:382,171	-
+imgsys/1251528	erase	442	171	199	27	column:656,171	-
+imgsys/1251528	erase	715	171	95	27	column:824,171	-
+imgsys/1251528	text	0	0	58	38	tab-sel,c	Game
+imgsys/1251528	text	58	0	78	37	tab-sel,c	Buttons
+imgsys/1251528	text	135	0	78	37	tab-sel,c	Touch
+imgsys/1251528	text	214	0	91	38	tab-sel,c	Text
+imgsys/1251528	text	306	0	120	37	tab-sel,c	Auto
+imgsys/1251528	text	426	0	92	37	tab-sel,c	Sound
+imgsys/1251528	text	518	0	75	37	tab-sel,c	Voice
+imgsys/1251528	text	591	0	56	38	tab-sel,c	Color
+imgsys/1251528	text	670	0	56	38	tab-off-sel,c	Color
+imgsys/1251528	text	53	166	184	38	pill,l	Restore defaults
+imgsys/1251528	text	298	166	83	38	pill,l	Close
+imgsys/1251528	text	442	166	213	38	pill,l	Key config
+imgsys/1251528	text	716	166	107	38	pill,l	Play
+imgsys/dfa02bd	image	-	-	-	-	ui	Backlog bar buttons
+imgsys/dfa02bd	erase	147	24	114	28	column:276,24	-
+imgsys/dfa02bd	erase	340	24	343	28	column:692,24	-
+imgsys/dfa02bd	erase	756	25	72	27	column:841,25	-
+imgsys/dfa02bd	text	147	20	128	38	pill,l	Play voice
+imgsys/dfa02bd	text	341	20	350	38	pill,l	Resume from this message
+imgsys/dfa02bd	text	757	20	83	38	pill,l	Close
+imgsys/72003f6	image	-	-	-	-	ui	Save and load screen: titles and buttons
+imgsys/72003f6	erase	53	88	96	27	column:162,88	-
+imgsys/72003f6	erase	49	136	72	27	column:134,136	-
+imgsys/72003f6	erase	368	211	96	28	column:478,211	-
+imgsys/72003f6	erase	17	181	112	38	clear	-
+imgsys/72003f6	erase	178	182	106	38	clear	-
+imgsys/72003f6	text	53	83	108	38	pill,l	Delete
+imgsys/72003f6	text	50	131	83	38	pill,l	Close
+imgsys/72003f6	text	369	207	108	38	pill,l	Confirm
+imgsys/72003f6	text	19	175	150	50	menu-big,l	Save
+imgsys/72003f6	text	180	176	150	50	menu-big,l	Load
+imgsys/d0bda3f	image	-	-	-	-	ui	Confirm, cancel and restore-defaults buttons
+imgsys/d0bda3f	erase	95	10	58	26	column:24,10	-
+imgsys/d0bda3f	erase	69	58	111	26	column:24,58	-
+imgsys/d0bda3f	erase	42	106	164	27	column:24,106	-
+imgsys/d0bda3f	text	22	5	204	37	menu-button,c	OK
+imgsys/d0bda3f	text	22	53	204	37	menu-button,c	Cancel
+imgsys/d0bda3f	text	22	101	204	37	menu-button,c	Restore defaults
+imgsys/e1cae38	image	-	-	-	-	ui	Wide confirm button
+imgsys/e1cae38	erase	541	82	55	30	column:535,82	-
+imgsys/e1cae38	text	400	70	196	54	menu-ok,r	OK
+imgsys/82a23a5	image	-	-	-	-	ui	System menu: item labels (unavailable and available) and buttons
+imgsys/82a23a5	erase	13	111	127	28	column:26,111	-
+imgsys/82a23a5	erase	168	111	127	28	column:26,111	-
+imgsys/82a23a5	erase	323	111	127	28	column:26,111	-
+imgsys/82a23a5	erase	478	111	127	28	column:26,111	-
+imgsys/82a23a5	erase	636	111	167	28	column:26,111	-
+imgsys/82a23a5	erase	836	111	167	28	column:26,111	-
+imgsys/82a23a5	erase	13	273	127	28	column:26,273	-
+imgsys/82a23a5	erase	168	273	127	28	column:26,273	-
+imgsys/82a23a5	erase	323	273	127	28	column:26,273	-
+imgsys/82a23a5	erase	478	273	127	28	column:26,273	-
+imgsys/82a23a5	erase	636	273	167	28	column:26,273	-
+imgsys/82a23a5	erase	836	273	167	28	column:26,273	-
+imgsys/82a23a5	erase	49	475	72	27	column:134,475	-
+imgsys/82a23a5	erase	196	474	96	28	column:306,474	-
+imgsys/82a23a5	text	20	109	113	32	menu-label,c	Save
+imgsys/82a23a5	text	175	109	113	32	menu-label,c	Load
+imgsys/82a23a5	text	330	109	113	32	menu-label,c	Config
+imgsys/82a23a5	text	485	109	113	32	menu-label,c	Title
+imgsys/82a23a5	text	643	109	153	32	menu-label,c	Quick save
+imgsys/82a23a5	text	843	109	153	32	menu-label,c	Quick load
+imgsys/82a23a5	text	20	271	113	32	menu-label,c	Save
+imgsys/82a23a5	text	175	271	113	32	menu-label,c	Load
+imgsys/82a23a5	text	330	271	113	32	menu-label,c	Config
+imgsys/82a23a5	text	485	271	113	32	menu-label,c	Title
+imgsys/82a23a5	text	643	271	153	32	menu-label,c	Quick save
+imgsys/82a23a5	text	843	271	153	32	menu-label,c	Quick load
+imgsys/82a23a5	text	50	470	83	38	pill,l	Close
+imgsys/82a23a5	text	197	470	108	38	pill,l	Confirm
+imgsys/c609530	image	-	-	-	-	ui	Music and CG rooms: buttons
+imgsys/c609530	erase	52	520	96	25	column:178,520	-
+imgsys/c609530	erase	237	518	103	28	column:363,518	-
+imgsys/c609530	erase	49	558	50	27	column:133,558	-
+imgsys/c609530	erase	234	559	72	27	column:318,559	-
+imgsys/c609530	erase	49	598	110	28	column:166,598	-
+imgsys/c609530	erase	51	680	47	25	column:178,680	-
+imgsys/c609530	erase	239	678	99	28	column:363,678	-
+imgsys/c609530	erase	49	718	50	27	column:133,718	-
+imgsys/c609530	erase	234	719	72	27	column:318,719	-
+imgsys/c609530	text	42	514	135	37	pill,l	MUSIC
+imgsys/c609530	text	227	514	135	37	pill,l	Music Mode
+imgsys/c609530	text	42	554	90	37	pill,l	Select
+imgsys/c609530	text	227	554	90	37	pill,l	Close
+imgsys/c609530	text	42	594	123	37	pill,l	Play/Stop
+imgsys/c609530	text	42	674	135	37	pill,l	CG
+imgsys/c609530	text	227	674	135	37	pill,l	CG Mode
+imgsys/c609530	text	42	714	90	37	pill,l	Select
+imgsys/c609530	text	227	714	90	37	pill,l	Close
+imgsys/2e51eff	image	-	-	-	-	ui	Name change screen: title, field labels, help
+imgsys/2e51eff	erase	66	44	164	50	smooth	-
+imgsys/2e51eff	erase	286	140	58	31	ink:12	-
+imgsys/2e51eff	erase	488	140	58	31	ink:12	-
+imgsys/2e51eff	erase	162	430	680	104	rows	-
+imgsys/2e51eff	text	70	44	300	50	name-title,l	Name change
+imgsys/2e51eff	text	280	140	120	31	name-label,l	Last
+imgsys/2e51eff	text	482	140	120	31	name-label,l	First
+imgsys/2e51eff	text	166	430	690	108	name-help,l,top	You can change the protagonist’s name.\nYou can enter up to 16 alphanumeric characters for each name.\nChanging the name turns the voice output off.
+imgsys/5466257	image	-	-	-	-	ui	CG mode header: completion label
+imgsys/5466257	erase	776	20	72	30	smooth	-
+imgsys/5466257	text	640	18	206	34	completion,r	Completion
+imgsys/f863137	image	-	-	-	-	ui	Music mode header: completion label
+imgsys/f863137	erase	776	20	72	30	smooth	-
+imgsys/f863137	text	640	18	206	34	completion,r	Completion
+imgsys/f2521cf	image	-	-	-	-	story	Config voice list: character names (lists a character a first-time player should not see yet)
+imgsys/f2521cf	erase	140	23	36	34	clear	-
+imgsys/f2521cf	erase	438	21	38	36	clear	-
+imgsys/f2521cf	erase	141	87	70	35	clear	-
+imgsys/f2521cf	erase	439	85	72	37	clear	-
+imgsys/f2521cf	erase	140	150	72	35	clear	-
+imgsys/f2521cf	erase	438	148	74	37	clear	-
+imgsys/f2521cf	erase	141	214	36	35	clear	-
+imgsys/f2521cf	erase	439	212	38	37	clear	-
+imgsys/f2521cf	erase	143	278	102	36	clear	-
+imgsys/f2521cf	erase	441	276	104	38	clear	-
+imgsys/f2521cf	erase	140	342	109	36	clear	-
+imgsys/f2521cf	erase	438	340	111	38	clear	-
+imgsys/f2521cf	erase	140	406	37	36	clear	-
+imgsys/f2521cf	erase	438	404	39	38	clear	-
+imgsys/f2521cf	erase	140	470	109	35	clear	-
+imgsys/f2521cf	erase	438	468	111	37	clear	-
+imgsys/f2521cf	erase	140	534	74	35	clear	-
+imgsys/f2521cf	erase	438	532	76	37	clear	-
+imgsys/f2521cf	erase	142	599	70	34	clear	-
+imgsys/f2521cf	erase	440	597	72	36	clear	-
+imgsys/f2521cf	erase	141	662	71	36	clear	-
+imgsys/f2521cf	erase	439	660	73	38	clear	-
+imgsys/f2521cf	erase	140	726	73	36	clear	-
+imgsys/f2521cf	erase	438	724	75	38	clear	-
+imgsys/f2521cf	erase	140	790	72	35	clear	-
+imgsys/f2521cf	erase	438	788	74	37	clear	-
+imgsys/f2521cf	erase	140	854	74	36	clear	-
+imgsys/f2521cf	erase	438	852	76	38	clear	-
+imgsys/f2521cf	erase	140	918	73	35	clear	-
+imgsys/f2521cf	erase	438	916	75	37	clear	-
+imgsys/f2521cf	erase	141	982	71	36	clear	-
+imgsys/f2521cf	erase	439	980	73	38	clear	-
+imgsys/f2521cf	erase	141	1110	71	36	clear	-
+imgsys/f2521cf	erase	439	1108	73	38	clear	-
+imgsys/f2521cf	erase	141	1173	102	36	clear	-
+imgsys/f2521cf	erase	439	1171	104	38	clear	-
+imgsys/f2521cf	erase	140	1238	108	35	clear	-
+imgsys/f2521cf	erase	438	1236	110	37	clear	-
+imgsys/f2521cf	erase	141	1303	34	34	clear	-
+imgsys/f2521cf	erase	439	1301	36	36	clear	-
+imgsys/f2521cf	text	142	20	210	40	list-name,l	Nagisa
+imgsys/f2521cf	text	440	19	160	40	list-name-sel,l	Nagisa
+imgsys/f2521cf	text	143	84	209	40	list-name,l	Fuko
+imgsys/f2521cf	text	441	84	159	40	list-name-sel,l	Fuko
+imgsys/f2521cf	text	142	148	210	40	list-name,l	Tomoyo
+imgsys/f2521cf	text	440	146	160	40	list-name-sel,l	Tomoyo
+imgsys/f2521cf	text	143	212	209	40	list-name,l	Kyou
+imgsys/f2521cf	text	441	210	159	40	list-name-sel,l	Kyou
+imgsys/f2521cf	text	145	276	207	40	list-name,l	Kotomi
+imgsys/f2521cf	text	443	275	157	40	list-name-sel,l	Kotomi
+imgsys/f2521cf	text	142	340	210	40	list-name,l	Yukine
+imgsys/f2521cf	text	440	339	160	40	list-name-sel,l	Yukine
+imgsys/f2521cf	text	142	404	210	40	list-name,l	Ryou
+imgsys/f2521cf	text	440	403	160	40	list-name-sel,l	Ryou
+imgsys/f2521cf	text	142	468	210	40	list-name,l	Misae
+imgsys/f2521cf	text	440	466	160	40	list-name-sel,l	Misae
+imgsys/f2521cf	text	142	532	210	40	list-name,l	Mei
+imgsys/f2521cf	text	440	530	160	40	list-name-sel,l	Mei
+imgsys/f2521cf	text	144	596	208	40	list-name,l	Kouko
+imgsys/f2521cf	text	442	595	158	40	list-name-sel,l	Kouko
+imgsys/f2521cf	text	143	660	209	40	list-name,l	Sanae
+imgsys/f2521cf	text	441	659	159	40	list-name-sel,l	Sanae
+imgsys/f2521cf	text	142	724	210	40	list-name,l	Akio
+imgsys/f2521cf	text	440	723	160	40	list-name-sel,l	Akio
+imgsys/f2521cf	text	142	788	210	40	list-name,l	Sunohara
+imgsys/f2521cf	text	440	786	160	40	list-name-sel,l	Sunohara
+imgsys/f2521cf	text	142	852	210	40	list-name,l	Yoshino
+imgsys/f2521cf	text	440	851	160	40	list-name-sel,l	Yoshino
+imgsys/f2521cf	text	142	916	210	40	list-name,l	Kappei
+imgsys/f2521cf	text	440	914	160	40	list-name-sel,l	Kappei
+imgsys/f2521cf	text	143	980	209	40	list-name,l	Naoyuki
+imgsys/f2521cf	text	441	979	159	40	list-name-sel,l	Naoyuki
+imgsys/f2521cf	text	143	1108	209	40	list-name,l	Koumura
+imgsys/f2521cf	text	441	1107	159	40	list-name-sel,l	Koumura
+imgsys/f2521cf	text	143	1171	209	40	list-name,l	Botan
+imgsys/f2521cf	text	441	1170	159	40	list-name-sel,l	Botan
+imgsys/f2521cf	text	142	1236	210	40	list-name,l	Other
+imgsys/f2521cf	text	440	1234	160	40	list-name-sel,l	Other
+imgsys/f2521cf	text	143	1300	209	40	list-name,l	Ushio
+imgsys/f2521cf	text	441	1299	159	40	list-name-sel,l	Ushio
+imgsys/dea9a40	image	-	-	-	-	story	Music mode track list (track titles name characters and late-game pieces)
+imgsys/dea9a40	erase	16	4	23	24	clear	-
+imgsys/dea9a40	erase	15	36	48	24	clear	-
+imgsys/dea9a40	erase	16	68	65	24	clear	-
+imgsys/dea9a40	erase	17	100	168	25	clear	-
+imgsys/dea9a40	erase	16	132	25	24	clear	-
+imgsys/dea9a40	erase	17	164	179	24	clear	-
+imgsys/dea9a40	erase	15	196	179	25	clear	-
+imgsys/dea9a40	erase	15	292	254	24	clear	-
+imgsys/dea9a40	erase	12	324	114	25	clear	-
+imgsys/dea9a40	erase	13	356	161	25	clear	-
+imgsys/dea9a40	erase	14	388	48	25	clear	-
+imgsys/dea9a40	erase	14	420	193	25	clear	-
+imgsys/dea9a40	erase	14	452	189	26	clear	-
+imgsys/dea9a40	erase	14	484	140	26	clear	-
+imgsys/dea9a40	erase	15	516	90	24	clear	-
+imgsys/dea9a40	erase	14	547	248	26	clear	-
+imgsys/dea9a40	erase	14	579	342	27	clear	-
+imgsys/dea9a40	erase	16	611	314	26	clear	-
+imgsys/dea9a40	erase	17	644	89	24	clear	-
+imgsys/dea9a40	erase	16	675	44	25	clear	-
+imgsys/dea9a40	erase	16	708	111	24	clear	-
+imgsys/dea9a40	erase	15	740	114	24	clear	-
+imgsys/dea9a40	erase	15	772	48	25	clear	-
+imgsys/dea9a40	erase	16	804	159	26	clear	-
+imgsys/dea9a40	erase	15	836	140	26	clear	-
+imgsys/dea9a40	erase	16	868	91	24	clear	-
+imgsys/dea9a40	erase	16	900	47	24	clear	-
+imgsys/dea9a40	erase	16	932	68	25	clear	-
+imgsys/dea9a40	erase	15	964	85	25	clear	-
+imgsys/dea9a40	erase	16	996	113	25	clear	-
+imgsys/dea9a40	erase	16	1028	91	24	clear	-
+imgsys/dea9a40	erase	16	1059	159	26	clear	-
+imgsys/dea9a40	erase	16	1091	176	26	clear	-
+imgsys/dea9a40	erase	17	1124	70	25	clear	-
+imgsys/dea9a40	erase	15	1156	112	25	clear	-
+imgsys/dea9a40	erase	16	1188	206	26	clear	-
+imgsys/dea9a40	erase	16	1220	70	24	clear	-
+imgsys/dea9a40	erase	17	1252	189	24	clear	-
+imgsys/dea9a40	erase	13	1284	70	25	clear	-
+imgsys/dea9a40	erase	16	1315	86	25	clear	-
+imgsys/dea9a40	erase	15	1348	117	24	clear	-
+imgsys/dea9a40	erase	17	1412	153	24	clear	-
+imgsys/dea9a40	text	16	0	450	32	track,l	Ushio
+imgsys/dea9a40	text	16	32	450	32	track,l	Fantasy
+imgsys/dea9a40	text	16	64	450	32	track,l	Fantasy II
+imgsys/dea9a40	text	16	96	450	32	track,l	Town, Flow of Time, People
+imgsys/dea9a40	text	16	128	450	32	track,l	Nagisa
+imgsys/dea9a40	text	16	160	450	32	track,l	Nagisa (Separation at the foot of the hill)
+imgsys/dea9a40	text	16	192	450	32	track,l	Like the Wind
+imgsys/dea9a40	text	16	288	450	32	track,l	Hurry, Starfish
+imgsys/dea9a40	text	16	320	450	32	track,l	Her Determination
+imgsys/dea9a40	text	16	352	450	32	track,l	Tea Party in the Reference Room
+imgsys/dea9a40	text	16	384	450	32	track,l	Spring Breeze
+imgsys/dea9a40	text	16	416	450	32	track,l	Spring Breeze -afternoon-
+imgsys/dea9a40	text	16	449	450	32	track,l	Spring Breeze -tempo up-
+imgsys/dea9a40	text	16	481	450	32	track,l	Spring Breeze -piano-
+imgsys/dea9a40	text	16	512	450	32	track,l	Country Lane
+imgsys/dea9a40	text	16	544	450	32	track,l	Meaningful Ways to Pass the Time
+imgsys/dea9a40	text	16	576	450	32	track,l	Meaningful Ways to Pass the Time -guitar-
+imgsys/dea9a40	text	16	608	450	32	track,l	Meaningful Ways to Pass the Time -sax-
+imgsys/dea9a40	text	16	640	450	32	track,l	The Days’ Leisure
+imgsys/dea9a40	text	16	672	450	32	track,l	Dumb
+imgsys/dea9a40	text	16	704	450	32	track,l	A pair of Idiots
+imgsys/dea9a40	text	16	736	450	32	track,l	Return to Ashes
+imgsys/dea9a40	text	16	768	450	32	track,l	Existence
+imgsys/dea9a40	text	16	801	450	32	track,l	Existence -e.piano-
+imgsys/dea9a40	text	16	833	450	32	track,l	Existence -piano-
+imgsys/dea9a40	text	16	864	450	32	track,l	Phase of the Moon
+imgsys/dea9a40	text	16	896	450	32	track,l	Incessant
+imgsys/dea9a40	text	16	928	450	32	track,l	Roaring Tides
+imgsys/dea9a40	text	16	960	450	32	track,l	Roaring Tides II
+imgsys/dea9a40	text	16	992	450	32	track,l	To the Same Heights
+imgsys/dea9a40	text	16	1024	450	32	track,l	Shining in the Sky
+imgsys/dea9a40	text	16	1056	450	32	track,l	The Place Where Wishes Come True
+imgsys/dea9a40	text	16	1088	450	32	track,l	The Place Where Wishes Come True II
+imgsys/dea9a40	text	16	1120	450	32	track,l	White Clovers
+imgsys/dea9a40	text	16	1152	450	32	track,l	Distant Years
+imgsys/dea9a40	text	16	1185	450	32	track,l	Distant Years -piano-
+imgsys/dea9a40	text	16	1216	450	32	track,l	Summertime
+imgsys/dea9a40	text	16	1248	450	32	track,l	Country Train
+imgsys/dea9a40	text	16	1280	450	32	track,l	Snowfield
+imgsys/dea9a40	text	16	1312	450	32	track,l	Mag Mell
+imgsys/dea9a40	text	16	1344	450	32	track,l	“Two Shadows”
+imgsys/dea9a40	text	16	1408	450	32	track,l	Tiny Palms
+imgsys/017b67d	image	-	-	-	-	ui	Boot notice: autosave
+imgsys/017b67d	erase	60	160	840	222	clear	-
+imgsys/017b67d	text	65	157	840	230	boot,l,wrap,top	This game saves its system data (completion records, unlocked pictures and music, and settings) automatically when you finish the game, right after you save, and right after you change the settings.\nWhile it saves, do not remove the memory card or turn off the system.
+imgsys/06c8cf9	image	-	-	-	-	ui	Boot notice: work of fiction
+imgsys/06c8cf9	erase	120	150	715	230	clear	-
+imgsys/06c8cf9	text	125	145	715	240	boot-wide,l,wrap,top	This story is a work of fiction.\nIts characters, places and organizations have no connection to real ones.\nWhen you drive a car, ride a moped or a bicycle, follow the traffic rules and ride safely.
+imgsys/3bdc87f	image	-	-	-	-	ui	Unavailable-item buttons
+imgsys/3bdc87f	erase	83	21	214	32	rows	-
+imgsys/3bdc87f	erase	53	117	274	32	rows	-
+imgsys/3bdc87f	text	44	12	296	52	unavailable,c	Can’t be selected
+imgsys/3bdc87f	text	20	108	344	52	unavailable,c	Can’t be selected now
+imgsys/c5ef6a4	image	-	-	-	-	ui	Custom controls screen: labels, buttons, action list
+imgsys/c5ef6a4	erase	130	130	132	44	clear	-
+imgsys/c5ef6a4	erase	396	130	130	44	clear	-
+imgsys/c5ef6a4	erase	692	130	100	44	clear	-
+imgsys/c5ef6a4	erase	70	212	192	44	clear	-
+imgsys/c5ef6a4	erase	70	294	192	44	clear	-
+imgsys/c5ef6a4	erase	690	294	104	44	clear	-
+imgsys/c5ef6a4	erase	70	376	192	44	clear	-
+imgsys/c5ef6a4	erase	634	376	160	44	clear	-
+imgsys/c5ef6a4	erase	42	458	218	44	clear	-
+imgsys/c5ef6a4	erase	280	458	248	44	clear	-
+imgsys/c5ef6a4	erase	102	540	160	44	clear	-
+imgsys/c5ef6a4	erase	336	540	192	44	clear	-
+imgsys/c5ef6a4	erase	826	56	106	30	column:824,56	-
+imgsys/c5ef6a4	erase	840	108	78	30	column:824,108	-
+imgsys/c5ef6a4	erase	852	160	52	30	column:824,160	-
+imgsys/c5ef6a4	erase	852	212	54	30	column:824,212	-
+imgsys/c5ef6a4	erase	810	264	136	30	column:826,108	-
+imgsys/c5ef6a4	erase	864	308	148	36	column:826,102	-
+imgsys/c5ef6a4	erase	630	442	54	30	column:558,442	-
+imgsys/c5ef6a4	erase	888	442	30	30	column:804,442	-
+imgsys/c5ef6a4	erase	12	606	224	30	column:826,108	-
+imgsys/c5ef6a4	erase	306	606	130	30	column:272,606	-
+imgsys/c5ef6a4	erase	564	606	106	30	column:518,606	-
+imgsys/c5ef6a4	erase	810	606	104	30	column:764,606	-
+imgsys/c5ef6a4	erase	3	651	253	28	clear	-
+imgsys/c5ef6a4	erase	223	659	8	8	copy:259,659	-
+imgsys/c5ef6a4	erase	241	659	8	8	copy:259,659	-
+imgsys/c5ef6a4	erase	343	651	249	28	clear	-
+imgsys/c5ef6a4	erase	581	659	8	8	copy:599,659	-
+imgsys/c5ef6a4	erase	683	651	215	28	clear	-
+imgsys/c5ef6a4	erase	885	659	8	8	copy:903,659	-
+imgsys/c5ef6a4	erase	3	683	103	30	clear	-
+imgsys/c5ef6a4	erase	61	693	8	8	copy:115,693	-
+imgsys/c5ef6a4	erase	79	693	8	8	copy:115,693	-
+imgsys/c5ef6a4	erase	97	693	8	8	copy:115,693	-
+imgsys/c5ef6a4	erase	343	685	105	28	clear	-
+imgsys/c5ef6a4	erase	437	693	8	8	copy:455,693	-
+imgsys/c5ef6a4	erase	683	683	193	32	clear	-
+imgsys/c5ef6a4	erase	813	693	8	8	copy:885,693	-
+imgsys/c5ef6a4	erase	831	693	8	8	copy:885,693	-
+imgsys/c5ef6a4	erase	849	693	8	8	copy:885,693	-
+imgsys/c5ef6a4	erase	867	693	8	8	copy:885,693	-
+imgsys/c5ef6a4	erase	3	717	195	32	clear	-
+imgsys/c5ef6a4	erase	169	727	8	8	copy:205,727	-
+imgsys/c5ef6a4	erase	187	727	8	8	copy:205,727	-
+imgsys/c5ef6a4	erase	343	717	127	30	clear	-
+imgsys/c5ef6a4	erase	437	727	8	8	copy:473,727	-
+imgsys/c5ef6a4	erase	455	727	8	8	copy:473,727	-
+imgsys/c5ef6a4	erase	683	719	141	28	clear	-
+imgsys/c5ef6a4	erase	813	727	8	8	copy:831,727	-
+imgsys/c5ef6a4	erase	3	753	195	28	clear	-
+imgsys/c5ef6a4	erase	169	761	8	8	copy:205,761	-
+imgsys/c5ef6a4	erase	187	761	8	8	copy:205,761	-
+imgsys/c5ef6a4	erase	343	751	289	30	clear	-
+imgsys/c5ef6a4	erase	563	761	8	8	copy:635,761	-
+imgsys/c5ef6a4	erase	581	761	8	8	copy:635,761	-
+imgsys/c5ef6a4	erase	599	761	8	8	copy:635,761	-
+imgsys/c5ef6a4	erase	617	761	8	8	copy:635,761	-
+imgsys/c5ef6a4	erase	683	751	291	30	clear	-
+imgsys/c5ef6a4	erase	957	761	8	8	copy:975,761	-
+imgsys/c5ef6a4	erase	3	785	167	30	clear	-
+imgsys/c5ef6a4	erase	133	795	8	8	copy:169,795	-
+imgsys/c5ef6a4	erase	151	795	8	8	copy:169,795	-
+imgsys/c5ef6a4	erase	343	787	161	28	clear	-
+imgsys/c5ef6a4	erase	473	795	8	8	copy:509,795	-
+imgsys/c5ef6a4	erase	491	795	8	8	copy:509,795	-
+imgsys/c5ef6a4	erase	683	787	159	28	clear	-
+imgsys/c5ef6a4	erase	831	795	8	8	copy:849,795	-
+imgsys/c5ef6a4	erase	3	821	287	28	clear	-
+imgsys/c5ef6a4	erase	223	829	8	8	copy:295,829	-
+imgsys/c5ef6a4	erase	241	829	8	8	copy:295,829	-
+imgsys/c5ef6a4	erase	259	829	8	8	copy:295,829	-
+imgsys/c5ef6a4	erase	277	829	8	8	copy:295,829	-
+imgsys/c5ef6a4	text	2	126	260	52	ctl-label,r	Skip
+imgsys/c5ef6a4	text	266	126	260	52	ctl-label,r	Base wait
+imgsys/c5ef6a4	text	532	126	260	52	ctl-label,r	Voice
+imgsys/c5ef6a4	text	2	208	260	52	ctl-label,r	Choice position
+imgsys/c5ef6a4	text	2	290	260	52	ctl-label,r	Text speed
+imgsys/c5ef6a4	text	534	290	260	52	ctl-label,r	SFX
+imgsys/c5ef6a4	text	2	372	260	52	ctl-label,r	Mark read text
+imgsys/c5ef6a4	text	534	372	260	52	ctl-label,r	System sounds
+imgsys/c5ef6a4	text	0	454	260	52	ctl-label,r	Wait per character
+imgsys/c5ef6a4	text	268	454	260	52	ctl-label,r	Transparency
+imgsys/c5ef6a4	text	2	536	260	52	ctl-label,r	Voice playback
+imgsys/c5ef6a4	text	268	536	260	52	ctl-label,r	Switch controls
+imgsys/c5ef6a4	text	816	49	124	42	ctl-plate,c	Read only
+imgsys/c5ef6a4	text	816	101	124	42	ctl-plate,c	All
+imgsys/c5ef6a4	text	816	153	124	42	ctl-plate,c	Off
+imgsys/c5ef6a4	text	816	205	124	42	ctl-plate,c	On
+imgsys/c5ef6a4	text	816	257	124	42	ctl-plate,c	Choices only
+imgsys/c5ef6a4	text	870	307	136	38	ctl-plate,c	OK
+imgsys/c5ef6a4	text	550	435	212	42	ctl-plate,c	Center
+imgsys/c5ef6a4	text	796	435	212	42	ctl-plate,c	Bottom
+imgsys/c5ef6a4	text	18	599	212	42	ctl-plate,c	Stop on next page
+imgsys/c5ef6a4	text	264	599	212	42	ctl-plate,c	Don’t stop
+imgsys/c5ef6a4	text	510	599	212	42	ctl-plate,c	Basic
+imgsys/c5ef6a4	text	756	599	212	42	ctl-plate,c	Custom
+imgsys/c5ef6a4	text	4	648	322	34	ctl-action,l	Advance / confirm
+imgsys/c5ef6a4	text	332	648	336	34	ctl-action,l	Show whole message
+imgsys/c5ef6a4	text	672	648	348	34	ctl-action,l	Back one message
+imgsys/c5ef6a4	text	4	682	322	34	ctl-action,l	Skip
+imgsys/c5ef6a4	text	332	682	336	34	ctl-action,l	Rewind
+imgsys/c5ef6a4	text	672	682	348	34	ctl-action,l	Skip (lock)
+imgsys/c5ef6a4	text	4	716	322	34	ctl-action,l	Rewind (lock)
+imgsys/c5ef6a4	text	332	716	336	34	ctl-action,l	Backlog
+imgsys/c5ef6a4	text	672	716	348	34	ctl-action,l	Auto mode
+imgsys/c5ef6a4	text	4	750	322	34	ctl-action,l	System menu
+imgsys/c5ef6a4	text	332	750	336	34	ctl-action,l	Jump to next choice
+imgsys/c5ef6a4	text	672	750	348	34	ctl-action,l	Jump to previous choice
+imgsys/c5ef6a4	text	4	784	322	34	ctl-action,l	Quick save
+imgsys/c5ef6a4	text	332	784	336	34	ctl-action,l	Quick load
+imgsys/c5ef6a4	text	672	784	348	34	ctl-action,l	Hide window
+imgsys/c5ef6a4	text	4	818	322	34	ctl-action,l	Take a screenshot
+imgcg/62d6ffc	image	-	-	-	-	story	Story carryover notice
+imgcg/62d6ffc	erase	70	30	610	32	fill:#cfc9c1	-
+imgcg/62d6ffc	text	44	24	672	44	dlg,c	Starting with your play data from Nagisa’s story carried over.
+imgcg/be5cef7	image	-	-	-	-	story	Story carryover save dialog and Yes/No buttons
+imgcg/be5cef7	erase	40	41	824	33	fill:#c7c1b8	-
+imgcg/be5cef7	erase	26	73	858	32	rows	-
+imgcg/be5cef7	erase	26	105	858	28	rows	-
+imgcg/be5cef7	erase	970	4	57	28	column:948,4	-
+imgcg/be5cef7	erase	970	40	57	28	column:948,40	-
+imgcg/be5cef7	erase	958	75	75	29	column:948,75	-
+imgcg/be5cef7	erase	958	111	75	29	column:948,111	-
+imgcg/be5cef7	text	44	40	816	34	dlg,c	Your play data from Nagisa’s story carries over when AFTER STORY begins.
+imgcg/be5cef7	text	26	72	858	34	dlg,c	Save this play data?
+imgcg/be5cef7	text	26	104	858	30	dlg-note,c	(Saving overwrites the previous play data.)
+imgcg/be5cef7	text	945	2	105	34	dlg-yes,c	Yes
+imgcg/be5cef7	text	945	37	105	34	dlg-yes-hi,c	Yes
+imgcg/be5cef7	text	945	72	105	34	dlg-yes,c	No
+imgcg/be5cef7	text	945	107	105	34	dlg-yes-hi,c	No
+imgcg/7c9cf63	image	-	-	-	-	story	Narration line (Vita only)
+imgcg/7c9cf63	erase	247	257	254	32	clear	-
+imgcg/7c9cf63	text	84	249	600	48	narration,c	—Thank you...
+imgcg/aa9e6d3	image	-	-	-	-	story	Narration line (Vita only)
+imgcg/aa9e6d3	erase	217	257	314	32	clear	-
+imgcg/aa9e6d3	text	84	249	600	48	narration,c	Hey, long time no see—...
+imgcg/102a78f	image	-	-	-	-	story	Handwritten note on the violin (Vita only)
+imgcg/102a78f	erase	470	260	330	176	ink:12	-
+imgcg/102a78f	erase	473	436	327	6	ink:12	-
+imgcg/102a78f	erase	477	442	323	6	ink:12	-
+imgcg/102a78f	erase	481	448	319	6	ink:12	-
+imgcg/102a78f	erase	485	454	315	6	ink:12	-
+imgcg/102a78f	erase	489	460	311	6	ink:12	-
+imgcg/102a78f	erase	493	466	307	6	ink:12	-
+imgcg/102a78f	erase	497	472	303	6	ink:12	-
+imgcg/102a78f	erase	501	478	299	6	ink:12	-
+imgcg/102a78f	erase	506	484	294	6	ink:12	-
+imgcg/102a78f	erase	510	490	290	6	ink:12	-
+imgcg/102a78f	erase	514	496	286	6	ink:12	-
+imgcg/102a78f	erase	518	502	282	6	ink:12	-
+imgcg/102a78f	erase	522	508	278	6	ink:12	-
+imgcg/102a78f	erase	526	514	274	6	ink:12	-
+imgcg/102a78f	text	446	354	291	52	note,c,rot=-48.6	From all of us, to Kotomi
+imgcg/102a78f	text	547	354	298	52	note,c,rot=-50.0	A better sound than before {note-mark}♪
+imgcg/776ac0d	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
+imgcg/776ac0d	erase	0	0	1024	910	clear	-
+imgcg/776ac0d	fade	0	0	640	20	fade-small,45,20	@seen:6416:468
+imgcg/c2a7fa8	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
+imgcg/c2a7fa8	erase	0	0	1024	910	clear	-
+imgcg/c2a7fa8	fade	0	0	640	20	fade-small,45,20	@seen:6416:466
+imgscr/941ba18	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
+imgscr/941ba18	erase	0	0	1024	1360	clear	-
+imgscr/941ba18	fade	0	0	960	30	fade-large,45,30	@seen:6416:468
+imgscr/5ebba86	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
+imgscr/5ebba86	erase	0	0	1024	1360	clear	-
+imgscr/5ebba86	fade	0	0	960	30	fade-large,45,30	@seen:6416:466
+imgcg/9323214	image	-	-	-	-	story	Baseball game stat cards and scoreboard
+imgcg/9323214	erase	13	34	123	27	cols	-
+imgcg/9323214	erase	260	13	252	18	clear	-
+imgcg/9323214	erase	260	31	252	33	rows	-
+imgcg/9323214	erase	8	70	80	42	rows	-
+imgcg/9323214	erase	13	117	127	42	rows	-
+imgcg/9323214	erase	198	117	126	42	rows	-
+imgcg/9323214	erase	382	117	88	42	rows	-
+imgcg/9323214	erase	15	163	126	42	rows	-
+imgcg/9323214	erase	198	163	127	42	rows	-
+imgcg/9323214	erase	382	163	88	42	rows	-
+imgcg/9323214	erase	529	35	153	28	cols	-
+imgcg/9323214	erase	712	14	312	17	clear	-
+imgcg/9323214	erase	712	31	311	33	rows	-
+imgcg/9323214	erase	520	70	80	42	rows	-
+imgcg/9323214	erase	525	117	131	42	rows	-
+imgcg/9323214	erase	710	117	129	42	rows	-
+imgcg/9323214	erase	894	117	88	42	rows	-
+imgcg/9323214	erase	527	163	131	42	rows	-
+imgcg/9323214	erase	709	163	130	42	rows	-
+imgcg/9323214	erase	894	163	88	42	rows	-
+imgcg/9323214	erase	531	209	123	42	rows	-
+imgcg/9323214	erase	711	209	128	42	rows	-
+imgcg/9323214	erase	521	255	383	42	rows	-
+imgcg/9323214	erase	14	430	88	27	cols	-
+imgcg/9323214	erase	261	409	251	18	clear	-
+imgcg/9323214	erase	261	427	251	33	rows	-
+imgcg/9323214	erase	8	466	80	42	rows	-
+imgcg/9323214	erase	13	513	129	42	rows	-
+imgcg/9323214	erase	198	513	129	42	rows	-
+imgcg/9323214	erase	382	513	88	42	rows	-
+imgcg/9323214	erase	15	559	126	42	rows	-
+imgcg/9323214	erase	197	559	134	42	rows	-
+imgcg/9323214	erase	382	559	93	42	rows	-
+imgcg/9323214	erase	374	835	70	12	cols	-
+imgcg/9323214	erase	445	826	70	32	cols	-
+imgcg/9323214	erase	516	825	70	34	cols	-
+imgcg/9323214	erase	588	825	70	36	cols	-
+imgcg/9323214	erase	659	824	70	36	cols	-
+imgcg/9323214	erase	730	822	70	39	cols	-
+imgcg/9323214	erase	813	822	44	39	cols	-
+imgcg/9323214	erase	887	823	45	38	cols	-
+imgcg/9323214	erase	10	900	355	26	rows	-
+imgcg/9323214	erase	49	964	273	39	rows	-
+imgcg/9323214	text	9	32	200	31	stat-position,l	Second
+imgcg/9323214	text	153	9	356	56	stat-name-red,r	Sunohara Mei
+imgcg/9323214	text	11	70	76	42	stat,l	AVG
+imgcg/9323214	text	11	117	128	42	stat,l	PA
+imgcg/9323214	text	196	117	127	42	stat,l	H
+imgcg/9323214	text	379	117	90	42	stat,l	RBI
+imgcg/9323214	text	11	163	129	42	stat,l	BB
+imgcg/9323214	text	196	163	128	42	stat,l	E
+imgcg/9323214	text	379	163	90	42	stat,l	SO
+imgcg/9323214	text	521	32	200	31	stat-position,l	Pitcher
+imgcg/9323214	text	665	9	356	56	stat-name-blue,r	Furukawa Akio
+imgcg/9323214	text	523	70	76	42	stat,l	AVG
+imgcg/9323214	text	523	117	132	42	stat,l	PA
+imgcg/9323214	text	708	117	130	42	stat,l	H
+imgcg/9323214	text	891	117	90	42	stat,l	RBI
+imgcg/9323214	text	523	163	134	42	stat,l	BB
+imgcg/9323214	text	708	163	130	42	stat,l	E
+imgcg/9323214	text	891	163	90	42	stat,l	SO
+imgcg/9323214	text	523	209	130	42	stat,l	ER
+imgcg/9323214	text	708	209	130	42	stat,l	ERA
+imgcg/9323214	text	525	255	288	42	stat,l	IP  1 2/3
+imgcg/9323214	text	9	428	200	31	stat-position,l	Right
+imgcg/9323214	text	153	405	356	56	stat-name-red,r	Ibuki Fuko
+imgcg/9323214	text	11	466	76	42	stat,l	AVG
+imgcg/9323214	text	11	513	130	42	stat,l	PA
+imgcg/9323214	text	196	513	130	42	stat,l	H
+imgcg/9323214	text	379	513	90	42	stat,l	RBI
+imgcg/9323214	text	11	559	129	42	stat,l	BB
+imgcg/9323214	text	196	559	134	42	stat,l	E
+imgcg/9323214	text	379	559	95	42	stat,l	SO
+imgcg/9323214	text	376	814	66	56	score-head,c	1
+imgcg/9323214	text	447	814	66	56	score-head,c	2
+imgcg/9323214	text	518	814	66	56	score-head,c	3
+imgcg/9323214	text	590	814	66	56	score-head,c	4
+imgcg/9323214	text	661	814	66	56	score-head,c	5
+imgcg/9323214	text	732	814	66	56	score-head,c	6
+imgcg/9323214	text	803	814	66	56	score-head,c	7
+imgcg/9323214	text	875	814	66	56	score-head,c	8
+imgcg/9323214	text	10	876	356	67	score-team,c	Smell Like Teen Spirits
+imgcg/9323214	text	10	950	356	67	score-team,c	Furukawa Bakers
+imgcg/e9248c4	image	-	-	-	-	story	Baseball game stat cards
+imgcg/e9248c4	erase	13	34	186	28	cols	-
+imgcg/e9248c4	erase	200	15	312	16	clear	-
+imgcg/e9248c4	erase	200	31	312	33	rows	-
+imgcg/e9248c4	erase	8	70	80	42	rows	-
+imgcg/e9248c4	erase	13	117	127	42	rows	-
+imgcg/e9248c4	erase	198	117	128	42	rows	-
+imgcg/e9248c4	erase	382	117	88	42	rows	-
+imgcg/e9248c4	erase	15	163	126	42	rows	-
+imgcg/e9248c4	erase	197	163	134	42	rows	-
+imgcg/e9248c4	erase	382	163	88	42	rows	-
+imgcg/e9248c4	erase	529	36	153	28	cols	-
+imgcg/e9248c4	erase	826	15	198	17	clear	-
+imgcg/e9248c4	erase	826	32	196	33	rows	-
+imgcg/e9248c4	erase	520	71	80	42	rows	-
+imgcg/e9248c4	erase	525	118	129	42	rows	-
+imgcg/e9248c4	erase	710	118	132	42	rows	-
+imgcg/e9248c4	erase	894	118	88	42	rows	-
+imgcg/e9248c4	erase	527	164	126	42	rows	-
+imgcg/e9248c4	erase	709	164	130	42	rows	-
+imgcg/e9248c4	erase	894	164	88	42	rows	-
+imgcg/e9248c4	erase	531	210	121	42	rows	-
+imgcg/e9248c4	erase	711	210	128	42	rows	-
+imgcg/e9248c4	erase	521	256	383	42	rows	-
+imgcg/e9248c4	erase	14	431	120	27	cols	-
+imgcg/e9248c4	erase	315	411	197	16	clear	-
+imgcg/e9248c4	erase	315	427	197	33	rows	-
+imgcg/e9248c4	erase	8	466	80	42	rows	-
+imgcg/e9248c4	erase	13	513	127	42	rows	-
+imgcg/e9248c4	erase	198	513	126	42	rows	-
+imgcg/e9248c4	erase	382	513	88	42	rows	-
+imgcg/e9248c4	erase	15	559	126	42	rows	-
+imgcg/e9248c4	erase	198	559	127	42	rows	-
+imgcg/e9248c4	erase	382	559	88	42	rows	-
+imgcg/e9248c4	erase	525	431	124	28	cols	-
+imgcg/e9248c4	erase	772	409	252	19	clear	-
+imgcg/e9248c4	erase	772	428	250	33	rows	-
+imgcg/e9248c4	erase	520	467	80	42	rows	-
+imgcg/e9248c4	erase	525	514	127	42	rows	-
+imgcg/e9248c4	erase	710	514	126	42	rows	-
+imgcg/e9248c4	erase	894	514	87	42	rows	-
+imgcg/e9248c4	erase	527	560	126	42	rows	-
+imgcg/e9248c4	erase	709	560	128	42	rows	-
+imgcg/e9248c4	erase	894	560	88	42	rows	-
+imgcg/e9248c4	erase	12	826	91	27	cols	-
+imgcg/e9248c4	erase	207	805	305	17	clear	-
+imgcg/e9248c4	erase	207	822	305	33	rows	-
+imgcg/e9248c4	erase	8	861	80	42	rows	-
+imgcg/e9248c4	erase	13	908	127	42	rows	-
+imgcg/e9248c4	erase	198	908	126	42	rows	-
+imgcg/e9248c4	erase	382	908	88	42	rows	-
+imgcg/e9248c4	erase	15	954	126	42	rows	-
+imgcg/e9248c4	erase	197	954	128	42	rows	-
+imgcg/e9248c4	erase	382	954	88	42	rows	-
+imgcg/e9248c4	erase	529	827	85	27	cols	-
+imgcg/e9248c4	erase	712	807	312	16	clear	-
+imgcg/e9248c4	erase	712	823	310	33	rows	-
+imgcg/e9248c4	erase	520	862	80	42	rows	-
+imgcg/e9248c4	erase	525	909	127	42	rows	-
+imgcg/e9248c4	erase	710	909	126	42	rows	-
+imgcg/e9248c4	erase	894	909	91	42	rows	-
+imgcg/e9248c4	erase	527	955	126	42	rows	-
+imgcg/e9248c4	erase	709	955	128	42	rows	-
+imgcg/e9248c4	erase	894	955	88	42	rows	-
+imgcg/e9248c4	text	9	32	200	31	stat-position,l	Catcher
+imgcg/e9248c4	text	153	9	356	56	stat-name-blue,r	Sunohara Youhei
+imgcg/e9248c4	text	11	70	76	42	stat,l	AVG
+imgcg/e9248c4	text	11	117	128	42	stat,l	PA
+imgcg/e9248c4	text	196	117	129	42	stat,l	H
+imgcg/e9248c4	text	379	117	90	42	stat,l	RBI
+imgcg/e9248c4	text	11	163	129	42	stat,l	BB
+imgcg/e9248c4	text	196	163	134	42	stat,l	E
+imgcg/e9248c4	text	379	163	90	42	stat,l	SO
+imgcg/e9248c4	text	521	33	200	31	stat-position,l	Pitcher
+imgcg/e9248c4	text	665	10	356	56	stat-name-red,r	Furukawa Nagisa
+imgcg/e9248c4	text	523	71	76	42	stat,l	AVG
+imgcg/e9248c4	text	523	118	130	42	stat,l	PA
+imgcg/e9248c4	text	708	118	133	42	stat,l	H
+imgcg/e9248c4	text	891	118	90	42	stat,l	RBI
+imgcg/e9248c4	text	523	164	129	42	stat,l	BB
+imgcg/e9248c4	text	708	164	130	42	stat,l	E
+imgcg/e9248c4	text	891	164	90	42	stat,l	SO
+imgcg/e9248c4	text	523	210	128	42	stat,l	ER
+imgcg/e9248c4	text	708	210	130	42	stat,l	ERA
+imgcg/e9248c4	text	525	256	288	42	stat,l	IP  6 1/3
+imgcg/e9248c4	text	9	428	200	31	stat-position,l	Shortstop
+imgcg/e9248c4	text	153	405	356	56	stat-name-red,r	Fujibayashi Kyou
+imgcg/e9248c4	text	11	466	76	42	stat,l	AVG
+imgcg/e9248c4	text	11	513	128	42	stat,l	PA
+imgcg/e9248c4	text	196	513	127	42	stat,l	H
+imgcg/e9248c4	text	379	513	90	42	stat,l	RBI
+imgcg/e9248c4	text	11	559	129	42	stat,l	BB
+imgcg/e9248c4	text	196	559	128	42	stat,l	E
+imgcg/e9248c4	text	379	559	90	42	stat,l	SO
+imgcg/e9248c4	text	521	429	200	31	stat-position,l	Center
+imgcg/e9248c4	text	665	406	356	56	stat-name-red,r	Sakagami Tomoyo
+imgcg/e9248c4	text	523	467	76	42	stat,l	AVG
+imgcg/e9248c4	text	523	514	128	42	stat,l	PA
+imgcg/e9248c4	text	708	514	127	42	stat,l	H
+imgcg/e9248c4	text	891	514	89	42	stat,l	RBI
+imgcg/e9248c4	text	523	560	129	42	stat,l	BB
+imgcg/e9248c4	text	708	560	128	42	stat,l	E
+imgcg/e9248c4	text	891	560	90	42	stat,l	SO
+imgcg/e9248c4	text	9	823	200	31	stat-position,l	Third
+imgcg/e9248c4	text	153	800	356	56	stat-name-red,r	Sagara Misae
+imgcg/e9248c4	text	11	861	76	42	stat,l	AVG
+imgcg/e9248c4	text	11	908	128	42	stat,l	PA
+imgcg/e9248c4	text	196	908	127	42	stat,l	H
+imgcg/e9248c4	text	379	908	90	42	stat,l	RBI
+imgcg/e9248c4	text	11	954	129	42	stat,l	BB
+imgcg/e9248c4	text	196	954	128	42	stat,l	E
+imgcg/e9248c4	text	379	954	90	42	stat,l	SO
+imgcg/e9248c4	text	521	824	200	31	stat-position,l	Left
+imgcg/e9248c4	text	665	801	356	56	stat-name-blue,r	Yoshino Yusuke
+imgcg/e9248c4	text	523	862	76	42	stat,l	AVG
+imgcg/e9248c4	text	523	909	128	42	stat,l	PA
+imgcg/e9248c4	text	708	909	127	42	stat,l	H
+imgcg/e9248c4	text	891	909	93	42	stat,l	RBI
+imgcg/e9248c4	text	523	955	129	42	stat,l	BB
+imgcg/e9248c4	text	708	955	128	42	stat,l	E
+imgcg/e9248c4	text	891	955	90	42	stat,l	SO
+manual/001	image	-	-	-	-	ui	Manual: contents
+manual/001	erase	49	14	63	34	cols	-
+manual/001	erase	787	28	90	19	cols	-
+manual/001	erase	523	93	135	27	fill:#ffffff	-
+manual/001	erase	523	141	157	25	fill:#ffffff	-
+manual/001	erase	523	188	157	25	fill:#ffffff	-
+manual/001	erase	524	235	178	24	fill:#ffffff	-
+manual/001	erase	523	281	179	26	fill:#ffffff	-
+manual/001	erase	523	328	91	26	fill:#ffffff	-
+manual/001	erase	523	374	157	25	fill:#ffffff	-
+manual/001	erase	524	422	134	26	fill:#ffffff	-
+manual/001	text	46	6	560	52	man-title,l	Contents
+manual/001	text	524	87	320	39	man-toc,l	Basic controls
+manual/001	text	524	135	320	37	man-toc,l	Starting the game
+manual/001	text	524	182	320	37	man-toc,l	Playing the game
+manual/001	text	524	229	320	36	man-toc,l	System menu
+manual/001	text	524	275	320	38	man-toc,l	Features
+manual/001	text	524	322	320	38	man-toc,l	Config
+manual/001	text	524	368	320	37	man-toc,l	Save and load
+manual/001	text	524	416	320	38	man-toc,l	Contact
+manual/002	image	-	-	-	-	ui	Manual: controls on PS Vita
+manual/002	erase	48	13	204	35	cols	-
+manual/002	erase	727	28	149	21	cols	-
+manual/002	erase	104	86	100	21	fill:#3b3c9e	-
+manual/002	erase	766	86	100	21	fill:#3b3c9e	-
+manual/002	erase	786	146	79	21	fill:#3b3c9e	-
+manual/002	erase	806	206	79	22	fill:#3b3c9e	-
+manual/002	erase	58	267	81	21	fill:#3b3c9e	-
+manual/002	erase	816	267	79	21	fill:#3b3c9e	-
+manual/002	erase	806	327	79	21	fill:#3b3c9e	-
+manual/002	erase	84	388	109	20	fill:#3b3c9e	-
+manual/002	erase	786	388	109	20	fill:#3b3c9e	-
+manual/002	erase	105	448	262	21	fill:#3b3c9e	-
+manual/002	erase	551	447	148	20	fill:#3b3c9e	-
+manual/002	erase	742	447	135	20	fill:#3b3c9e	-
+manual/002	text	46	6	560	52	man-title,l	Basic controls
+manual/002	text	98	82	121	31	man-label,c	{@L} button
+manual/002	text	761	82	120	31	man-label,c	{@R} button
+manual/002	text	781	143	120	30	man-label,c	{@□} button
+manual/002	text	801	203	120	30	man-label,c	{@△} button
+manual/002	text	53	263	121	30	man-label,c	D-pad
+manual/002	text	811	263	120	30	man-label,c	{@○} button
+manual/002	text	801	323	120	31	man-label,c	{@×} button
+manual/002	text	78	383	121	31	man-label,c	Left stick
+manual/002	text	781	383	120	31	man-label,c	Right stick
+manual/002	text	98	444	274	30	man-label,c	Screen (touchscreen)
+manual/002	text	548	444	155	30	man-label,c	SELECT button
+manual/002	text	736	444	144	30	man-label,c	START button
+manual/003	image	-	-	-	-	ui	Manual: buttons
+manual/003	erase	24	25	122	22	cols	-
+manual/003	erase	725	28	149	21	cols	-
+manual/003	erase	24	69	916	36	fill:#ffffff	-
+manual/003	erase	24	108	916	33	fill:#ffffff	-
+manual/003	erase	24	144	916	33	fill:#ffffff	-
+manual/003	erase	24	180	916	32	fill:#ffffff	-
+manual/003	erase	24	216	916	33	fill:#ffffff	-
+manual/003	erase	24	252	916	33	fill:#ffffff	-
+manual/003	erase	24	288	916	58	fill:#ffffff	-
+manual/003	erase	24	349	916	56	fill:#ffffff	-
+manual/003	erase	24	408	916	33	fill:#ffffff	-
+manual/003	erase	24	444	916	33	fill:#ffffff	-
+manual/003	text	24	18	560	36	man-title-small,l	Basic controls
+manual/003	text	24	68	154	38	man-key,r	D-pad
+manual/003	text	190	68	750	38	man-body-tight,l,wrap	Move the cursor
+manual/003	text	24	107	154	35	man-key,r	Left stick
+manual/003	text	190	107	750	35	man-body-tight,l,wrap	Hide the message window / jump between choices {man-link}→ See p.15 “Jump”{}
+manual/003	text	24	143	154	35	man-key,r	{@○} button
+manual/003	text	190	143	750	35	man-body-tight,l,wrap	Confirm a choice / advance to the next message
+manual/003	text	24	179	154	34	man-key,r	{@×} button
+manual/003	text	190	179	750	34	man-body-tight,l,wrap	Cancel / close a screen / show the whole next message at once
+manual/003	text	24	215	154	35	man-key,r	{@△} button
+manual/003	text	190	215	750	35	man-body-tight,l,wrap	Open the system menu {man-link}→ See p.12 “System menu”{}
+manual/003	text	24	251	154	35	man-key,r	{@□} button
+manual/003	text	190	251	750	35	man-body-tight,l,wrap	Open the backlog {man-link}→ See p.16 “Backlog”{}
+manual/003	text	24	287	154	60	man-key,r	{@R} button
+manual/003	text	190	287	750	60	man-body-tight,l,wrap	Turn pages / skip messages (fast-forward) while held {man-link}→ See p.14 “Skip and rewind”{}
+manual/003	text	24	348	154	58	man-key,r	{@L} button
+manual/003	text	190	348	750	58	man-body-tight,l,wrap	Turn pages / rewind messages while held {man-link}→ See p.14 “Skip and rewind”{}
+manual/003	text	24	407	154	35	man-key,r	START button
+manual/003	text	190	407	750	35	man-body-tight,l,wrap	Quick save {man-link}→ See p.17 “Quick save”{}
+manual/003	text	24	443	154	35	man-key,r	SELECT button
+manual/003	text	190	443	750	35	man-body-tight,l,wrap	Auto mode (automatic advance) on/off {man-link}→ See p.15 “Auto mode”{}
+manual/004	image	-	-	-	-	ui	Manual: touch gestures
+manual/004	erase	24	25	122	22	cols	-
+manual/004	erase	725	28	149	22	cols	-
+manual/004	erase	49	80	177	25	fill:#ffffff	-
+manual/004	erase	24	114	549	50	fill:#ffffff	-
+manual/004	erase	197	172	303	82	fill:#ffffff	-
+manual/004	erase	633	175	212	50	fill:#ffffff	-
+manual/004	erase	196	284	304	83	fill:#ffffff	-
+manual/004	erase	634	284	242	80	fill:#ffffff	-
+manual/004	erase	196	398	183	50	fill:#ffffff	-
+manual/004	text	24	18	560	36	man-title-small,l	Basic controls
+manual/004	text	50	78	550	28	man-head,l	Touchscreen
+manual/004	text	20	112	680	54	man-body,l,wrap,top	CLANNAD supports the touchscreen.\nYou can use these touch gestures:
+manual/004	text	198	172	300	80	man-body,l,wrap,top	{man-em}■ Tap{}\nTouch lightly with a finger.
+manual/004	text	634	172	300	80	man-body,l,wrap,top	{man-em}■ Touch and hold{}\nKeep your finger on the screen.
+manual/004	text	198	284	300	90	man-body,l,wrap,top	{man-em}■ Drag{}\nSlide your finger while touching the screen.
+manual/004	text	634	284	300	100	man-body,l,wrap,top	{man-em}■ Pinch in / pinch out{}\nPinch two fingers together, or spread them apart.
+manual/004	text	198	396	300	80	man-body,l,wrap,top	{man-em}■ Flick{}\nSwipe your finger quickly.
+manual/005	image	-	-	-	-	ui	Manual: touch gestures in play (shows a first-day gameplay screenshot, as the retail manual does)
+manual/005	erase	24	25	122	22	cols	-
+manual/005	erase	725	28	149	21	cols	-
+manual/005	erase	24	69	916	36	fill:#ffffff	-
+manual/005	erase	24	108	916	31	fill:#ffffff	-
+manual/005	erase	24	142	916	30	fill:#ffffff	-
+manual/005	erase	24	175	916	31	fill:#ffffff	-
+manual/005	erase	24	209	916	31	fill:#ffffff	-
+manual/005	erase	24	243	916	32	fill:#ffffff	-
+manual/005	erase	24	280	589	50	fill:#ffffff	-
+manual/005	erase	24	331	606	55	fill:#ffffff	-
+manual/005	erase	24	389	606	49	fill:#ffffff	-
+manual/005	erase	24	442	606	77	fill:#ffffff	-
+manual/005	erase	688	455	191	23	fill:#ffffff	-
+manual/005	text	24	18	560	36	man-title-small,l	Basic controls
+manual/005	text	24	68	212	38	man-key,r	Tap
+manual/005	text	256	68	684	38	man-body-tight,l,wrap	Select an item / advance to the next message
+manual/005	text	24	107	212	33	man-key,r	Flick up
+manual/005	text	256	107	684	33	man-body-tight,l,wrap	Open the system menu {man-link}→ See p.12 “System menu”{}
+manual/005	text	24	141	212	32	man-key,r	Flick down
+manual/005	text	256	141	684	32	man-body-tight,l,wrap	Open the backlog {man-link}→ See p.16 “Backlog”{}
+manual/005	text	24	174	212	33	man-key,r	Flick right
+manual/005	text	256	174	684	33	man-body-tight,l,wrap	Jump to the next choice / turn pages {man-link}→ See p.15 “Jump”{}
+manual/005	text	24	208	212	33	man-key,r	Flick left
+manual/005	text	256	208	684	33	man-body-tight,l,wrap	Jump to the previous choice / turn pages {man-link}→ See p.15 “Jump”{}
+manual/005	text	24	242	212	34	man-key,r	Two-finger tap
+manual/005	text	256	242	684	34	man-body-tight,l,wrap	Hide the message window
+manual/005	text	20	282	605	46	man-body,l,wrap,top	Touch gestures inside the message window give you these features:
+manual/005	text	24	330	212	57	man-key,r	Drag or flick\nright
+manual/005	text	256	330	374	57	man-body-tight,l,wrap	Skip messages (fast-forward) {man-link}→ See p.14 “Skip and rewind”{}
+manual/005	text	24	388	212	51	man-key,r	Drag or flick\nleft
+manual/005	text	256	388	374	51	man-body-tight,l,wrap	Rewind messages {man-link}→ See p.14 “Skip and rewind”{}
+manual/005	text	24	441	212	79	man-key,r	Touch and hold
+manual/005	text	256	441	374	79	man-body-tight,l,wrap	Start auto mode (tap to stop) {man-link}→ See p.15 “Auto mode”{}
+manual/005	text	690	450	210	28	man-key-blue,l	Message window
+manual/006	image	-	-	-	-	ui	Manual: controls on PS Vita TV
+manual/006	erase	24	25	122	22	cols	-
+manual/006	erase	725	28	149	21	cols	-
+manual/006	erase	49	80	396	26	fill:#ffffff	-
+manual/006	erase	25	113	804	50	fill:#ffffff	-
+manual/006	erase	35	188	100	21	fill:#3b3c9e	-
+manual/006	erase	775	188	100	21	fill:#3b3c9e	-
+manual/006	erase	35	233	100	21	fill:#3b3c9e	-
+manual/006	erase	775	233	100	21	fill:#3b3c9e	-
+manual/006	erase	776	278	78	21	fill:#3b3c9e	-
+manual/006	erase	35	300	81	21	fill:#3b3c9e	-
+manual/006	erase	776	323	78	21	fill:#3b3c9e	-
+manual/006	erase	776	367	78	22	fill:#3b3c9e	-
+manual/006	erase	776	412	78	21	fill:#3b3c9e	-
+manual/006	erase	316	455	148	20	fill:#3b3c9e	-
+manual/006	erase	504	455	136	20	fill:#3b3c9e	-
+manual/006	erase	35	458	109	20	fill:#3b3c9e	-
+manual/006	erase	775	458	109	20	fill:#3b3c9e	-
+manual/006	text	24	18	560	36	man-title-small,l	Basic controls
+manual/006	text	50	78	550	28	man-head,l	Controls on PlayStation®Vita TV
+manual/006	text	20	112	880	54	man-body,l,wrap,top	You can play CLANNAD on PS Vita TV.\nOn PS Vita TV, play with the wireless controller (DUALSHOCK®3).
+manual/006	text	30	184	163	31	man-label,c	{@L2} button
+manual/006	text	770	184	163	31	man-label,c	{@R2} button
+manual/006	text	30	229	163	31	man-label,c	{@L1} button
+manual/006	text	770	229	163	31	man-label,c	{@R1} button
+manual/006	text	770	274	163	31	man-label,c	{@□} button
+manual/006	text	30	297	163	30	man-label,c	D-pad
+manual/006	text	770	319	163	30	man-label,c	{@△} button
+manual/006	text	770	364	163	30	man-label,c	{@○} button
+manual/006	text	770	408	163	31	man-label,c	{@×} button
+manual/006	text	313	452	154	30	man-label,c	SELECT button
+manual/006	text	495	452	154	30	man-label,c	START button
+manual/006	text	30	453	163	29	man-label,c	Left stick
+manual/006	text	770	453	163	29	man-label,c	Right stick
+manual/007	image	-	-	-	-	ui	Manual: controls on PS Vita TV, continued
+manual/007	erase	24	25	122	22	cols	-
+manual/007	erase	725	28	149	21	cols	-
+manual/007	erase	23	80	366	25	fill:#ffffff	-
+manual/007	erase	24	108	891	106	fill:#ffffff	-
+manual/007	erase	30	236	880	58	fill:#ffffff	-
+manual/007	erase	30	298	880	55	fill:#ffffff	-
+manual/007	erase	30	356	880	58	fill:#ffffff	-
+manual/007	erase	30	418	880	55	fill:#ffffff	-
+manual/007	text	24	18	560	36	man-title-small,l	Basic controls
+manual/007	text	20	80	580	24	man-head,l	■ Controls on PS Vita TV
+manual/007	text	20	108	910	114	man-body,l,wrap,top	You can play with the same buttons as on PS Vita {man-link}→ See p.3–4 “Basic controls”{}. Touch controls are not available. The PS Vita’s {@L} and {@R} buttons are the {@L1} and {@R1} buttons of the wireless controller (DUALSHOCK®3). The {@L2} and {@R2} buttons use the “Jump” feature {man-link}→ See p.15 “Jump”{}.
+manual/007	text	30	235	150	60	man-key,r	{@R1} button
+manual/007	text	192	235	718	60	man-body-tight,l,wrap	Turn pages / skip messages (fast-forward) while held\n{man-link}→ See p.14 “Skip and rewind”{}
+manual/007	text	30	297	150	57	man-key,r	{@L1} button
+manual/007	text	192	297	718	57	man-body-tight,l,wrap	Turn pages / rewind messages while held\n{man-link}→ See p.14 “Skip and rewind”{}
+manual/007	text	30	355	150	60	man-key,r	{@R2} button
+manual/007	text	192	355	718	60	man-body-tight,l,wrap	Jump to the next choice\n{man-link}→ See p.15 “Jump”{}
+manual/007	text	30	417	150	57	man-key,r	{@L2} button
+manual/007	text	192	417	718	57	man-body-tight,l,wrap	Jump to the previous choice\n{man-link}→ See p.15 “Jump”{}
+manual/008	image	-	-	-	-	ui	Manual: starting the game, title menu
+manual/008	erase	47	13	231	35	cols	-
+manual/008	erase	751	28	126	19	cols	-
+manual/008	erase	47	80	889	105	fill:#ffffff	-
+manual/008	erase	73	214	178	25	fill:#ffffff	-
+manual/008	erase	219	259	240	22	fill:#ffffff	-
+manual/008	erase	218	294	334	49	fill:#ffffff	-
+manual/008	erase	218	358	583	50	fill:#ffffff	-
+manual/008	erase	219	423	517	50	fill:#ffffff	-
+manual/008	text	46	6	560	52	man-title,l	How to start
+manual/008	text	45	78	895	112	man-body,l,wrap,top	CLANNAD is for one player. Tap the “CLANNAD” icon on the home screen to show the game’s LiveArea™.\nTap [Start] to launch the game. The title menu appears after a moment.\nPress up or down on the D-pad to move the cursor, then press the {@○} button or {man-em}tap{} to choose.
+manual/008	text	72	214	528	26	man-head,l	Title menu
+manual/008	text	216	256	724	28	man-body,l,wrap,top	Start the game from the beginning.
+manual/008	text	216	291	724	57	man-body,l,wrap,top	Resume the game from save data.\n{man-link}→ See p.25 “Load”{}
+manual/008	text	216	355	724	57	man-body,l,wrap,top	Open the config screen to change the volume and other settings.\n{man-link}→ See p.18 “Config”{}
+manual/008	text	216	419	724	59	man-body,l,wrap,top	Change the protagonist’s name.\nChanging the name turns off all voice output in the story.
+manual/010	image	-	-	-	-	ui	Manual: playing the game (shows first-day gameplay screenshots, as the retail manual does)
+manual/010	erase	48	13	229	35	cols	-
+manual/010	erase	743	22	117	27	cols	-
+manual/010	erase	48	88	555	77	fill:#ffffff	-
+manual/010	erase	47	272	556	51	fill:#ffffff	-
+manual/010	erase	509	344	62	22	fill:#ffffff	-
+manual/010	text	46	6	560	52	man-title,l	How to play
+manual/010	text	45	80	563	98	man-body,l,wrap,top	CLANNAD is an adventure game: you read on through the messages shown on screen. The choices you make along the way change the story.
+manual/010	text	45	268	563	67	man-body,l,wrap,top	When choices appear, press up or down on the D-pad to move the cursor, then press the {@○} button or {man-em}tap{} to choose.
+manual/010	text	500	340	74	32	man-key-blue,r	Choices
+manual/011	image	-	-	-	-	ui	Manual: system menu (shows a first-day gameplay screenshot, as the retail manual does)
+manual/011	erase	47	15	242	32	cols	-
+manual/011	erase	727	22	132	27	cols	-
+manual/011	erase	47	81	580	104	fill:#ffffff	-
+manual/011	erase	72	243	630	25	fill:#ffffff	-
+manual/011	erase	47	277	560	23	fill:#ffffff	-
+manual/011	erase	73	318	67	24	fill:#ffffff	-
+manual/011	erase	47	352	611	23	fill:#ffffff	-
+manual/011	erase	71	391	92	26	fill:#ffffff	-
+manual/011	erase	46	426	603	50	fill:#ffffff	-
+manual/011	text	46	6	560	52	man-title,l	System menu
+manual/011	text	45	78	587	114	man-body,l,wrap,top	Press the {@△} button or {man-em}flick up{} during play to open the system menu. From it you can save, load, change settings and more. Move the cursor with the D-pad, then press the {@○} button or {man-em}tap{} to choose.
+manual/011	text	72	245	628	25	man-head,l	Save
+manual/011	text	45	278	895	24	man-body,l,wrap,top	Save your progress. {man-link}→ See p.25 “Save”{}
+manual/011	text	72	318	628	25	man-head,l	Load
+manual/011	text	45	351	895	25	man-body,l,wrap,top	Resume the game from save data. {man-link}→ See p.25 “Load”{}
+manual/011	text	72	393	628	25	man-head,l	Config
+manual/011	text	45	425	895	55	man-body,l,wrap,top	Open the config screen to change the volume and other settings.\n{man-link}→ See p.18 “Config”{}
+manual/012	image	-	-	-	-	ui	Manual: system menu, continued
+manual/012	erase	23	25	145	22	cols	-
+manual/012	erase	727	22	132	27	cols	-
+manual/012	erase	48	80	113	25	fill:#ffffff	-
+manual/012	erase	23	115	892	49	fill:#ffffff	-
+manual/012	erase	48	182	157	26	fill:#ffffff	-
+manual/012	erase	22	218	618	48	fill:#ffffff	-
+manual/012	erase	48	287	156	25	fill:#ffffff	-
+manual/012	erase	21	322	456	48	fill:#ffffff	-
+manual/012	text	24	18	560	36	man-title-small,l	System menu
+manual/012	text	48	80	652	25	man-head,l	To title
+manual/012	text	22	112	908	50	man-body,l,wrap,top	Quit the game and return to the title screen. Progress you haven’t saved is lost, so take care.
+manual/012	text	48	184	652	25	man-head,l	Quick save
+manual/012	text	22	216	908	48	man-body,l,wrap,top	Save your progress without opening the save screen.\n{man-link}→ See p.17 “Quick save”{}
+manual/012	text	48	288	652	25	man-head,l	Quick load
+manual/012	text	22	320	908	48	man-body,l,wrap,top	Resume the game from your quick save data.\n{man-link}→ See p.17 “Quick load”{}
+manual/013	image	-	-	-	-	ui	Manual: skip and rewind
+manual/013	erase	48	13	262	35	cols	-
+manual/013	erase	703	22	156	26	cols	-
+manual/013	erase	72	80	200	25	fill:#ffffff	-
+manual/013	erase	775	82	167	24	fill:#ffffff	-
+manual/013	erase	47	116	894	132	fill:#ffffff	-
+manual/013	erase	55	266	298	10	fill:#ffffff	-
+manual/013	erase	55	276	298	3	copy:393,276	-
+manual/013	erase	55	279	298	14	fill:#ebeaf3	-
+manual/013	erase	52	266	215	23	fill:#ffffff	-
+manual/013	erase	62	296	859	175	fill:#ebeaf3	-
+manual/013	text	46	6	560	52	man-title,l	Features
+manual/013	text	72	81	628	25	man-head,l	Skip and rewind
+manual/013	text	542	78	400	32	man-head,r	{@L} / {@R} buttons
+manual/013	text	45	114	900	138	man-body,l,wrap,top	During play, press the {@R} button to skip (fast-forward) messages you have already read. Press the {@L} button to rewind the story by up to about 1,000 messages, even right after loading save data.\nTo skip every message, including unread ones, set Skip to “All” on the “Game” tab of Config. {man-link}→ See p.18 “Game”{}
+manual/013	text	56	262	600	33	man-head,l	Touchscreen controls
+manual/013	text	58	294	872	182	man-body,l,wrap,top	{man-em}Drag right{} in the message window: skip (the further you drag, the faster)\n{man-em}Flick right{} in the message window: skip automatically ({man-em}tap{} to stop)\n{man-em}Drag left{} in the message window: rewind (the further you drag, the faster)\n{man-em}Flick left{} in the message window: rewind automatically ({man-em}tap{} to stop)\nChange the drag and flick directions on the “Touch” tab of Config.\n{man-link}→ See p.21 “Touch”{}
+manual/014	image	-	-	-	-	ui	Manual: jump and auto mode
+manual/014	erase	24	25	157	22	cols	-
+manual/014	erase	703	22	156	26	cols	-
+manual/014	erase	49	73	91	25	fill:#ffffff	-
+manual/014	erase	764	74	173	24	fill:#ffffff	-
+manual/014	erase	23	107	914	77	fill:#ffffff	-
+manual/014	erase	31	193	302	11	fill:#ffffff	-
+manual/014	erase	31	204	302	3	copy:373,204	-
+manual/014	erase	31	207	302	13	fill:#ebeaf3	-
+manual/014	erase	28	193	215	23	fill:#ffffff	-
+manual/014	erase	38	226	774	83	fill:#ebeaf3	-
+manual/014	erase	49	328	134	25	fill:#ffffff	-
+manual/014	erase	776	330	161	24	fill:#ffffff	-
+manual/014	erase	23	365	915	50	fill:#ffffff	-
+manual/014	erase	31	421	302	11	fill:#ffffff	-
+manual/014	erase	31	432	302	3	copy:373,432	-
+manual/014	erase	31	435	302	13	fill:#ebeaf3	-
+manual/014	erase	28	421	215	23	fill:#ffffff	-
+manual/014	erase	39	454	782	23	fill:#ebeaf3	-
+manual/014	text	24	18	560	36	man-title-small,l	Features
+manual/014	text	48	74	652	25	man-head,l	Jump
+manual/014	text	542	71	400	32	man-head,r	Left stick left / right
+manual/014	text	22	108	920	76	man-body,l,wrap,top	During play, push the left stick right to jump to the next choice, or left to go back to the previous one. Unlike skipping, a jump only stops at choices you have already read. When there is no read choice ahead, it jumps to the last message you have read.
+manual/014	text	32	189	600	33	man-head,l	Touchscreen controls
+manual/014	text	34	222	896	92	man-body,l,wrap,top	Jump to the next choice: {man-em}flick right{} outside the message window\nJump to the previous choice: {man-em}flick left{} outside the message window\nChange the flick direction on the “Touch” tab of Config. {man-link}→ See p.21 “Touch”{}
+manual/014	text	48	328	652	25	man-head,l	Auto mode
+manual/014	text	542	325	400	32	man-head,r	SELECT button
+manual/014	text	22	362	920	52	man-body,l,wrap,top	During play, press the SELECT button to turn on auto mode, which advances messages by itself. Press it again to turn it off. Change the wait time on the “Auto” tab of Config. {man-link}→ See p.23 “Auto mode”{}
+manual/014	text	32	417	600	33	man-head,l	Touchscreen controls
+manual/014	text	34	450	896	36	man-body,l,wrap,top	Start auto mode: {man-em}touch and hold{} inside the message window ({man-em}tap{} to stop)
+manual/015	image	-	-	-	-	ui	Manual: backlog
+manual/015	erase	24	25	157	22	cols	-
+manual/015	erase	704	21	156	27	cols	-
+manual/015	erase	49	73	113	25	fill:#ffffff	-
+manual/015	erase	850	74	87	24	fill:#ffffff	-
+manual/015	erase	23	105	914	77	fill:#ffffff	-
+manual/015	erase	23	192	139	24	fill:#ffffff	-
+manual/015	erase	24	220	796	50	fill:#ffffff	-
+manual/015	erase	23	281	389	24	fill:#ffffff	-
+manual/015	erase	23	309	887	23	fill:#ffffff	-
+manual/015	erase	31	339	312	10	fill:#ffffff	-
+manual/015	erase	31	349	312	3	copy:383,349	-
+manual/015	erase	31	352	312	13	fill:#ebeaf3	-
+manual/015	erase	28	339	215	22	fill:#ffffff	-
+manual/015	erase	36	372	770	111	fill:#ebeaf3	-
+manual/015	text	24	18	560	36	man-title-small,l	Features
+manual/015	text	48	74	652	25	man-head,l	Backlog
+manual/015	text	538	71	400	32	man-head,r	{@□} button
+manual/015	text	22	104	920	78	man-body,l,wrap,top	During play, press the {@□} button to open the backlog, which lists past messages.\nScroll it with up and down on the D-pad or left stick, or with the {@L} and {@R} buttons. It holds about 1,000 messages, even after you load save data.
+manual/015	text	22	190	578	26	man-head,l	■ Voice icon
+manual/015	text	22	218	800	54	man-body,l,wrap,top	Messages with a voice show a voice icon. Select one and press the {@○} button to hear its voice again.
+manual/015	text	22	280	678	26	man-head,l	■ Start from a selected message
+manual/015	text	22	308	920	28	man-body,l,wrap,top	Select a message and press the {@△} button to play on from that message’s scene.
+manual/015	text	32	335	600	32	man-head,l	Touchscreen controls
+manual/015	text	34	368	896	122	man-body,l,wrap,top	Scroll the backlog: {man-em}drag or flick up and down{}\nPlay a voice: {man-em}tap{} a message with a voice icon\nPlay on from a message: {man-em}touch and hold{} the message\nClose the backlog: {man-em}drag or flick up{} the bar at the bottom
+manual/016	image	-	-	-	-	ui	Manual: viewing CGs, quick save and load
+manual/016	erase	24	25	157	22	cols	-
+manual/016	erase	704	21	156	27	cols	-
+manual/016	erase	48	80	150	25	fill:#ffffff	-
+manual/016	erase	740	81	173	25	fill:#ffffff	-
+manual/016	erase	23	116	892	50	fill:#ffffff	-
+manual/016	erase	31	171	302	10	fill:#ffffff	-
+manual/016	erase	31	181	302	3	copy:373,181	-
+manual/016	erase	31	184	302	13	fill:#ebeaf3	-
+manual/016	erase	28	171	215	22	fill:#ffffff	-
+manual/016	erase	37	205	813	52	fill:#ebeaf3	-
+manual/016	erase	48	281	157	25	fill:#ffffff	-
+manual/016	erase	766	283	148	23	fill:#ffffff	-
+manual/016	erase	23	317	892	77	fill:#ffffff	-
+manual/016	erase	24	405	154	23	fill:#ffffff	-
+manual/016	erase	22	432	891	50	fill:#ffffff	-
+manual/016	text	24	18	560	36	man-title-small,l	Features
+manual/016	text	48	80	652	25	man-head,l	Viewing CGs
+manual/016	text	514	76	400	32	man-head,r	Left stick up / down
+manual/016	text	22	112	894	60	man-body,l,wrap,top	While an event CG is shown, push the left stick up or down to hide the message window and scroll the CG. Press the {@×} button to bring the window back and return to the story.
+manual/016	text	32	167	600	32	man-head,l	Touchscreen controls
+manual/016	text	34	203	874	61	man-body,l,wrap,top	Hide the message window: {man-em}two-finger tap{}     Show it: {man-em}tap{}\nScroll the CG: {man-em}drag up or down{} while the window is hidden
+manual/016	text	48	280	652	25	man-head,l	Quick save
+manual/016	text	514	276	400	32	man-head,r	START button
+manual/016	text	22	312	894	82	man-body,l,wrap,top	During play, press the START button, or choose “Quick save” in the system menu ({@△} button), to save your progress without opening the save screen.\nThere is only one quick save. Each quick save overwrites it.
+manual/016	text	22	400	378	26	man-head,l	■ Quick load
+manual/016	text	22	428	894	56	man-body,l,wrap,top	Resume the game from your quick save: choose “Quick load” in the system menu, or pick the quick save under “Load”. {man-link}→ See p.25 “Load”{}
+manual/017	image	-	-	-	-	ui	Manual: config
+manual/017	erase	48	14	136	34	cols	-
+manual/017	erase	796	21	64	29	cols	-
+manual/017	erase	47	79	891	131	fill:#ffffff	-
+manual/017	erase	55	229	298	10	fill:#ffffff	-
+manual/017	erase	55	239	298	3	copy:393,239	-
+manual/017	erase	55	242	298	13	fill:#ebeaf3	-
+manual/017	erase	52	229	215	22	fill:#ffffff	-
+manual/017	erase	62	262	721	23	fill:#ebeaf3	-
+manual/017	erase	73	317	48	25	fill:#ffffff	-
+manual/017	erase	47	357	104	23	fill:#ffffff	-
+manual/017	erase	163	357	775	77	fill:#ffffff	-
+manual/017	text	46	6	560	52	man-title,l	Config
+manual/017	text	45	76	897	136	man-body,l,wrap,top	Choose “CONFIG” in the title menu or “Config” in the system menu to open the config screen. It sets game behaviour, button and touch controls, text, auto mode, volumes and the screen’s color tone. Switch pages with the {@L} and {@R} buttons, pick an item with up and down on the D-pad, and change it with left and right. To reset a page, press the {@△} button on it and choose “Yes”: every item on that page returns to its default.
+manual/017	text	56	225	600	32	man-head,l	Touchscreen controls
+manual/017	text	58	258	874	34	man-body,l,wrap,top	Change a setting: {man-em}tap{} the option          Switch pages: {man-em}flick left or right{}
+manual/017	text	72	318	628	25	man-head,l	Game
+manual/017	text	46	355	116	27	man-key-blue,l,top	■ Skip
+manual/017	text	164	352	778	88	man-body,l,wrap,top	Sets the {@R} button’s skip. “Read only” skips only messages you have read, “All” also skips unread ones, and “Off” turns skipping off.
+manual/018	image	-	-	-	-	ui	Manual: config, game and buttons (shows first-day gameplay screenshots, as the retail manual does)
+manual/018	erase	23	25	83	22	cols	-
+manual/018	erase	796	21	64	29	cols	-
+manual/018	erase	23	80	144	24	fill:#ffffff	-
+manual/018	erase	179	82	264	76	fill:#ffffff	-
+manual/018	erase	460	78	150	29	fill:#3c3c9c	-
+manual/018	erase	704	78	130	29	fill:#3c3c9c	-
+manual/018	erase	23	233	128	24	fill:#ffffff	-
+manual/018	erase	180	234	758	77	fill:#ffffff	-
+manual/018	erase	50	329	68	24	fill:#ffffff	-
+manual/018	erase	23	366	124	48	fill:#ffffff	-
+manual/018	erase	179	367	758	77	fill:#ffffff	-
+manual/018	text	24	18	560	36	man-title-small,l	Config
+manual/018	text	22	78	150	56	man-key-blue,l,top	■ Choice\nposition
+manual/018	text	178	77	274	95	man-body,l,wrap,top	Show choices in the “Center” or at the “Bottom” of the screen.
+manual/018	text	464	78	142	26	man-label,l	Center
+manual/018	text	708	78	122	26	man-label,l	Bottom
+manual/018	text	22	232	150	52	man-key-blue,l,top	■ Voice\nplayback
+manual/018	text	178	230	764	84	man-body,l,wrap,top	Sets whether a voice stops when you turn the page. With “Don’t stop”, a voice keeps playing after you turn the page (it stops when the next page has a voice).
+manual/018	text	48	328	652	25	man-head,l	Buttons
+manual/018	text	22	362	150	50	man-key-blue,l,top	■ R button\n(skip)
+manual/018	text	178	362	764	82	man-body,l,wrap,top	Sets the {@R} button’s skip. With “While held”, messages skip only while you hold the {@R} button. With “Toggle”, pressing the {@R} button starts skipping, and pressing it again stops it.
+manual/019	image	-	-	-	-	ui	Manual: config, buttons
+manual/019	erase	23	25	83	22	cols	-
+manual/019	erase	792	21	64	29	cols	-
+manual/019	erase	22	81	118	48	fill:#ffffff	-
+manual/019	erase	197	81	741	77	fill:#ffffff	-
+manual/019	erase	22	173	124	23	fill:#ffffff	-
+manual/019	erase	198	174	741	77	fill:#ffffff	-
+manual/019	erase	22	267	124	24	fill:#ffffff	-
+manual/019	erase	198	268	741	81	fill:#ffffff	-
+manual/019	erase	22	366	164	23	fill:#ffffff	-
+manual/019	erase	198	367	741	50	fill:#ffffff	-
+manual/019	text	24	18	560	36	man-title-small,l	Config
+manual/019	text	22	80	168	52	man-key-blue,l,top	■ L button\n(rewind)
+manual/019	text	198	78	744	82	man-body,l,wrap,top	Sets the {@L} button’s rewind. With “While held”, messages rewind only while you hold the {@L} button. With “Toggle”, pressing the {@L} button starts rewinding, and pressing it again stops it.
+manual/019	text	22	172	168	28	man-key-blue,l,top	■ D-pad right
+manual/019	text	198	172	744	82	man-body,l,wrap,top	Sets what right on the D-pad does. “Dangopedia” opens the Dangopedia on the message’s terms. “Next line” advances one message. “Same as R” works like the {@R} button’s skip.
+manual/019	text	22	266	168	28	man-key-blue,l,top	■ D-pad left
+manual/019	text	198	266	744	84	man-body,l,wrap,top	Sets what left on the D-pad does. “Previous line” goes back one message. “Same as L” works like the {@L} button’s rewind. Choose “None” to leave it unused.
+manual/019	text	22	366	174	28	man-key-blue,l,top	■ START button
+manual/019	text	198	366	744	54	man-body,l,wrap,top	Sets the START button: “Quick save” saves your progress on the spot, and “None” leaves the button unused.
+manual/020	image	-	-	-	-	ui	Manual: config, touch
+manual/020	erase	23	25	83	22	cols	-
+manual/020	erase	792	21	64	29	cols	-
+manual/020	erase	51	81	67	24	fill:#ffffff	-
+manual/020	erase	23	117	104	24	fill:#ffffff	-
+manual/020	erase	179	118	759	76	fill:#ffffff	-
+manual/020	erase	23	210	103	23	fill:#ffffff	-
+manual/020	erase	179	212	759	76	fill:#ffffff	-
+manual/020	erase	23	303	144	24	fill:#ffffff	-
+manual/020	erase	179	304	759	50	fill:#ffffff	-
+manual/020	erase	23	370	144	24	fill:#ffffff	-
+manual/020	erase	179	371	759	50	fill:#ffffff	-
+manual/020	text	24	18	560	36	man-title-small,l	Config
+manual/020	text	48	80	652	25	man-head,l	Touch
+manual/020	text	22	118	150	28	man-key-blue,l,top	■ Skip
+manual/020	text	178	116	764	82	man-body,l,wrap,top	Sets the direction to {man-em}flick{} or {man-em}drag{} to skip messages on the touchscreen. Changing it reverses the flick and drag direction of “Rewind”.
+manual/020	text	22	212	150	28	man-key-blue,l,top	■ Rewind
+manual/020	text	178	210	764	82	man-body,l,wrap,top	Sets the direction to {man-em}flick{} or {man-em}drag{} to rewind messages on the touchscreen. Changing it reverses the flick and drag direction of “Skip”.
+manual/020	text	22	304	150	48	man-key-blue,l,top	■ Jump\nforward
+manual/020	text	178	302	764	58	man-body,l,wrap,top	Sets the direction to {man-em}flick{} to jump to the next choice. Changing it reverses the direction of “Jump back”.
+manual/020	text	22	372	150	48	man-key-blue,l,top	■ Jump back
+manual/020	text	178	370	764	58	man-body,l,wrap,top	Sets the direction to {man-em}flick{} to jump back to the previous choice. Changing it reverses the direction of “Jump forward”.
+manual/021	image	-	-	-	-	ui	Manual: config, text
+manual/021	erase	24	25	82	22	cols	-
+manual/021	erase	793	22	62	27	cols	-
+manual/021	erase	50	81	90	24	fill:#ffffff	-
+manual/021	erase	23	117	104	23	fill:#ffffff	-
+manual/021	erase	219	119	399	23	fill:#ffffff	-
+manual/021	erase	23	155	144	24	fill:#ffffff	-
+manual/021	erase	220	157	383	23	fill:#ffffff	-
+manual/021	erase	23	194	144	23	fill:#ffffff	-
+manual/021	erase	220	195	698	50	fill:#ffffff	-
+manual/021	erase	23	261	184	23	fill:#ffffff	-
+manual/021	erase	220	263	413	23	fill:#ffffff	-
+manual/021	text	24	18	560	36	man-title-small,l	Config
+manual/021	text	48	80	652	25	man-head,l	Text
+manual/021	text	22	116	192	28	man-key-blue,l,top	■ Font
+manual/021	text	218	116	724	30	man-body,l,wrap,top	Changes the font of the game’s text.
+manual/021	text	22	155	192	28	man-key-blue,l,top	■ Text speed
+manual/021	text	218	155	724	29	man-body,l,wrap,top	Changes how fast messages appear.
+manual/021	text	22	193	192	28	man-key-blue,l,top	■ Mark read text
+manual/021	text	218	193	724	59	man-body,l,wrap,top	Turns the read-text color “On” or “Off”: messages you have read and choices you have picked are shown in another color. With “Choices only”, only picked choices change color.
+manual/021	text	22	260	192	28	man-key-blue,l,top	■ Transparency
+manual/021	text	218	260	724	30	man-body,l,wrap,top	Changes how transparent the message window is.
+manual/022	image	-	-	-	-	ui	Manual: config, auto mode
+manual/022	erase	23	25	83	22	cols	-
+manual/022	erase	792	21	64	29	cols	-
+manual/022	erase	49	81	134	24	fill:#ffffff	-
+manual/022	erase	23	121	605	130	fill:#ffffff	-
+manual/022	erase	23	305	164	23	fill:#ffffff	-
+manual/022	erase	200	305	618	49	fill:#ffffff	-
+manual/022	erase	23	374	104	24	fill:#ffffff	-
+manual/022	erase	200	376	546	22	fill:#ffffff	-
+manual/022	erase	842	298	95	28	fill:#ffffff	-
+manual/022	text	24	18	560	36	man-title-small,l	Config
+manual/022	text	48	80	652	25	man-head,l	Auto mode
+manual/022	text	22	114	610	144	man-body,l,wrap,top	Sets the wait time of auto mode (automatic advance); the preview at the bottom of the screen shows the result. In auto mode the game waits for the set time after a message is fully shown, then moves to the next one. If a voice is still playing by then, it moves on when the voice ends.
+manual/022	text	22	304	174	48	man-key-blue,l,top	■ Wait per\ncharacter
+manual/022	text	198	302	626	60	man-body,l,wrap,top	In auto mode, the wait after a message is fully shown before the next one, set per character of the message.
+manual/022	text	22	374	174	28	man-key-blue,l,top	■ Base wait
+manual/022	text	198	372	744	32	man-body,l,wrap,top	A fixed wait added on top of the wait per character.
+manual/022	text	830	300	112	32	man-key-blue,r	Preview
+manual/023	image	-	-	-	-	ui	Manual: config, sound, voice and color tone
+manual/023	erase	23	25	83	22	cols	-
+manual/023	erase	792	21	64	29	cols	-
+manual/023	erase	48	81	90	24	fill:#ffffff	-
+manual/023	erase	23	120	852	50	fill:#ffffff	-
+manual/023	erase	48	186	68	24	fill:#ffffff	-
+manual/023	erase	23	226	769	49	fill:#ffffff	-
+manual/023	erase	47	290	47	25	fill:#ffffff	-
+manual/023	erase	24	330	397	22	fill:#ffffff	-
+manual/023	erase	22	362	104	24	fill:#ffffff	-
+manual/023	erase	130	362	732	22	fill:#ffffff	-
+manual/023	erase	22	395	102	23	fill:#ffffff	-
+manual/023	erase	130	395	364	22	fill:#ffffff	-
+manual/023	erase	22	429	101	23	fill:#ffffff	-
+manual/023	erase	130	429	350	22	fill:#ffffff	-
+manual/023	text	24	18	560	36	man-title-small,l	Config
+manual/023	text	48	81	652	25	man-head,l	Sound
+manual/023	text	22	114	920	58	man-body,l,wrap,top	Sets the volume of “Voice”, “BGM”, “SFX” and “System sounds”, and turns “Voice output” on or off. The “Voice” volume changes the volume of every voice.
+manual/023	text	48	186	652	25	man-head,l	Voice
+manual/023	text	22	220	920	58	man-body,l,wrap,top	Sets the voice volume of each character.\nSelect a character and press the {@○} button or {man-em}tap{} to hear a sample voice.
+manual/023	text	48	289	652	25	man-head,l	Color tone
+manual/023	text	22	324	920	30	man-body,l,wrap,top	Corrects the game’s colors to look closer to the PC version.
+manual/023	text	22	362	106	28	man-key-blue,l,top	■ None
+manual/023	text	130	362	812	28	man-body,l,wrap,top	No color correction. Choose this when you play on PS Vita TV.
+manual/023	text	22	395	106	28	man-key-blue,l,top	■ Type A
+manual/023	text	130	395	812	28	man-body,l,wrap,top	Tones down colors that look too vivid on OLED screens.
+manual/023	text	22	428	106	28	man-key-blue,l,top	■ Type B
+manual/023	text	130	428	812	28	man-body,l,wrap,top	Removes the pale yellow tint of LCD screens.
+manual/024	image	-	-	-	-	ui	Manual: save and load
+manual/024	erase	48	13	208	34	cols	-
+manual/024	erase	720	21	136	27	cols	-
+manual/024	erase	72	80	69	25	fill:#ffffff	-
+manual/024	erase	47	116	867	158	fill:#ffffff	-
+manual/024	erase	73	285	67	25	fill:#ffffff	-
+manual/024	erase	47	321	868	158	fill:#ffffff	-
+manual/024	text	46	6	560	52	man-title,l	Save and load
+manual/024	text	72	80	628	25	man-head,l	Save
+manual/024	text	45	112	897	172	man-body,l,wrap,top	Saves your progress. Saving needs at least 1344 KB of free space on the memory card. During play, press the {@△} button or {man-em}flick up{} to open the system menu, then choose “Save”. Move the cursor to a slot with the D-pad, the {@L} and {@R} buttons (page switch) or a {man-em}tap{}, then press the {@○} button or {man-em}tap{} to save. Saving to a slot that already holds data overwrites it. You can keep up to 105 saves. Press the {@△} button or {man-em}touch and hold{} to delete the selected save.
+manual/024	text	72	285	628	25	man-head,l	Load
+manual/024	text	45	318	897	162	man-body,l,wrap,top	Resumes the game from save data. Choose “LOAD” in the title menu or “Load” in the system menu. Move the cursor to the save with the D-pad, the {@L} and {@R} buttons (page switch) or a {man-em}tap{}, then press the {@○} button or {man-em}tap{} to load. Your quick save appears on the last page of the load screen.\nRight after loading, you can rewind messages with the {@L} button. {man-link}→ See p.14 “Skip and rewind”{}
+manual/025	image	-	-	-	-	ui	Manual: contact (the Japanese publisher's support)
+manual/025	erase	48	14	196	34	cols	-
+manual/025	erase	777	22	79	26	cols	-
+manual/025	erase	47	80	867	50	fill:#ffffff	-
+manual/025	erase	58	150	135	48	fill:#ebeaf3	-
+manual/025	erase	60	268	133	47	fill:#ebeaf3	-
+manual/025	erase	219	142	609	104	fill:#ffffff	-
+manual/025	erase	219	260	693	186	fill:#ffffff	-
+manual/025	erase	157	459	757	25	fill:#ffffff	-
+manual/025	text	46	6	560	52	man-title,l	Contact
+manual/025	text	45	78	897	56	man-body,l,wrap,top	We can’t answer questions about the story or how to play the game. We also can’t repair or replace discs damaged or lost through second-hand sale or the customer’s own fault.
+manual/025	text	52	148	156	52	man-contact,c	Phone\nsupport
+manual/025	text	52	264	156	52	man-contact,c	Email\nsupport
+manual/025	text	216	140	726	108	man-body-tight,l,wrap,top	■ Closed on Saturdays, Sundays and public holidays.\n■ Open weekdays from 1 pm to 6 pm (Japan time).\n■ Call charges are paid by the caller.\n■ With the above in mind, call “03-4500-6041”.
+manual/025	text	216	258	726	188	man-body-tight,l,wrap,top	■ We accept email at any time, but reply on weekdays.\n■ We can’t answer free webmail or other senders we can’t identify.\n■ From a mobile phone, allow replies from “@prot.co.jp”.\n■ Subject: the product’s title. Body: your name and daytime phone.\n■ With the above in mind, write to “game.pt@prot.co.jp”.
+manual/025	text	156	458	786	28	man-small,l	Prototype Co., Ltd.  PMO Higashi-Nihonbashi 5F, 2-15-4 Higashi-Nihonbashi, Chuo-ku, Tokyo 103-0004, Japan
+manual/026	image	-	-	-	-	ui	Manual: trademarks and font credit
+manual/026	erase	34	462	252	19	fill:#ffffff	-
+manual/026	text	30	460	370	26	man-small,l	Font support: Fontworks Inc.
+manual/009	image	-	-	-	-	ui	Manual: CG mode and music mode
+manual/009	erase	24	24	138	23	cols	-
+manual/009	erase	734	22	126	26	cols	-
+manual/009	erase	213	86	700	50	fill:#ffffff	-
+manual/009	erase	33	156	310	8	fill:#ffffff	-
+manual/009	erase	33	164	310	3	copy:383,164	-
+manual/009	erase	33	167	310	14	fill:#ebeaf3	-
+manual/009	erase	30	156	132	21	fill:#ffffff	-
+manual/009	erase	41	189	824	83	fill:#ebeaf3	-
+manual/009	erase	212	313	702	50	fill:#ffffff	-
+manual/009	text	24	18	560	36	man-title-small,l	How to start
+manual/009	text	212	86	728	70	man-body,l,wrap,top	View the CGs you have seen in the game. (It is added to the title menu once you meet a condition in the game.)
+manual/009	text	34	152	600	31	man-head,l	Viewing CGs
+manual/009	text	30	190	875	94	man-body,l,wrap,top	Switch between CG variations: {@○} button or {@L} / {@R} buttons / {man-em}tap{} or {man-em}flick left or right{}\nScroll the CG: D-pad or left stick / {man-em}drag{}\nZoom the CG: hold the {@□} button and push the left stick up or down / {man-em}pinch in or out{}
+manual/009	text	212	314	728	70	man-body,l,wrap,top	Listen to the music you have heard in the game. (It is added to the title menu once you meet a condition in the game.)

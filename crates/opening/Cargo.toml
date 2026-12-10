@@ -1,0 +1,24 @@
+[package]
+name = "opening"
+description = "The English name cards of the CLANNAD Vita opening movie"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ab_glyph = "0.2.32"
+images = { path = "../images" }
+reallive = { path = "../reallive" }
+thiserror = "2"
+
+[dev-dependencies]
+native = { path = "../native" }
+png = "0.18.1"
+
+[lints]
+workspace = true

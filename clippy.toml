@@ -1,0 +1,3 @@
+doc-valid-idents = [".."]
+# png 0.18 itself depends on miniz_oxide 0.8 directly and on 0.9 through flate2.
+allowed-duplicate-crates = ["miniz_oxide"]

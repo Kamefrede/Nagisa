@@ -1,0 +1,188 @@
+# English for Vita messages without a Steam line, and fixes for lines the alignment pairs one off.
+# script (archive ID, hex) <TAB> message ID <TAB> English, or @scene:item for a Steam line.
+# Written in Sekai Project's style. Never put the Japanese or Steam's own text here.
+
+# Lines several characters say at once. Steam narrates them, the Vita shows each speaker.
+05a743b	496	Onee-chan, congratulations!
+05a743b	497	Kouko-san, congratulations!
+0cc9d8d	246	I think... this one...
+0cc9d8d	247	I'll go with this one.
+0cc9d8d	248	@3429:246
+0cc9d8d	249	@3429:247
+1885f26	726	Yes.
+1885f26	727	Yeah.
+1885f26	728	Yes.
+1c6057a	7	Coming!
+1c6057a	8	Coming!
+1f96e83	224	Thank you very much!
+1f96e83	225	Thank you very much!
+1f96e83	226	@7300:224
+1f96e83	227	@7300:225
+1f96e83	228	@7300:226
+29c0a5c	192	Hm...?
+29c0a5c	193	Hm...?
+45e500d	533	As if!
+45e500d	534	As if!
+45e500d	540	Knock it off!
+45e500d	541	Knock it off!
+45e500d	545	As if!
+45e500d	546	As if!
+45e500d	547	@7400:525
+45e500d	548	@7400:526
+48d4b6e	738	You stay quiet.
+48d4b6e	739	Onii-chan, you stay quiet.
+48d4b6e	753	Don't you say a word.
+48d4b6e	754	Onii-chan, don't say anything.
+4f303db	233	In what way?!
+4f303db	234	In what way?!
+53c708c	131	Huh?!
+53c708c	132	Huh?!
+54cba59	584	You're only now realizing...?
+658ef23	53	Huh?
+658ef23	54	Hm?
+658ef23	55	Puhi♪
+658ef23	56	@3419:51
+658ef23	57	@3419:52
+6d3dfcb	145	With you?!
+6d3dfcb	146	With you?!
+6d3dfcb	149	That's not it!
+6d3dfcb	150	That's not it!
+769bd24	416	Haah...
+769bd24	417	@4428:400
+8598251	39	Yeah, what?
+8598251	40	Yeah, what?
+85c593c	93	Huh?!
+85c593c	94	Huh?!
+85c593c	553	Huh?
+85c593c	562	Huh?!
+85c593c	563	Huh?!
+85c593c	570	Huh?!
+85c593c	571	Huh?!
+93e79bd	529	...Huh?
+93e79bd	530	...Huh?
+968c0f2	766	Gaaah!
+968c0f2	767	Guoooooh!
+a9a275b	200	Fuko!
+b33b309	554	Congratulations on leaving the hospital, and on getting married!
+b33b309	555	Congratulations on leaving the hospital, and on getting married!
+b38c693	147	...
+b38c693	255	...
+b38c693	393	Hm?
+b38c693	394	Huh?
+b38c693	395	@3418:387
+b38c693	396	@3418:388
+b38c693	397	@3418:389
+b38c693	399	...
+b38c693	435	...
+b38c693	436	...
+b38c693	437	@3418:424
+b38c693	438	@3418:425
+b733732	237	Ah...
+c138cab	251	@5423:248
+c138cab	252	＊Ａ-kun?
+c138cab	278	@5423:274
+c138cab	279	＊Ａ-kun?
+ca62cca	529	Huh?
+ca62cca	718	Of course it is!
+ca62cca	719	Of course it is!
+e3350bb	131	Why with you?!
+e3350bb	132	Why with you?!
+e3350bb	134	Tch...
+e60223d	227	...
+e60223d	1741	Ah...
+e60223d	1742	Ah...
+e9ef2e9	342	Wait, whoaaa!
+e9ef2e9	343	Eeeeeek!
+ea16894	2042	...
+ea16894	2043	Whaaaaaat?!
+ea16894	2044	Whaaaaaat?!
+ea16894	2172	Of course you do.
+ea16894	2173	Of course you do.
+ea16894	2362	...
+ea16894	2365	...
+ea16894	2389	Thank you.
+f6aca5a	382	A starfish.
+f6aca5a	383	A starfish.
+f6aca5a	384	A starfish.
+
+# The heroine's other form of address. Steam keeps one line without a name call, so the
+# alignment cannot tie the second take to it.
+27aa82b	109	@1511:101
+27aa82b	703	@1511:686
+27aa82b	710	@1511:692
+27aa82b	731	@1511:712
+3e628ee	378	@1503:359
+60e3658	81	@1008:70
+7fa0eeb	232	@1515:231
+a9a275b	210	@1514:201
+dd92491	20	@1427:19
+f89b340	1026	@1428:998
+
+# Kicks the Vita spells out and Steam plays as effects.
+45e500d	404	*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM*
+4f659a2	78	*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM*
+4f659a2	121	*BAM* \f*BAM* \f*BAM*
+5c251dc	77	*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM*
+792c60d	155	*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM*
+93e79bd	126	*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM* \f*BAM*
+bc3bdba	268	*BAM* \f*BAM* \f*BAM*
+8a2786c	239	...*THUNK*!
+658ef23	58	\s156*WHACK*!!
+d692f0d	129	@2503:123
+d692f0d	130	@2503:124
+d692f0d	131	\c\NYou \fAre \fDead!
+d692f0d	78	\c\NYou \fAre \fDead!
+f49f31d	65	\c\NYou \fAre \fDead!
+
+# The sound of each kick in the kick gag. Steam plays it as an effect, so the alignment pairs it
+# with the narration that follows.
+173a51b	237	*BAM*
+323b3de	20	*BAM*
+41520b8	109	*BAM*
+4f659a2	84	*BAM*
+4f659a2	246	*BAM*
+54cba59	372	*BAM*
+589a07d	172	*BAM*
+5c251dc	84	*BAM*
+5c251dc	130	*BAM*
+5c251dc	170	*BAM*
+6d685b2	518	*BAM*
+792c60d	164	*BAM*
+792c60d	181	*BAM*
+8a2786c	103	*BAM*
+b11baa2	30	*BAM*
+b11baa2	47	*BAM*
+b11baa2	63	*BAM*
+b11baa2	81	*BAM*
+b11baa2	97	*BAM*
+b11baa2	114	*BAM*
+b11baa2	129	*BAM*
+b11baa2	144	*BAM*
+bb3776f	154	*BAM*
+bb3776f	173	*BAM*
+cf5afc8	170	*BAM*
+cf5afc8	196	*BAM*
+cf5afc8	229	*BAM*
+cf5afc8	246	*BAM*
+cf5afc8	262	*BAM*
+cf5afc8	280	*BAM*
+cf5afc8	296	*BAM*
+cf5afc8	313	*BAM*
+cf5afc8	328	*BAM*
+cf5afc8	343	*BAM*
+e911c62	48	*BAM*
+
+# Lines the Vita added or rewrote.
+1fdcf8a	260	In the end, I decide to call her name.
+589a07d	589	Gwah!
+589a07d	614	Gwah!
+589a07d	619	Gwah!
+8e989cd	18	Gwah!
+8e989cd	62	Gwah!
+ca6dd4e	100	"Fuko, the Final Starfish Master"\f\N...COMING SOON!!
+dacb43d	144	Puhiiii!
+792c60d	154	Hmph...
+
+# The store error that ends the script. The alignment pairs it with Steam 6800:1269, which the
+# script before it already shows.
+f543ae7	1268	The in-app purchase data is invalid. The game will now close.

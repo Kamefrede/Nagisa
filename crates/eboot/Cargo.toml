@@ -1,0 +1,26 @@
+[package]
+name = "eboot"
+description = "Decrypts, extends and re-signs the CLANNAD Vita eboot.bin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+aes = "0.9"
+cbc = "0.2"
+ctr = "0.10"
+# vita-make-fself links stock zlib. miniz_oxide and zlib-rs compress to different bytes, so the
+# signer builds the bundled stock zlib to match vita-make-fself's output byte for byte.
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+libz-sys = { version = "1", default-features = false, features = ["static", "libc"] }
+npdrm = { path = "../npdrm" }
+sha2 = "0.11"
+thiserror = "2"
+
+[lints]
+workspace = true

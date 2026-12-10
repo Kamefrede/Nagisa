@@ -1,0 +1,297 @@
+# Cuts a release by hand: Actions, Release, Run workflow, then the version without the v.
+# README.md's "Cutting a release" section walks through it.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the v, such as 1.0.0. It must match Cargo.toml.
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust
+        run: rustup toolchain install --profile minimal
+
+      - name: Check the version is SemVer
+        run: |
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(\+([0-9a-zA-Z-]+(\.[0-9a-zA-Z-]+)*))?$'
+          if [[ ! $VERSION =~ $semver ]]; then
+            echo "::error::'$VERSION' isn't a SemVer version. Enter it without the v, such as 1.0.0."
+            exit 1
+          fi
+
+      - name: Check the version matches Cargo.toml
+        run: |
+          crate=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "patcher") | .version')
+          if [[ $crate != "$VERSION" ]]; then
+            echo "::error::Cargo.toml says $crate, not $VERSION. Set version in [workspace.package] of Cargo.toml to $VERSION, run cargo check to update Cargo.lock, commit both, then run this again."
+            exit 1
+          fi
+
+      - name: Check the tag is new
+        run: |
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" || status=$?
+          if [[ $status -eq 0 ]]; then
+            echo "::error::Tag v$VERSION exists already. Pick a new version, or delete the tag and its release first."
+            exit 1
+          elif [[ $status -ne 2 ]]; then
+            echo "::error::Couldn't list the tags (git exit status $status)."
+            exit 1
+          fi
+
+  build:
+    name: Build and test
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/../vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/../vcpkg-archives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # libclang for bindgen. nasm, autotools, bison and flex for vcpkg's ffmpeg and x264.
+      # MinGW-w64 GCC 13 for the Windows cross build.
+      - name: Install the system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      # rust-toolchain.toml names the toolchain and its components.
+      - name: Install Rust
+        run: |
+          rustup toolchain install --profile minimal
+          rustup target add x86_64-pc-windows-gnu
+
+      - name: Set up vcpkg at the manifest's baseline
+        run: |
+          baseline=$(jq -r '."builtin-baseline"' crates/native/vcpkg.json)
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" -c advice.detachedHead=false checkout --quiet "$baseline"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+
+      - name: Restore the vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('crates/native/vcpkg.json', 'crates/native/triplets/**') }}
+          restore-keys: vcpkg-${{ runner.os }}-
+
+      - name: Install ffmpeg for Linux
+        working-directory: crates/native
+        run: |
+          "$VCPKG_ROOT/vcpkg" install --triplet x64-linux-release --host-triplet x64-linux-release
+
+      - name: Install ffmpeg for Windows
+        working-directory: crates/native
+        run: |
+          "$VCPKG_ROOT/vcpkg" install --overlay-triplets=triplets \
+            --triplet x64-mingw-release --host-triplet x64-linux-release \
+            --x-install-root=vcpkg_installed_mingw
+
+      # Saved now, so a later failure doesn't throw away a fresh ffmpeg build.
+      - name: Save the vcpkg binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      # VITASDK stays unset, so the tests that rebuild payload.bin skip. The real-data tests skip
+      # too, because no game data is here.
+      - name: Run the tests
+        run: cargo test --locked --release --workspace
+
+      - name: Build the Linux patcher
+        run: cargo build --locked --release -p patcher
+
+      - name: Build the Windows patcher
+        run: cargo build --locked --release -p patcher --target x86_64-pc-windows-gnu
+
+      - name: Smoke-test the Linux patcher
+        run: |
+          printed=$(target/release/nagisa --version)
+          if [[ $printed != "nagisa $VERSION" ]]; then
+            echo "::error::--version printed '$printed', not 'nagisa $VERSION'."
+            exit 1
+          fi
+          licenses=$(target/release/nagisa --licenses)
+          if [[ $licenses != *FFmpeg* ]]; then
+            echo "::error::--licenses printed no FFmpeg notice."
+            exit 1
+          fi
+
+      - name: Check the Windows patcher imports only system DLLs
+        run: |
+          dlls=$(x86_64-w64-mingw32-objdump -p target/x86_64-pc-windows-gnu/release/nagisa.exe \
+            | sed -n 's/^\s*DLL Name: //p')
+          echo "$dlls"
+          if grep -iE '^(lib|av|sw|x264|zlib)' <<<"$dlls"; then
+            echo "::error::nagisa.exe imports a non-system DLL, listed above. See crates/native/README.md."
+            exit 1
+          fi
+
+      - name: Name the release files
+        run: |
+          mkdir dist
+          cp target/release/nagisa "dist/nagisa-$VERSION-linux-x64"
+          cp target/x86_64-pc-windows-gnu/release/nagisa.exe "dist/nagisa-$VERSION-windows-x64.exe"
+
+      # The patchers link FFmpeg and x264 statically, under the GPL, so each release carries their
+      # source. vcpkg's SPDX file names the upstream archive it built from, with its SHA-512, and
+      # the git tree of the port files that patched and configured it.
+      - name: Package the FFmpeg and x264 sources
+        working-directory: crates/native
+        run: |
+          baseline=$(jq -r '."builtin-baseline"' vcpkg.json)
+          package() {
+            jq -r --arg id "$1" ".packages[] | select(.SPDXID == \$id) | $2" "$spdx"
+          }
+          for port in ffmpeg x264; do
+            spdx=vcpkg_installed/x64-linux-release/share/$port/vcpkg.spdx.json
+            version=$(package SPDXRef-port '.versionInfo | sub("#.*"; "")')
+            port_tree=$(package SPDXRef-port '.downloadLocation | sub(".*@"; "")')
+            upstream=$(package SPDXRef-resource-0 '.downloadLocation | ltrimstr("git+")')
+            sha512=$(package SPDXRef-resource-0 '.checksums[] | select(.algorithm == "SHA512") | .checksumValue')
+            repo=${upstream%@*}
+            ref=${upstream##*@}
+            archive=${repo##*/}-$ref.tar.gz
+            case $repo in
+              https://github.com/*) url=$repo/archive/$ref.tar.gz ;;
+              https://code.videolan.org/*) url=$repo/-/archive/$ref/$archive ;;
+              *)
+                echo "::error::No download rule for $port's source at $repo."
+                exit 1
+                ;;
+            esac
+
+            name=nagisa-$VERSION-$port-$version-source
+            dir=$RUNNER_TEMP/$name
+            mkdir -p "$dir/vcpkg/ports/$port" "$dir/vcpkg/triplets/community" "$dir/native/triplets"
+            curl -fsSL --retry 3 -o "$dir/$archive" "$url"
+            sha512sum -c <<<"$sha512  $dir/$archive"
+            git -C "$VCPKG_ROOT" archive "$port_tree" | tar -x -C "$dir/vcpkg/ports/$port"
+            cp "$VCPKG_ROOT/triplets/community/x64-linux-release.cmake" "$dir/vcpkg/triplets/community/"
+            cp vcpkg.json "$dir/native/"
+            cp triplets/x64-mingw-release.cmake "$dir/native/triplets/"
+            cat >"$dir/BUILDING.txt" <<EOF
+          Nagisa $VERSION links $port $version, built by vcpkg from these files:
+
+          - $archive: the upstream source, $upstream.
+          - vcpkg/ports/$port: the port that patched and configured it, as of vcpkg commit $baseline.
+          - vcpkg/triplets and native/triplets: the Linux and Windows build settings.
+          - native/vcpkg.json: the manifest that selected the port and its features.
+
+          To rebuild, clone https://github.com/microsoft/vcpkg at $baseline, run bootstrap-vcpkg.sh,
+          then run these in native/:
+
+            vcpkg install --triplet x64-linux-release --host-triplet x64-linux-release
+            vcpkg install --overlay-triplets=triplets --triplet x64-mingw-release \\
+              --host-triplet x64-linux-release --x-install-root=vcpkg_installed_mingw
+          EOF
+            tar -C "$RUNNER_TEMP" -cJf "$GITHUB_WORKSPACE/dist/$name.tar.xz" "$name"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+
+  smoke-windows:
+    name: Smoke-test on Windows
+    needs: build
+    runs-on: windows-2025
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+
+      - name: Run the Windows patcher
+        shell: pwsh
+        run: |
+          $exe = "dist/nagisa-$env:VERSION-windows-x64.exe"
+          $printed = & $exe --version
+          if ($LASTEXITCODE -ne 0 -or $printed -ne "nagisa $env:VERSION") {
+            Write-Output "::error::--version printed '$printed', not 'nagisa $env:VERSION'."
+            exit 1
+          }
+          $licenses = & $exe --licenses | Out-String
+          if ($LASTEXITCODE -ne 0 -or $licenses -notmatch 'FFmpeg') {
+            Write-Output "::error::--licenses failed or printed no FFmpeg notice."
+            exit 1
+          }
+
+  release:
+    name: Tag and release
+    needs: [build, smoke-windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+
+      # Creating the ref fails when the tag exists, so a tag pushed since the check is never moved.
+      - name: Tag the dispatched commit
+        run: gh api "repos/$GH_REPO/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA"
+
+      - name: Create the release
+        run: |
+          prerelease=()
+          if [[ $VERSION == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "v$VERSION" dist/* --verify-tag "${prerelease[@]}" \
+            --title "Nagisa $VERSION" --generate-notes \
+            --notes "Download the patcher for your system below. The FFmpeg and x264 archives hold the source of the GPL libraries inside the patchers. The README explains how to use the patcher: https://github.com/$GH_REPO#readme"

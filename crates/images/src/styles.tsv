@@ -1,0 +1,77 @@
+name	font	size	colour	effects	line	tracking
+# Config pages: row labels, their selected sprites, button plates and help text.
+cfg-label	mplus	28	#aaadbd	-	1.2	0
+cfg-label-sel	mplus	28	#6362bd	shadow:2,2,0,#c7c7c8	1.2	0
+cfg-button	mplus	21	#a2a1aa	-	1.2	0
+cfg-button-sel	mplus	21	#ffffff	shadow:1,1,0.8,#3a3a6aa0	1.2	0
+cfg-button-serif	crimson-semibold	23	#a2a1aa	-	1.2	0
+cfg-button-serif-sel	crimson-semibold	23	#ffffff	shadow:1,1,0.8,#3a3a6aa0	1.2	0
+cfg-scale	mplus	18	#646477	-	1.2	0
+cfg-help	mplus	24	#000000	-	1.6667	0
+cfg-help-key	mplus-medium	24	#000000	-	1.6667	0
+cfg-label-off	mplus	28	#b0b0b2	shadow:2,2,0,#d8d8da	1.2	0
+cfg-notice	mplus	27	#ffffff	-	1.2	0
+# Config header, tabs and the white pill buttons with PS button icons.
+cfg-title	mplus-light	34	#646478	-	1.2	0
+tab	mplus	19	#aaadbd	-	1.2	0
+tab-sel	mplus	19	#6868bd	shadow:1.5,1.5,0,#c7c7c8	1.2	0
+tab-off	mplus	19	#c1c3cf	-	1.2	0
+tab-off-sel	mplus	19	#d9d9d9	shadow:1.5,1.5,0,#9a9a9a	1.2	0
+pill	mplus	22	#646477	-	1.2	0
+# System menu, save and load, music and CG rooms.
+menu-label	mplus	19	#000000	-	1.2	0
+menu-big	mplus-light	34	#646477	-	1.2	0
+menu-button	mplus	21	#e9e9ea	-	1.2	0
+menu-ok	mplus-medium	24	#ffffff	shadow:1.5,1.5,0,#000000	1.2	0
+# Name change, completion counters, voice and music lists, boot notices.
+name-title	mplus	32	#5c5c78	outline:1.5,2,#ffffffd0	1.2	0
+name-help	mplus	22	#000000	-	1.6	0
+completion	mplus	19	#646477	-	1.2	0
+list-name	mplus	28	#aaadbd	-	1.2	0
+list-name-sel	mplus	28	#6d6cbd	shadow:2,2,0,#c7c7c8	1.2	0
+track	mplus	22	#31313a	-	1.2	0
+boot	mplus	25	#ffffff	-	1.84	0
+boot-wide	mplus	25	#ffffff	-	1.92	0
+unavailable	mplus-medium	26	#4a4d6c	-	1.2	0
+name-label	mplus	22	#646477	outline:1.5,2,#ffffffb0	1.2	0
+# Custom controls screen: outlined labels, navy plates, the action list.
+ctl-label	mplus-bold	25	#ffffff	outline:4,0.5,#66cc99 outline:2,0,#000000	1.2	0
+ctl-plate	mplus-medium	22	#ffffff	-	1.2	0
+ctl-action	mplus-bold	22	#000000	-	1.2	0
+# Story-carryover save dialogs: bold serif in a beige box.
+dlg	crimson-bold	27	#ffffff	outline:2,0.6,#202020	1.2	0
+dlg-note	crimson-bold	21	#3a3836	-	1.2	0
+dlg-yes	crimson-bold	28	#ffffff	outline:2,0.4,#404040	1.2	0
+dlg-yes-hi	crimson-bold	28	#ffffff	outline:2,0.4,#a8a8a8	1.2	0
+# Baseball stat cards and scoreboard.
+stat	mplus-medium	27	#000000	-	1.2	0
+stat-position	mplus-medium	22	#ffffff	-	1.2	0
+stat-name-red	crimson-bold	40	#55071f	outline:2,0.5,#ffffff	1.2	0
+stat-name-blue	crimson-bold	40	#0d1d4a	outline:2,0.5,#ffffff	1.2	0
+score-head	mplus	34	#ffffff	-	1.2	0
+score-team	mplus	30	#ffffff	-	1.2	0
+# Narration lines, in the book serif of Steam's narration images.
+narration	crimson	27	#000000	-	1.2	0
+# The handwritten note on the violin.
+note	caveat	34	#9583bfe0	-	1.2	0
+note-mark	mplus	26	#9583bfe0	-	1.2	0
+# Fade-in title lines drawn from Steam's script text.
+fade-small	mplus-medium	16	#040404	-	1.2	0
+fade-large	mplus-medium	24	#000000	-	1.2	0
+# Manual pages.
+man-title	mplus-bold	30	#28288b	-	1.2	0
+man-title-small	mplus-bold	18	#28288b	-	1.2	0
+man-head	mplus-bold	19	#3c3c9c	-	1.35	0
+man-toc	mplus-bold	21	#3c3c9c	-	1.2	0
+man-label	mplus-bold	18	#ffffff	-	1.2	0
+man-key	mplus-bold	18	#000000	-	1.25	0
+man-key-blue	mplus-bold	18	#3c3c9c	-	1.25	0
+man-body	mplus	17	#000000	-	1.5	0
+man-body-tight	mplus	17	#000000	-	1.3	0
+man-em	mplus-bold	17	#3c3c9c	-	1.5	0
+man-link	mplus-bold	17	#b31463	-	1.5	0
+man-small	mplus	14	#000000	-	1.35	0
+man-contact	mplus-bold	21	#28288b	-	1.15	0
+tab-dis	mplus	19	#d9d9d9	-	1.2	0
+# Dangopedia page: the button hints in the bottom bar.
+dango-hint	mplus-bold	15	#fff5e1	shadow:1,1,0,#3c140a	1.2	0

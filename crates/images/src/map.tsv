@@ -1,0 +1,963 @@
+archive	id	index	width	height	action	family	g00	src_x	src_y	src_w	src_h	dst_x	dst_y	dst_w	dst_h	note
+imgcg	00305a8	0002	384	48	scale	date	SCLA0419	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	00cacbb	0009	768	544	scale	narration	FGMS22	128	118	1024	725	0	0	768	544	-
+imgcg	0176af2	0017	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	048f409	0046	384	48	scale	date	SCLA0508	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	06e8acd	0071	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	09e2460	0105	384	48	scale	date	SCLB0416	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	0a42400	0113	768	544	scale	narration	FGMS03	128	118	1024	725	0	0	768	544	-
+imgcg	0ba44bf	0129	224	32	render	staff-card	SR_ALS_2	-	-	-	-	-	-	-	-	staff-roll title card (ed00.mp4 and STAFFROLL1): Vita sets role and names in one small image, the English does not fit
+imgcg	0cc588e	0145	208	48	scale	suitcase	KTC05_06	0	-13	329	76	0	0	208	48	shrunk to 0.63 to fit
+imgcg	0d5d5c1	0157	384	48	scale	date	SCLB0507	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	0dbc6d2	0162	384	48	scale	date	SCLA0430	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	106f0b4	0203	312	48	scale	suitcase	KTC01_02	0	0	458	50	46	0	220	24	two lines, split at the word gap at source x 458; one line fit only at 0.33
+imgcg	106f0b4	0203	312	48	scale	suitcase	KTC01_02	0	-200	8	8	0	0	46	24	two lines, split at the word gap at source x 458; one line fit only at 0.33
+imgcg	106f0b4	0203	312	48	scale	suitcase	KTC01_02	0	-200	8	8	266	0	46	24	two lines, split at the word gap at source x 458; one line fit only at 0.33
+imgcg	106f0b4	0203	312	48	scale	suitcase	KTC01_02	458	0	500	50	36	24	240	24	two lines, split at the word gap at source x 458; one line fit only at 0.33
+imgcg	106f0b4	0203	312	48	scale	suitcase	KTC01_02	0	-200	8	8	0	24	36	24	two lines, split at the word gap at source x 458; one line fit only at 0.33
+imgcg	106f0b4	0203	312	48	scale	suitcase	KTC01_02	0	-200	8	8	276	24	36	24	two lines, split at the word gap at source x 458; one line fit only at 0.33
+imgcg	138a4c5	0234	768	544	scale	narration	FGMS11	128	118	1024	725	0	0	768	544	-
+imgcg	1474617	0249	384	48	scale	date	SCLA0422	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	148ef04	0250	768	544	scale	narration	FGMS19	27	53	1207	855	0	0	768	544	shrunk to 0.64 to fit
+imgcg	1495504	0252	384	48	scale	date	SCLB0515	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	1856c08	0299	432	2025	scale	illusionary-title	SFWEC26	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	1857eb7	0300	768	544	scale	narration	FGMS49	128	118	1024	725	0	0	768	544	-
+imgcg	1869050	0301	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	1a43f0d	0320	384	48	scale	date	SCLA0512	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	1aa2c1e	0324	384	48	scale	date	SCLB0425	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	1b9fba9	0337	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	1e067bf	0359	768	544	scale	narration	FGMS38	128	118	1024	725	0	0	768	544	-
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	300	4	97	40	80	2	64	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	2	80	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	144	2	112	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	181	44	335	40	2	29	221	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	29	2	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	223	29	33	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	44	84	282	40	20	56	186	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	56	20	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	206	56	50	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	339	84	316	40	8	83	209	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	83	8	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	217	83	39	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	102	124	228	40	38	110	150	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	110	38	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	188	110	68	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	337	124	258	40	28	137	170	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	137	28	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	198	137	58	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	190	164	318	40	8	164	210	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	164	8	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	218	164	38	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	78	204	235	40	35	191	155	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	191	35	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	190	191	66	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	323	204	296	40	15	218	195	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	218	15	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	210	218	46	27	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	0	256	2	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1e2dea3	0362	256	256	scale	ending-poem	SZZD20	0	-200	8	8	0	245	256	11	nine lines: the long lines split at word gaps, scale 0.66, centred on the Japanese at x 112; one 0.41 fit was too small to read
+imgcg	1f53576	0372	768	544	scale	narration	FGMS41	128	118	1024	725	0	0	768	544	-
+imgcg	21670cb	0393	384	48	scale	date	SCLB0430	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	21863d8	0394	384	48	scale	date	SCLA0507	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	2539279	0438	384	48	scale	date	SCLA0416	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	25d816a	0445	384	48	scale	date	SCLB0521	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	284f810	0476	768	544	scale	narration	FGMS04	128	118	1024	725	0	0	768	544	-
+imgcg	2854210	0477	384	48	scale	date	SCLB0508	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	0	2048	40	0	0	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	40	2048	40	0	20	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	80	2048	40	0	40	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	120	2048	40	0	60	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	160	2048	40	0	80	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	200	2048	40	0	100	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	240	2048	40	0	120	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	280	2048	40	0	140	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	320	2048	40	0	160	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	360	2048	40	0	180	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	400	2048	40	0	200	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	440	2048	40	0	220	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	480	2048	40	0	240	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	520	2048	40	0	260	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	560	2048	40	0	280	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	600	2048	40	0	300	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	640	2048	40	0	320	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	680	2048	40	0	340	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	720	2048	40	0	360	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	760	2048	40	0	380	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	800	2048	40	0	400	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	840	2048	40	0	420	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	880	2048	40	0	440	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	920	2048	40	0	460	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	960	2048	40	0	480	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1000	2048	40	0	500	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1040	2048	40	0	520	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1080	2048	40	0	540	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1120	2048	40	0	560	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1160	2048	40	0	580	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1200	2048	40	0	600	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1240	2048	40	0	620	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1280	2048	40	0	640	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1320	2048	40	0	660	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1360	2048	40	0	680	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1400	2048	40	0	700	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1440	2048	40	0	720	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1480	2048	40	0	740	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1520	2048	40	0	760	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1560	2048	40	0	780	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1600	2048	40	0	800	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1640	2048	40	0	820	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1680	2048	40	0	840	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1720	2048	40	0	860	1024	20	-
+imgcg	289425f	0482	1024	1024	scale	fade-frames	SPAPA00	0	1760	2048	40	0	880	1024	20	-
+imgcg	29a98af	0498	232	136	render	staff-card	SR_ALS_5	-	-	-	-	-	-	-	-	staff-roll title card (ed00.mp4 and STAFFROLL1): Vita sets role and names in one small image, the English does not fit
+imgcg	2bef870	0526	384	48	scale	date	SCLB0411	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	2ceb3b1	0540	384	48	scale	date	SCLB0419	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	2ec849e	0566	560	48	scale	suitcase	KTC05_01	0	-16	958	82	0	0	560	48	shrunk to 0.58 to fit
+imgcg	31878d5	0605	768	544	scale	narration	FGMS16	128	118	1024	725	0	0	768	544	-
+imgcg	323f7c9	0620	184	48	scale	suitcase	KTC03_02	0	-21	351	92	0	0	184	48	shrunk to 0.52 to fit
+imgcg	3262ca4	0624	288	48	scale	suitcase	KTC01_05	0	0	298	50	72	0	143	24	two lines, split at the word gap at source x 298; one line fit only at 0.41
+imgcg	3262ca4	0624	288	48	scale	suitcase	KTC01_05	0	-200	8	8	0	0	72	24	two lines, split at the word gap at source x 298; one line fit only at 0.41
+imgcg	3262ca4	0624	288	48	scale	suitcase	KTC01_05	0	-200	8	8	215	0	73	24	two lines, split at the word gap at source x 298; one line fit only at 0.41
+imgcg	3262ca4	0624	288	48	scale	suitcase	KTC01_05	298	0	405	50	47	24	194	24	two lines, split at the word gap at source x 298; one line fit only at 0.41
+imgcg	3262ca4	0624	288	48	scale	suitcase	KTC01_05	0	-200	8	8	0	24	47	24	two lines, split at the word gap at source x 298; one line fit only at 0.41
+imgcg	3262ca4	0624	288	48	scale	suitcase	KTC01_05	0	-200	8	8	241	24	47	24	two lines, split at the word gap at source x 298; one line fit only at 0.41
+imgcg	3679a07	0669	384	48	scale	date	SCLA0425	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	3698914	0672	384	48	scale	date	SCLB0512	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	384e31d	0700	384	48	scale	date	SCLA0515	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	38af00e	0706	384	48	scale	date	SCLB0422	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	3a5b018	0725	432	2025	scale	illusionary-title	SFWEC21	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	3b0f06e	0736	768	544	scale	narration	FGMS37	128	118	1024	725	0	0	768	544	-
+imgcg	3d5e966	0760	768	544	scale	narration	FGMS46	128	118	1024	725	0	0	768	544	-
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	3d5fbd9	0761	432	2025	scale	illusionary-title	SFWEC29	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	405cac8	0797	432	2025	scale	illusionary-title	SFWEC22	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	4108abe	0808	768	544	scale	narration	FGMS34	128	118	1024	725	0	0	768	544	-
+imgcg	42499cd	0828	384	48	scale	date	SCLA0516	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	42a8ade	0834	384	48	scale	date	SCLB0421	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	45ac11f	0861	384	48	scale	date	SCLB0429	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	47593b6	0876	768	544	scale	narration	FGMS45	128	118	1024	725	0	0	768	544	-
+imgcg	4838d19	0889	128	48	scale	suitcase	KTC03_01	0	-10	187	70	0	0	128	48	shrunk to 0.68 to fit
+imgcg	486d760	0897	264	48	scale	suitcase	KTC04_03	-1	-5	330	60	0	0	264	48	-
+imgcg	4b80205	0927	768	544	scale	narration	FGMS15	128	118	1024	725	0	0	768	544	-
+imgcg	4b9b805	0930	384	48	scale	date	SCLB0519	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	4c7e0d7	0944	384	48	scale	date	SCLA0426	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	4c9f3c4	0947	384	48	scale	date	SCLB0511	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	4f249a4	0987	384	48	scale	date	SCLB0408	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	51e82a0	1021	384	48	scale	date	SCLB0412	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	52482c0	1030	768	544	scale	narration	FGMS07	128	118	1024	725	0	0	768	544	-
+imgcg	54cfe4e	1070	384	56	scale	suitcase	KTC05_02	-49	-10	480	70	0	0	384	56	-
+imgcg	5557301	1078	384	48	scale	date	SCLB0503	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	5774862	1105	960	720	scale	cd-cover	FGCD04	0	0	1280	960	0	0	960	720	-
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	5994a0d	1138	432	2025	scale	illusionary-title	SFWEC30	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	5b81908	1162	384	48	scale	date	SCLA0504	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	5f3e8a9	1205	384	48	scale	date	SCLA0415	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	5fdfbba	1212	384	48	scale	date	SCLB0522	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	60445dd	1221	384	48	scale	date	SCLA0511	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	60a56ce	1227	384	48	scale	date	SCLB0426	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	6198179	1235	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	62516d8	1242	432	2025	scale	illusionary-title	SFWEC25	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	626ea80	1243	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	63056ae	1254	768	544	scale	narration	FGMS33	128	118	1024	725	0	0	768	544	-
+imgcg	6554fa6	1273	768	544	scale	narration	FGMS42	128	118	1024	725	0	0	768	544	-
+imgcg	6977706	1316	384	48	scale	date	SCLA0429	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	698de15	1318	768	544	scale	narration	FGMS12	128	118	1024	725	0	0	768	544	-
+imgcg	6a2de75	1328	384	48	scale	date	SCLB0407	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	6a60b70	1334	480	48	scale	suitcase	KTC04_04	0	-8	669	67	0	0	480	48	shrunk to 0.72 to fit
+imgcg	6a68a64	1335	408	48	scale	suitcase	KTC01_01	0	-9	578	68	0	0	408	48	shrunk to 0.71 to fit
+imgcg	6e73cc7	1378	384	48	scale	date	SCLA0421	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	6e92fd4	1380	384	48	scale	date	SCLB0516	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	71a3e6f	1424	200	32	render	staff-card	SR_ALS_1	-	-	-	-	-	-	-	-	staff-roll title card (ed00.mp4 and STAFFROLL1): Vita sets role and names in one small image, the English does not fit
+imgcg	73e5eb0	1451	384	48	scale	date	SCLB0415	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	7579472	1471	960	720	scale	cd-cover	FGCD03	0	0	1280	960	0	0	960	720	-
+imgcg	76c225e	1485	376	48	scale	suitcase	KTC05_05	0	-21	726	93	0	0	376	48	shrunk to 0.52 to fit
+imgcg	7741511	1494	768	544	scale	narration	FGMS08	128	118	1024	725	0	0	768	544	-
+imgcg	775af11	1496	384	48	scale	date	SCLB0504	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	798c518	1523	384	48	scale	date	SCLA0503	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	7acd66b	1537	768	544	scale	narration	FGMS21	128	118	1024	725	0	0	768	544	-
+imgcg	7b71022	1543	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	7cef01d	1564	800	2048	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	81761d2	1614	960	720	scale	cd-cover	FGCD05	0	0	1280	960	0	0	960	720	-
+imgcg	82cd7fe	1636	400	56	scale	suitcase	KTC05_03	0	-28	759	106	0	0	400	56	shrunk to 0.53 to fit
+imgcg	8355ab1	1647	384	48	scale	date	SCLB0502	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	844ab70	1664	768	544	scale	narration	FGMS06	128	118	1024	725	0	0	768	544	-
+imgcg	87eab10	1710	384	48	scale	date	SCLB0413	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	893c119	1724	384	48	scale	date	SCLA0414	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	89dd20a	1731	384	48	scale	date	SCLB0523	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	8d830b8	1774	384	48	scale	date	SCLA0505	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	8f215b2	1794	1024	1024	scale	title-card	SNTEN00	-7	-5	2030	2030	0	0	1024	1024	-
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	8f963bd	1803	432	2025	scale	illusionary-title	SFWEC31	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	915ba06	1825	768	544	scale	narration	FGMS44	128	118	1024	725	0	0	768	544	-
+imgcg	93ae8af	1851	384	48	scale	date	SCLB0428	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	944b07d	1857	384	48	scale	date	SCLA0517	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	94aa36e	1862	384	48	scale	date	SCLB0420	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	965e378	1875	432	2025	scale	illusionary-title	SFWEC23	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	970a30e	1883	768	544	scale	narration	FGMS35	128	118	1024	725	0	0	768	544	-
+imgcg	9926014	1905	384	48	scale	date	SCLB0409	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	9a7c967	1920	384	48	scale	date	SCLA0427	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	9a9da74	1923	384	48	scale	date	SCLB0510	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	0	2048	40	0	0	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	40	2048	40	0	20	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	80	2048	40	0	40	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	120	2048	40	0	60	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	160	2048	40	0	80	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	200	2048	40	0	100	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	240	2048	40	0	120	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	280	2048	40	0	140	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	320	2048	40	0	160	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	360	2048	40	0	180	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	400	2048	40	0	200	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	440	2048	40	0	220	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	480	2048	40	0	240	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	520	2048	40	0	260	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	560	2048	40	0	280	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	600	2048	40	0	300	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	640	2048	40	0	320	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	680	2048	40	0	340	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	720	2048	40	0	360	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	760	2048	40	0	380	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	800	2048	40	0	400	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	840	2048	40	0	420	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	880	2048	40	0	440	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	920	2048	40	0	460	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	960	2048	40	0	480	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1000	2048	40	0	500	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1040	2048	40	0	520	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1080	2048	40	0	540	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1120	2048	40	0	560	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1160	2048	40	0	580	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1200	2048	40	0	600	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1240	2048	40	0	620	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1280	2048	40	0	640	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1320	2048	40	0	660	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1360	2048	40	0	680	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1400	2048	40	0	700	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1440	2048	40	0	720	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1480	2048	40	0	740	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1520	2048	40	0	760	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1560	2048	40	0	780	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1600	2048	40	0	800	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1640	2048	40	0	820	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1680	2048	40	0	840	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1720	2048	40	0	860	1024	20	-
+imgcg	9d591fa	1958	1024	1024	scale	fade-frames	SPAPA10	0	1760	2048	40	0	880	1024	20	-
+imgcg	9d82bb5	1962	768	544	scale	narration	FGMS14	128	118	1024	725	0	0	768	544	-
+imgcg	9d991b5	1965	384	48	scale	date	SCLB0518	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	9e6fed0	1983	312	48	scale	suitcase	KTC04_02	-39	-5	390	60	0	0	312	48	-
+imgcg	a0c0bee	2010	208	56	scale	suitcase	KTC05_04	0	-25	369	99	0	0	208	56	shrunk to 0.56 to fit
+imgcg	a143ca1	2020	768	544	scale	narration	FGMS09	74	83	1138	806	0	0	768	544	shrunk to 0.67 to fit
+imgcg	a1586a1	2023	384	48	scale	date	SCLB0505	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	a37bdc2	2051	960	720	scale	cd-cover	FGCD02	0	0	1280	960	0	0	960	720	-
+imgcg	a5e7700	2078	384	48	scale	date	SCLB0414	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	a647760	2083	768	544	scale	narration	FGMS01	128	118	1024	725	0	0	768	544	-
+imgcg	aaed9ad	2135	800	1024	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	abd0e1a	2143	384	48	scale	date	SCLB0524	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	accffdb	2158	768	544	scale	narration	FGMS20	128	118	1024	725	0	0	768	544	-
+imgcg	ad73992	2165	800	1024	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	af8eca8	2188	384	48	scale	date	SCLA0502	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	b1427ac	2203	384	48	scale	date	SCLA0518	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	b356616	2224	768	544	scale	narration	FGMS43	96	91	1105	782	0	0	768	544	shrunk to 0.70 to fit
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	b453f68	2235	432	2025	scale	illusionary-title	SFWEC24	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	b46c330	2236	800	1024	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	b507f1e	2246	768	544	scale	narration	FGMS32	128	118	1024	725	0	0	768	544	-
+imgcg	b646c6d	2257	384	48	scale	date	SCLA0510	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	b6a7f7e	2263	384	48	scale	date	SCLB0427	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	b871577	2279	384	48	scale	date	SCLA0420	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	b890664	2282	384	48	scale	date	SCLB0517	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	bc2f7c5	2331	384	48	scale	date	SCLB0406	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	bf75eb6	2368	384	48	scale	date	SCLA0428	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	bf8f7a5	2370	768	544	scale	narration	FGMS13	128	118	1024	725	0	0	768	544	-
+imgcg	c276fa7	2410	384	48	scale	date	SCLA0423	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	c28c6b4	2411	768	544	scale	narration	FGMS18	128	118	1024	725	0	0	768	544	-
+imgcg	c297cb4	2413	384	48	scale	date	SCLB0514	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	c628d15	2462	384	48	scale	date	SCLB0405	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	c630269	2464	216	56	scale	suitcase	KTC03_04	0	0	339	50	13	0	190	28	two lines, split at the word gap at source x 339; one line fit only at 0.41
+imgcg	c630269	2464	216	56	scale	suitcase	KTC03_04	0	-200	8	8	0	0	13	28	two lines, split at the word gap at source x 339; one line fit only at 0.41
+imgcg	c630269	2464	216	56	scale	suitcase	KTC03_04	0	-200	8	8	203	0	13	28	two lines, split at the word gap at source x 339; one line fit only at 0.41
+imgcg	c630269	2464	216	56	scale	suitcase	KTC03_04	339	0	188	50	55	28	105	28	two lines, split at the word gap at source x 339; one line fit only at 0.41
+imgcg	c630269	2464	216	56	scale	suitcase	KTC03_04	0	-200	8	8	0	28	55	28	two lines, split at the word gap at source x 339; one line fit only at 0.41
+imgcg	c630269	2464	216	56	scale	suitcase	KTC03_04	0	-200	8	8	160	28	56	28	two lines, split at the word gap at source x 339; one line fit only at 0.41
+imgcg	c63837d	2466	344	48	scale	suitcase	KTC06_01	-76	-5	430	60	0	0	344	48	-
+imgcg	c66d904	2472	344	48	scale	suitcase	KTC01_03	0	0	495	50	53	0	238	24	two lines, split at the word gap at source x 495; one line fit only at 0.37
+imgcg	c66d904	2472	344	48	scale	suitcase	KTC01_03	0	-200	8	8	0	0	53	24	two lines, split at the word gap at source x 495; one line fit only at 0.37
+imgcg	c66d904	2472	344	48	scale	suitcase	KTC01_03	0	-200	8	8	291	0	53	24	two lines, split at the word gap at source x 495; one line fit only at 0.37
+imgcg	c66d904	2472	344	48	scale	suitcase	KTC01_03	495	0	429	50	69	24	206	24	two lines, split at the word gap at source x 495; one line fit only at 0.37
+imgcg	c66d904	2472	344	48	scale	suitcase	KTC01_03	0	-200	8	8	0	24	69	24	two lines, split at the word gap at source x 495; one line fit only at 0.37
+imgcg	c66d904	2472	344	48	scale	suitcase	KTC01_03	0	-200	8	8	275	24	69	24	two lines, split at the word gap at source x 495; one line fit only at 0.37
+imgcg	c804e0f	2488	768	544	scale	narration	FGMS39	128	118	1024	725	0	0	768	544	-
+imgcg	c951cc6	2503	768	544	scale	narration	FGMS40	128	118	1024	725	0	0	768	544	-
+imgcg	cc416bd	2530	384	48	scale	date	SCLA0513	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	cca05ae	2535	384	48	scale	date	SCLB0424	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	cd9d219	2547	800	1024	render	credits	SR_NAME1-3+SR_ALS_*	-	-	-	-	-	-	-	-	credits: Vita roll lists the console port staff and Steam lists the localisation staff
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	ce545b8	2555	432	2025	scale	illusionary-title	SFWEC27	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	ce55707	2556	768	544	scale	narration	FGMS48	128	118	1024	725	0	0	768	544	-
+imgcg	d28ddb9	2601	384	48	scale	date	SCLA0509	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	d589678	2628	384	48	scale	date	SCLA0501	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	d632c18	2635	384	48	scale	date	SCLA0418	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	d6c850b	2642	768	544	scale	narration	FGMS23	128	118	1024	725	0	0	768	544	-
+imgcg	d97c712	2674	960	720	scale	cd-cover	FGCD01	0	0	1280	960	0	0	960	720	-
+imgcg	db5fc71	2702	384	48	scale	date	SCLB0506	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	dc40db0	2719	768	544	scale	narration	FGMS02	128	118	1024	725	0	0	768	544	-
+imgcg	dda6d0f	2736	240	100	render	staff-card	SR_ALS_3	-	-	-	-	-	-	-	-	staff-roll title card (ed00.mp4 and STAFFROLL1): Vita sets role and names in one small image, the English does not fit
+imgcg	dfe0dd0	2766	384	48	scale	date	SCLB0417	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	e07b3b7	2773	384	48	scale	date	SCLA0424	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	e09a0a4	2775	384	48	scale	date	SCLB0513	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	e43de79	2828	320	56	scale	suitcase	KTC03_03	0	0	418	50	43	0	234	28	two lines, split at the word gap at source x 418; one line fit only at 0.46
+imgcg	e43de79	2828	320	56	scale	suitcase	KTC03_03	0	-200	8	8	0	0	43	28	two lines, split at the word gap at source x 418; one line fit only at 0.46
+imgcg	e43de79	2828	320	56	scale	suitcase	KTC03_03	0	-200	8	8	277	0	43	28	two lines, split at the word gap at source x 418; one line fit only at 0.46
+imgcg	e43de79	2828	320	56	scale	suitcase	KTC03_03	418	0	275	50	83	28	154	28	two lines, split at the word gap at source x 418; one line fit only at 0.46
+imgcg	e43de79	2828	320	56	scale	suitcase	KTC03_03	0	-200	8	8	0	28	83	28	two lines, split at the word gap at source x 418; one line fit only at 0.46
+imgcg	e43de79	2828	320	56	scale	suitcase	KTC03_03	0	-200	8	8	237	28	83	28	two lines, split at the word gap at source x 418; one line fit only at 0.46
+imgcg	e460514	2833	352	48	scale	suitcase	KTC01_04	0	-17	612	83	0	0	352	48	shrunk to 0.58 to fit
+imgcg	e468400	2836	288	48	scale	suitcase	KTC04_01	-24	-5	360	60	0	0	288	48	-
+imgcg	e785165	2873	768	544	scale	narration	FGMS17	128	118	1024	725	0	0	768	544	-
+imgcg	eb5c0d6	2921	768	544	scale	narration	FGMS47	128	118	1024	725	0	0	768	544	-
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	eb5d269	2922	432	2025	scale	illusionary-title	SFWEC28	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	0	525	56	0	0	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	56	525	56	0	45	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	112	525	56	0	90	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	168	525	56	0	135	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	224	525	56	0	180	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	280	525	56	0	225	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	336	525	56	0	270	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	392	525	56	0	315	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	448	525	56	0	360	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	504	525	56	0	405	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	560	525	56	0	450	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	616	525	56	0	495	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	672	525	56	0	540	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	728	525	56	0	585	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	784	525	56	0	630	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	840	525	56	0	675	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	896	525	56	0	720	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	952	525	56	0	765	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1008	525	56	0	810	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1064	525	56	0	855	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1120	525	56	0	900	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1176	525	56	0	945	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1232	525	56	0	990	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1288	525	56	0	1035	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1344	525	56	0	1080	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1400	525	56	0	1125	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1456	525	56	0	1170	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1512	525	56	0	1215	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1568	525	56	0	1260	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1624	525	56	0	1305	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1680	525	56	0	1350	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1736	525	56	0	1395	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1792	525	56	0	1440	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1848	525	56	0	1485	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1904	525	56	0	1530	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	1960	525	56	0	1575	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2016	525	56	0	1620	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2072	525	56	0	1665	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2128	525	56	0	1710	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2184	525	56	0	1755	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2240	525	56	0	1800	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2296	525	56	0	1845	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2352	525	56	0	1890	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2408	525	56	0	1935	420	45	Vita white column x 420-432 kept
+imgcg	ec599a8	2935	432	2025	scale	illusionary-title	SFWEC20	0	2464	525	56	0	1980	420	45	Vita white column x 420-432 kept
+imgcg	ed0d9de	2942	768	544	scale	narration	FGMS36	128	118	1024	725	0	0	768	544	-
+imgcg	ee4caad	2956	384	48	scale	date	SCLA0514	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	eead9be	2961	384	48	scale	date	SCLB0423	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	f33bbc9	2998	384	48	scale	date	SCLA0417	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	f3da8da	3005	384	48	scale	date	SCLB0520	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	f6e5c55	3047	1024	1024	keep	title-card	SCCEC00+SCCEC10	-	-	-	-	-	-	-	-	Steam keeps the same katakana subtitle; nothing to translate
+imgcg	f784a68	3054	384	48	scale	date	SCLA0506	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	f89f757	3067	544	32	keep	suitcase	KTC02_02	-	-	-	-	-	-	-	-	Steam keeps this line in Japanese
+imgcg	f952061	3080	384	48	scale	date	SCLB0501	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	fae9a01	3102	384	48	scale	date	SCLB0418	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	fb71b02	3108	960	720	scale	cd-cover	FGCD06	0	0	1280	960	0	0	960	720	-
+imgcg	fded1c0	3137	384	48	scale	date	SCLB0410	-12	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	fe4d1a0	3145	768	544	scale	narration	FGMS05	128	118	1024	725	0	0	768	544	-
+imgcg	fe56ba0	3146	384	48	scale	date	SCLB0509	-17	8	512	64	0	0	384	48	glow clipped above and below
+imgcg	ffab11f	3161	232	100	render	staff-card	SR_ALS_4	-	-	-	-	-	-	-	-	staff-roll title card (ed00.mp4 and STAFFROLL1): Vita sets role and names in one small image, the English does not fit
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	0	1365	40	0	0	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	40	1365	40	0	30	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	80	1365	40	0	60	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	120	1365	40	0	90	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	160	1365	40	0	120	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	200	1365	40	0	150	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	240	1365	40	0	180	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	280	1365	40	0	210	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	320	1365	40	0	240	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	360	1365	40	0	270	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	400	1365	40	0	300	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	440	1365	40	0	330	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	480	1365	40	0	360	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	520	1365	40	0	390	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	560	1365	40	0	420	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	600	1365	40	0	450	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	640	1365	40	0	480	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	680	1365	40	0	510	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	720	1365	40	0	540	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	760	1365	40	0	570	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	800	1365	40	0	600	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	840	1365	40	0	630	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	880	1365	40	0	660	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	920	1365	40	0	690	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	960	1365	40	0	720	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1000	1365	40	0	750	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1040	1365	40	0	780	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1080	1365	40	0	810	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1120	1365	40	0	840	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1160	1365	40	0	870	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1200	1365	40	0	900	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1240	1365	40	0	930	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1280	1365	40	0	960	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1320	1365	40	0	990	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1360	1365	40	0	1020	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1400	1365	40	0	1050	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1440	1365	40	0	1080	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1480	1365	40	0	1110	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1520	1365	40	0	1140	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1560	1365	40	0	1170	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1600	1365	40	0	1200	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1640	1365	40	0	1230	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1680	1365	40	0	1260	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1720	1365	40	0	1290	1024	30	-
+imgscr	67e6f4e	0100	1024	2048	scale	fade-frames	SPAPA00	0	1760	1365	40	0	1320	1024	30	-
+imgscr	69ed740	0103	1024	1024	keep	title-card	SCCEC00+SCCEC10	-	-	-	-	-	-	-	-	Steam keeps the same katakana subtitle; nothing to translate
+imgscr	7cebdfb	0118	512	256	scale	ending-poem	SZZD20	-1	5	701	351	0	0	512	256	scale 0.73
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	0	1365	40	0	0	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	40	1365	40	0	30	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	80	1365	40	0	60	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	120	1365	40	0	90	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	160	1365	40	0	120	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	200	1365	40	0	150	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	240	1365	40	0	180	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	280	1365	40	0	210	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	320	1365	40	0	240	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	360	1365	40	0	270	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	400	1365	40	0	300	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	440	1365	40	0	330	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	480	1365	40	0	360	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	520	1365	40	0	390	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	560	1365	40	0	420	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	600	1365	40	0	450	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	640	1365	40	0	480	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	680	1365	40	0	510	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	720	1365	40	0	540	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	760	1365	40	0	570	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	800	1365	40	0	600	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	840	1365	40	0	630	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	880	1365	40	0	660	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	920	1365	40	0	690	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	960	1365	40	0	720	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1000	1365	40	0	750	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1040	1365	40	0	780	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1080	1365	40	0	810	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1120	1365	40	0	840	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1160	1365	40	0	870	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1200	1365	40	0	900	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1240	1365	40	0	930	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1280	1365	40	0	960	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1320	1365	40	0	990	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1360	1365	40	0	1020	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1400	1365	40	0	1050	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1440	1365	40	0	1080	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1480	1365	40	0	1110	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1520	1365	40	0	1140	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1560	1365	40	0	1170	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1600	1365	40	0	1200	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1640	1365	40	0	1230	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1680	1365	40	0	1260	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1720	1365	40	0	1290	1024	30	-
+imgscr	ad46fd0	0169	1024	2048	scale	fade-frames	SPAPA10	0	1760	1365	40	0	1320	1024	30	-
+imgsys	273b93c	0023	1024	1024	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	2e51eff	0027	960	544	render	system-ui	SNAME*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	4174fe8	0047	1024	1024	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	507fc28	0062	1024	1024	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	5466257	0063	960	544	render	system-ui	SCGM*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	701deb3	0081	1024	1024	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	72003f6	0084	512	256	render	system-ui	MN_SLA_*/MN_SLB_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	7608a81	0088	1024	1024	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	82a23a5	0093	1024	512	render	system-ui	MN_RC_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	b670eff	0141	1024	1024	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	c609530	0156	512	1024	render	system-ui	SCGM*/SMUM*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	d0bda3f	0160	512	256	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	dea9a40	0167	1024	2560	render	system-ui	SMUM*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	f2521cf	0187	600	1344	render	system-ui	MN_CF_*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds
+imgsys	f863137	0191	960	544	render	system-ui	SMUM*	-	-	-	-	-	-	-	-	Vita UI layout and style differ from the Steam menus; text is baked onto opaque Steam backgrounds

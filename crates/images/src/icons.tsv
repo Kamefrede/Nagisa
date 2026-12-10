@@ -1,0 +1,21 @@
+name	image	x	y	width	height	size	kind
+# PlayStation button icons, cut at patch time from the game. `size` is the text size, in pixels
+# per em, the icon was drawn for: an icon scales by the English size over it.
+# The manual's icons, black on white in the key columns of pages 4 and 8. Every manual icon
+# is drawn at this one size. Tinted to the text around them.
+○	manual/003	100	151	20	19	19	ink
+×	manual/003	100	187	20	19	19	ink
+△	manual/003	100	222	20	19	19	ink
+□	manual/003	100	259	20	19	19	ink
+R	manual/003	75	306	42	20	19	ink
+L	manual/003	75	367	42	20	19	ink
+R1	manual/007	77	254	42	20	19	ink
+L1	manual/007	77	316	42	20	19	ink
+R2	manual/007	77	374	42	20	19	ink
+L2	manual/007	77	435	42	20	19	ink
+# In-game button sprites from the key config sheet, the only one with all of them, □ included.
+ui-×	imgsys/9787dc0	186	799	37	37	33	art
+ui-□	imgsys/9787dc0	268	799	37	37	33	art
+ui-△	imgsys/9787dc0	350	799	37	37	33	art
+ui-L	imgsys/9787dc0	420	801	62	33	33	art
+ui-R	imgsys/9787dc0	502	801	62	33	33	art

@@ -1,0 +1,311 @@
+# The staff and cast credited in CLANNAD's staff rolls, as factual attribution. The patcher draws
+# the Vita's 12 staff-roll sheets, its 5 title cards and the ending movie's roll from this list.
+#
+# Roles and names follow Sekai Project's English credits in the Steam release (SR_NAME1-3,
+# SR_ALS_1-5, SR_ALS_NAME). The Vita rolls also credit the console port's staff and a few cast
+# members Steam doesn't. Lines marked [romanized] were romanized and translated from the Vita's
+# Japanese by Claude for this patch: readings of personal names are a best guess.
+#
+# One entry per line:
+#   @ <rolls>              the lines below belong to these rolls, until the next @
+#   = <text>               a centred heading
+#   <role> | <name>        a role and its first name. "| <name>" adds a name under it, and
+#                          "<role> |" continues a role that runs over two lines.
+#   <role> | <sub> > <name>   a name in two columns, as song credits have
+#   * <a> | <b> | <c>      a row of three columns of names
+#   [logo] as a name       the Key logo, copied from the player's own Vita staff roll
+#   ---                    the end of the first sheet. The route rolls break at the same entry,
+#                          because they share their first sheet (see roll.rs).
+#   (blank line)           a gap between blocks
+#
+# The rolls are the Vita's own asset names. sr_als_name is the ending movie's roll and
+# STAFFROLL1. sr_name1, sr_name2 and sr_name3 are the route endings' STAFFROLL0, with the insert
+# song, with the quotation, and with neither. sr_als_1 to sr_als_5 are the title cards.
+
+@ sr_als_1
+Planning | Jun Maeda
+
+@ sr_als_2
+Original Picture | Itaru Hinoue
+
+@ sr_als_3
+Scenario | Jun Maeda
+| Kai
+| Yuichi Suzumoto
+
+@ sr_als_4
+Music | Shinji Orito
+| Magome Togoshi
+| Jun Maeda
+
+@ sr_als_5
+Graphics | Shinori~
+| Na-Ga
+| Mochisuke
+| Torino
+
+@ sr_als_name
+= CAST
+Nagisa Furukawa | Mai Nakahara
+Sanae Furukawa | Kikuko Inoue
+Akio Furukawa | Ryotaro Okiayu
+
+Naoyuki Okazaki | Hiroshi Naka
+Ushio Okazaki | Satomi Korogi  [romanized]
+Shino Okazaki | Miyoko Aso  [romanized]
+
+Youhei Sunohara | Daisuke Sakaguchi
+Mei Sunohara | Yukari Tamura
+
+Fuko Ibuki | Ai Nonaka
+Kouko Ibuki | Yuko Minaguchi
+Yusuke Yoshino | Hikaru Midorikawa
+
+Kyou Fujibayashi | Ryo Hirohashi
+Ryou Fujibayashi | Akemi Kanda
+Botan | Machiko Kawana
+
+Kotomi Ichinose | Mamiko Noto
+Tomoyo Sakagami | Hoko Kuwashima
+Yukine Miyazawa | Atsuko Enomoto
+Isamu | Miki Hukui  [romanized]
+Kappei Hiiragi | Ryoko Shiraishi
+Misae Sagara | Satsuki Yukino
+Katsuki Shima | Park Romi  [romanized]
+Saki | Miyuki Kawasho  [romanized]
+Yuki | Yui Kano  [romanized]
+Toshio Koumura | Takeshi Aono
+
+* Yutaka Aoyama | Asako Shiratsuchi | Mari Yoshikura
+* Chisa Tatsumi | Keisuke Baba | Keiichiro Yamamoto
+* Hidehiko Kaneko | Koji Haramaki | Takahiro Fujimoto
+* Momoko Tsuji | Akemi Sato | Mai Aizawa
+* Ai Bando | Eri Yasui | Mutsumi Sugihara
+* Isao Teramoto | Tsuyoshi Takahashi | Makiko Mizogami
+* Masashi Hamano | Daisuke Matsubara | Takeshi Mori
+* Kota Nemoto | Hiroshi Okamoto | Kohei Fukuhara  [romanized]
+
+@ sr_name1 sr_name2 sr_name3
+= CAST
+Nagisa Furukawa | Mai Nakahara
+Sanae Furukawa | Kikuko Inoue
+Akio Furukawa | Ryotaro Okiayu
+
+Youhei Sunohara | Daisuke Sakaguchi
+Mei Sunohara | Yukari Tamura
+
+Fuko Ibuki | Ai Nonaka
+Kouko Ibuki | Yuko Minaguchi
+Yusuke Yoshino | Hikaru Midorikawa
+
+Kyou Fujibayashi | Ryo Hirohashi
+Ryou Fujibayashi | Akemi Kanda
+Botan | Machiko Kawana
+
+Kotomi Ichinose | Mamiko Noto
+Tomoyo Sakagami | Hoko Kuwashima
+Yukine Miyazawa | Atsuko Enomoto
+Kappei Hiiragi | Ryoko Shiraishi
+Misae Sagara | Satsuki Yukino
+Naoyuki Okazaki | Hiroshi Naka
+Toshio Koumura | Takeshi Aono
+
+* Yutaka Aoyama | Asako Shiratsuchi | Mari Yoshikura
+* Chisa Tatsumi | Keisuke Baba | Keiichiro Yamamoto
+* Hidehiko Kaneko | Koji Haramaki | Takahiro Fujimoto
+* Momoko Tsuji | Akemi Sato | Mai Aizawa
+* Ai Bando | Eri Yasui | Mutsumi Sugihara
+* Isao Teramoto | Tsuyoshi Takahashi | Makiko Mizogami
+* Masashi Hamano | Daisuke Matsubara | Takeshi Mori
+* Miyuki Kawasho | Yui Kano | Miki Hukui
+* Kota Nemoto | Hiroshi Okamoto | Kohei Fukuhara  [romanized]
+* Satomi Korogi | Park Romi | Miyoko Aso
+
+@ sr_als_name sr_name1 sr_name2 sr_name3
+= Original Staff  [romanized]
+
+Development | Key  [romanized]
+
+Planning | Jun Maeda
+
+Original Picture | Itaru Hinoue
+
+Scenario | Jun Maeda
+| Kai
+| Yuichi Suzumoto
+
+Music | Shinji Orito
+| Magome Togoshi
+| Jun Maeda
+
+Graphics | Shinori~
+| Na-Ga
+| Mochisuke
+| Torino
+
+Scenario Assistance | Toya Okano
+| Tomotaka Fujii
+
+Background Art | Torino
+
+Program | Namahamu
+
+Script, Effects, | Youhei Sueda
+Opening Movie, Location |
+
+Public Relations | toshi 5
+
+Opening Theme | Mag Mell
+| eufonius
+| Lyrics > riya
+| Composer > eufonius
+| Arrange > kiku
+| Vocal > riya
+| Mix > Sho Okubo
+
+Ending Theme | "Two Shadows"
+| Lyrics > Kai
+| Composer > Magome Togoshi
+| Arrange > Magome Togoshi
+| Vocal > riya
+
+@ sr_als_name
+Insert Song | Ana
+| Lyrics > Yu Hagihara
+| Composer > traditional
+| Arrange > Magome Togoshi
+| Vocal > Lia
+---
+
+| Tiny Palms
+| Lyrics > Jun Maeda
+| Composer > Jun Maeda
+| Arrange > Magome Togoshi
+| Vocal > riya
+
+@ sr_als_name sr_name1 sr_name2 sr_name3
+Debug | VisualArts All Staff
+
+Project Coordinator | Yoshikuni Toyoizumi
+
+Special Thanks | Kumiko Murayama (FOL)
+| Kazuki Tominaga (FOL)
+| Matthias Werner
+| All Kickstarter Backers
+
+Executive Producer | Takahiro Baba
+
+@ sr_name1 sr_name2 sr_name3
+---
+
+@ sr_name1
+Insert Song | Ana
+| Lyrics > Yu Hagihara
+| Composer > traditional
+| Arrange > Magome Togoshi
+| Vocal > Lia
+
+@ sr_name2
+Quoted from "The Dandelion Girl" | by Robert F. Young
+
+@ sr_als_name sr_name1 sr_name2 sr_name3
+= Console Version Staff  [romanized]
+
+Production | Prototype Co., Ltd.  [romanized]
+
+Program | Ken Hashimoto  [romanized]
+
+Program Supervisor | Toshiyuki Komiya  [romanized]
+
+System CG | Hiroo Sugimoto  [romanized]
+| Masayuki Taenaka  [romanized]
+
+Quality Assurance | Takeyuki Oda  [romanized]
+| Nao Kuniyoshi  [romanized]
+| Kanako Tabata  [romanized]
+| Yukino Tobe  [romanized]
+
+Voice Production Support | T's Music Co., Ltd.  [romanized]
+| Aoni Production Co., Ltd.  [romanized]
+| 5pb. Inc.  [romanized]
+| Sunrise Music Co., Ltd.  [romanized]
+
+Voice Production Producers | Tomoyuki Hamada  [romanized]
+| Yusuke Jobo  [romanized]
+
+Voice Recording Directors | Kotaro Muroi  [romanized]
+| Toshio Tabeta  [romanized]
+
+Sound Engineer | Takahiro Suzuki  [romanized]
+
+System Sound Effects | imoimoX
+| Sylvan Ltd.  [romanized]
+
+Sales Promotion Support | SEGA Corporation  [romanized]
+| JC Two Co., Ltd.  [romanized]
+
+Public Relations, | Haruka Kawamoto  [romanized]
+Sales Promotion |  [romanized]
+
+Font Support | Fontworks Inc.  [romanized]
+
+Producers | Yasumasa Tsuchida  [romanized]
+| Toshio Tabeta  [romanized]
+
+Executive Producer | Takahiro Baba
+
+= Sekai Project
+CEO | Raymond Qian
+Licensing Executive | Christopher Ling
+Project Director | Yui-Man Mak
+PR Manager | David Bruno
+
+= CLANNAD Localization Team
+Executive Producer | Yui-Man Mak
+Production Assistant | Bradly Hale
+Lead Editor | Bradly Hale
+Lead Translator | Alex Ko Ransom
+
+= Nagisa, Main, After Story Routes
+Translator | Alex Ko Ransom
+Editor | Bradly Hale
+
+= Fuko, Yukine, Mei Routes
+Translator | Minh Hieu Nguyen
+Editor | Kara Dennison
+
+= Tomoyo, Supporting Characters Routes
+Editor | Kara Dennison
+
+= Kotomi Route
+Translator | Eugene Chen
+Editor | Brian Rogovitz
+
+= Kyou, Kappei Routes
+= Interweave Productions LLC
+Translator | Leslie Tang
+Editor | Evan Get
+
+= Opening Video Production
+= Doki
+Translator | Uzuki
+Editing | Delwack
+Typesetting | Jocko
+Encoding | Holo
+
+Programmer, | Nhat Nguyen
+Information Technology |
+
+Dangopedia, Steam Integration | Interweave Productions LLC
+| Leslie Tang
+
+Image Editor | Pekka "Vodoka" Luhtala
+
+= QA
+* Quinn Allison | Warton Chan | Andrew Encarnacion
+* Andrew Smith | Gwenllian Young | Kevin Ross
+* Luke R. | Nerem | Steven Markley
+
+Production | [logo]
+| VisualArts Co., Ltd.  [romanized]
+| Prototype Co., Ltd.  [romanized]

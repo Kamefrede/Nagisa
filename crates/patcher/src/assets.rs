@@ -1,0 +1,234 @@
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use builder::archive::{RepackError, repack};
+use images::{Output, Target};
+use native::{MovieError, Recipe};
+
+/// The opening of `docs/technical.md#the-opening`: Steam's karaoke `op00_kfx.wmv` on the Vita's
+/// timeline and framing ([`opening::FILTERS`]), in the Vita original's x264 shape at 6,000 kbit/s.
+pub const OPENING: Recipe<'static> = Recipe {
+    filters: opening::FILTERS,
+    bitrate_kbps: 6000,
+    preset: "medium",
+    profile: "high",
+    x264_params: "level=3.1:ref=3:bframes=3:b-pyramid=none:b-adapt=2:direct=auto:weightp=2:\
+                  keyint=200:min-keyint=20:scenecut=40:me=umh:subme=7:merange=24:trellis=1:\
+                  psy-rd=0.60,0.00:deblock=-2,-2:aq-mode=1:aq-strength=1.0:rc-lookahead=90:\
+                  no-fast-pskip=1:vbv-maxrate=15000:vbv-bufsize=15000:nal-hrd=vbr",
+};
+
+/// The manual pages' folder inside `rePatch/PCSG00415`.
+const MANUAL: &str = "sce_sys/manual";
+
+/// The ending of `docs/technical.md#the-ending`: frames the `ending` crate composes from Steam's
+/// CGs and lyrics, in the opening's x264 shape. The frames are RGB, converted to BT.709 limited
+/// range.
+pub const ENDING: Recipe<'static> = Recipe {
+    filters: "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,\
+              format=yuv420p,\
+              setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
+    ..OPENING
+};
+
+#[derive(Debug, thiserror::Error)]
+pub enum AssetError {
+    #[error("text and game code: {0}")]
+    Builder(#[from] builder::BuildError),
+    #[error("images: {0}")]
+    Images(#[from] images::Error),
+    #[error("image {archive} {id:07x}: {source}")]
+    Encode {
+        archive: &'static str,
+        id: u32,
+        source: pt2::Error,
+    },
+    #[error("image {archive} {id:07x} is replaced twice")]
+    Duplicate { archive: &'static str, id: u32 },
+    #[error(transparent)]
+    Repack(#[from] RepackError),
+    #[error("opening movie: {0}")]
+    Opening(#[source] MovieError),
+    #[error("opening name cards: {0}")]
+    OpeningCards(#[from] opening::Error),
+    #[error("ending: {0}")]
+    Ending(#[from] ending::Error),
+    #[error("ending movie: {0}")]
+    EndingMovie(#[source] MovieError),
+    #[error("couldn't write {}: {source}", path.display())]
+    Write { path: PathBuf, source: io::Error },
+}
+
+/// Builds every patched file of `rePatch/PCSG00415` into `out`, an empty folder. `vita` and
+/// `steam` are the verified game folders and `license` the player's `NoNpDrm` license file.
+///
+/// The opening and ending movies encode on their own threads while the rest builds. `on_step`
+/// gets a short description of each step as it starts.
+///
+/// # Errors
+///
+/// When any part fails to build or write.
+pub fn build(
+    vita: &Path,
+    steam: &Path,
+    license: &Path,
+    out: &Path,
+    on_step: &(impl Fn(&str) + Sync),
+) -> Result<(), AssetError> {
+    on_step("Credits");
+    let credits = ending::render_credits(vita)?;
+    std::thread::scope(|scope| {
+        let opening = scope.spawn(|| {
+            on_step("Opening movie. This is one of the two longest steps.");
+            build_opening(vita, steam, out)?;
+            on_step("Opening movie done");
+            Ok::<(), AssetError>(())
+        });
+        let ending = scope.spawn(|| {
+            on_step("Ending movie. This is one of the two longest steps.");
+            let movie = ending::Movie::new(steam, &credits)?;
+            let frames = native::Frames {
+                width: ending::FRAME_SIZE.0,
+                height: ending::FRAME_SIZE.1,
+                frame_duration: ending::FRAME_DURATION,
+                count: ending::FRAME_COUNT,
+                draw: &|index, rgb| movie.draw(index, rgb),
+            };
+            native::encode_frames(
+                &frames,
+                &vita.join("ed00.mp4"),
+                &out.join("ed00.mp4"),
+                &ENDING,
+            )
+            .map_err(AssetError::EndingMovie)?;
+            on_step("Ending movie done");
+            Ok::<(), AssetError>(())
+        });
+        let rest = build_text_eboot_and_images(vita, steam, license, &credits, out, on_step);
+        let opening = opening
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        let ending = ending
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        rest.and(opening).and(ending)
+    })
+}
+
+/// Encodes `op00.mp4` with the English name cards: one pass over the movie rebuilds the band
+/// behind each card's kanji, then the encode draws the English over every frame with a card.
+fn build_opening(vita: &Path, steam: &Path, out: &Path) -> Result<(), AssetError> {
+    let video = steam.join("mov").join("op00_kfx.wmv");
+    let names = opening::names(steam)?;
+    let mut capture = opening::Capture::new();
+    let mut failed = None;
+    native::decode_movie(&video, OPENING.filters, &mut |index, picture| {
+        let [luma, blue, red] = &picture.planes;
+        if let Err(error) = capture.add(index, [luma, blue, red]) {
+            failed.get_or_insert(error);
+        }
+    })
+    .map_err(AssetError::Opening)?;
+    if let Some(error) = failed {
+        return Err(error.into());
+    }
+    let cards = capture.finish(&names)?;
+    let failed = std::sync::Mutex::new(None);
+    native::encode_movie(
+        &video,
+        &vita.join("op00.mp4"),
+        &out.join("op00.mp4"),
+        &OPENING,
+        &|index, picture| {
+            let [luma, blue, red] = &mut picture.planes;
+            if let Err(error) = cards.draw(index, [luma, blue, red])
+                && let Ok(mut failed) = failed.lock()
+            {
+                failed.get_or_insert(error);
+            }
+        },
+    )
+    .map_err(AssetError::Opening)?;
+    match failed.into_inner() {
+        Ok(Some(error)) => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+// The choice art has a tall button for every line count the build-time choice check allows.
+const _: () = assert!(builder::wrap::choice::CHOICE_LINES_MAX == images::choice::LINES_MAX);
+
+fn build_text_eboot_and_images(
+    vita: &Path,
+    steam: &Path,
+    license: &Path,
+    credits: &ending::Credits,
+    out: &Path,
+    on_step: &impl Fn(&str),
+) -> Result<(), AssetError> {
+    on_step("Text and game code");
+    let built = builder::build(vita, steam, license, out)?;
+    let mut archives = built.archives;
+
+    on_step("Images");
+    for converted in images::convert_all(vita, steam)? {
+        let plan = &converted.plan;
+        replace(&mut archives, plan.archive, plan.id, &converted.image)?;
+    }
+    let manual = out.join(MANUAL);
+    fs::create_dir_all(&manual).map_err(write_error(&manual))?;
+    for rendered in images::render_all(vita, steam)? {
+        match (rendered.spec.target, &rendered.output) {
+            (Target::Archive { archive, id }, Output::Archive(image)) => {
+                replace(&mut archives, archive, id, image)?;
+            }
+            (Target::Manual { page }, Output::Manual(png)) => {
+                let path = manual.join(format!("{page:03}.png"));
+                fs::write(&path, png).map_err(write_error(&path))?;
+            }
+            _ => unreachable!("render_all outputs each target in its own kind"),
+        }
+    }
+    for (id, image) in images::dango::files(vita, steam)? {
+        replace(&mut archives, "imgsys", id, &image)?;
+    }
+    for item in &credits.images {
+        replace(&mut archives, ending::IMGCG, item.id, &item.image)?;
+    }
+
+    on_step("Archives");
+    for (&archive, files) in &archives {
+        repack(vita, archive, files, out)?;
+    }
+    Ok(())
+}
+
+/// Adds `image` to the new contents of `archive`. Two images for one ID would silently drop
+/// one, so that fails the build.
+fn replace(
+    archives: &mut BTreeMap<&'static str, BTreeMap<u32, Vec<u8>>>,
+    archive: &'static str,
+    id: u32,
+    image: &pt2::Image,
+) -> Result<(), AssetError> {
+    let bytes = image.encode().map_err(|source| AssetError::Encode {
+        archive,
+        id,
+        source,
+    })?;
+    match archives.entry(archive).or_default().entry(id) {
+        Entry::Occupied(_) => Err(AssetError::Duplicate { archive, id }),
+        Entry::Vacant(slot) => {
+            slot.insert(bytes);
+            Ok(())
+        }
+    }
+}
+
+fn write_error(path: &Path) -> impl FnOnce(io::Error) -> AssetError {
+    let path = path.to_owned();
+    move |source| AssetError::Write { path, source }
+}

@@ -1,0 +1,22 @@
+[package]
+name = "font"
+description = "Prototype engine .fnt/.pro bitmap fonts, as the CLANNAD Vita release ships them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ab_glyph = "0.2.32"
+num-traits = "0.2.19"
+thiserror = "2"
+
+[dev-dependencies]
+tblpak = { path = "../tblpak" }
+
+[lints]
+workspace = true

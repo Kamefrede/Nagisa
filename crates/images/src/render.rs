@@ -1,0 +1,473 @@
+//! Patcher-rendered English for the images Steam has no fitting art for.
+//!
+//! Each image of `render.tsv` starts from the original pixels. Its steps run in order: erase
+//! steps rebuild the background under the Japanese, text steps draw English with the bundled
+//! fonts, and fade steps build fade-in atlases. Archive images come back as `pt2` images in
+//! their own format (paletted ones become RGBA, as the v1.0 patch did). The choice buttons' art
+//! also grows the taller buttons of [`crate::choice`]. Manual pages come back as paletted PNGs on
+//! their original palette.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use crate::Error;
+use crate::choice;
+use crate::erase::erase;
+use crate::icon::{self, Icon};
+use crate::raster::Rgba;
+use crate::spec::{Fade, Operation, Spec, Style, Target, specs, styles};
+use crate::text::{self, TextError, blur_mask, composite, sample, to_f32};
+
+/// Steam lines drawn into images, as `@seen:<scene>:<item>` in `render.tsv`.
+const SEEN_PREFIX: &str = "@seen:";
+
+/// A rendered image next to its original.
+#[derive(Debug, Clone)]
+pub struct Rendered {
+    pub spec: Spec,
+    pub original: Rgba,
+    pub image: Rgba,
+    pub output: Output,
+}
+
+/// What the patcher writes for a rendered image.
+#[derive(Debug, Clone)]
+pub enum Output {
+    /// An image for its `.tbl` archive.
+    Archive(pt2::Image),
+    /// A PNG for `sce_sys/manual/NNN.png`.
+    Manual(Vec<u8>),
+}
+
+/// Renders every image of `render.tsv`.
+///
+/// `vita_dir` is the decrypted `PCSG00415` folder and `steam_dir` the Steam `CLANNAD` folder,
+/// whose `Seen.txt` supplies the Steam lines some images show.
+///
+/// # Errors
+///
+/// Fails when a file is missing or corrupt, or a step doesn't fit its image.
+pub fn render_all(vita_dir: &Path, steam_dir: &Path) -> Result<Vec<Rendered>, Error> {
+    render_specs(vita_dir, steam_dir, specs()?)
+}
+
+/// Renders the given specs, as [`render_all`] does for all of them.
+///
+/// # Errors
+///
+/// Fails when a file is missing or corrupt, or a step doesn't fit its image.
+pub fn render_specs(
+    vita_dir: &Path,
+    steam_dir: &Path,
+    specs: Vec<Spec>,
+) -> Result<Vec<Rendered>, Error> {
+    let styles = styles()?;
+    let icons = icon::load(vita_dir)?;
+    let mut archives: HashMap<&'static str, tblpak::Archive> = HashMap::new();
+    let mut seen: Option<reallive::Seen> = None;
+    let mut rendered = Vec::new();
+    for spec in specs {
+        let lines = steam_lines(&spec, steam_dir, &mut seen)?;
+        match spec.target {
+            Target::Archive { archive, id } => {
+                let original = read_archive(&mut archives, vita_dir, archive, id)?;
+                let before = Rgba::from_bytes(
+                    usize::from(original.width),
+                    usize::from(original.height),
+                    &original.to_rgba(),
+                );
+                let after = render(&spec, &before, &styles, &icons, &lines)?;
+                let image = if (archive, id) == choice::FRAME {
+                    choice::with_tall_buttons(&original, &after)?
+                } else {
+                    to_pt2(&original, &after)
+                };
+                let output = Output::Archive(image);
+                rendered.push(Rendered {
+                    spec,
+                    original: before,
+                    image: after,
+                    output,
+                });
+            }
+            Target::Manual { page } => {
+                let path = vita_dir
+                    .join("sce_sys/manual")
+                    .join(format!("{page:03}.png"));
+                let bytes = std::fs::read(&path).map_err(|source| Error::Io {
+                    path: path.clone(),
+                    source,
+                })?;
+                let page_image = crate::manual::Page::decode(&bytes)
+                    .map_err(|reason| Error::Manual { page, reason })?;
+                let before = page_image.rgba();
+                let after = render(&spec, &before, &styles, &icons, &lines)?;
+                let output = Output::Manual(
+                    page_image
+                        .encode(&after)
+                        .map_err(|reason| Error::Manual { page, reason })?,
+                );
+                rendered.push(Rendered {
+                    spec,
+                    original: before,
+                    image: after,
+                    output,
+                });
+            }
+        }
+    }
+    Ok(rendered)
+}
+
+/// Reads image `id` of `archive`, opening each archive once.
+pub fn read_archive(
+    archives: &mut HashMap<&'static str, tblpak::Archive>,
+    vita_dir: &Path,
+    archive: &'static str,
+    id: u32,
+) -> Result<pt2::Image, Error> {
+    let opened = match archives.entry(archive) {
+        std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+        std::collections::hash_map::Entry::Vacant(entry) => {
+            let path = vita_dir.join(format!("{archive}.tbl"));
+            let opened = tblpak::Archive::open(&path)
+                .map_err(|source| Error::Archive { archive, source })?;
+            entry.insert(opened)
+        }
+    };
+    let bytes = opened
+        .read(id)
+        .map_err(|source| Error::Archive { archive, source })?;
+    pt2::Image::decode(&bytes).map_err(|source| Error::Image {
+        archive,
+        id,
+        source,
+    })
+}
+
+/// The Steam lines the spec's text steps name, by their `@seen:` reference.
+fn steam_lines(
+    spec: &Spec,
+    steam_dir: &Path,
+    seen: &mut Option<reallive::Seen>,
+) -> Result<HashMap<&'static str, String>, Error> {
+    let mut lines = HashMap::new();
+    for step in &spec.steps {
+        let text = match &step.operation {
+            Operation::Text { text, .. } | Operation::Fade(Fade { text, .. }) => *text,
+            Operation::Erase(_) => continue,
+        };
+        let Some(reference) = text.strip_prefix(SEEN_PREFIX) else {
+            continue;
+        };
+        let bad = |reason| Error::Step {
+            line: step.line,
+            reason,
+        };
+        let (scene, item) = reference
+            .split_once(':')
+            .and_then(|(scene, item)| {
+                Some((scene.parse::<u16>().ok()?, item.parse::<usize>().ok()?))
+            })
+            .ok_or_else(|| bad("a Steam line is @seen:<scene>:<item>"))?;
+        if seen.is_none() {
+            let path = steam_dir.join("Seen.txt");
+            let data = std::fs::read(&path).map_err(|source| Error::Io { path, source })?;
+            *seen = Some(reallive::Seen::new(data).map_err(Error::Seen)?);
+        }
+        let archive = seen.as_ref().ok_or_else(|| bad("Seen.txt is not loaded"))?;
+        let items = archive
+            .scene(scene)
+            .map_err(Error::Seen)?
+            .ok_or_else(|| bad("the Steam scene does not exist"))?
+            .items()
+            .map_err(Error::Seen)?;
+        let Some(reallive::Item::Line(line)) = items.get(item) else {
+            return Err(bad("the Steam item is not a text line"));
+        };
+        let plain = line.plain_text();
+        if plain.is_empty() || !plain.is_ascii() {
+            return Err(bad("the Steam line is not English"));
+        }
+        lines.insert(text, plain);
+    }
+    Ok(lines)
+}
+
+/// Runs a spec's steps on a copy of `original`.
+///
+/// `icons` are the button icons of `icons.tsv`, as [`icon::load`] cuts them. `lines` maps each
+/// `@seen:` reference of the spec to its Steam text.
+///
+/// # Errors
+///
+/// Fails when a step leaves the image, names an unknown style, or its text doesn't fit.
+pub fn render<S: std::hash::BuildHasher>(
+    spec: &Spec,
+    original: &Rgba,
+    styles: &[Style],
+    icons: &[Icon],
+    lines: &HashMap<&'static str, String, S>,
+) -> Result<Rgba, Error> {
+    let mut canvas = original.clone();
+    for step in &spec.steps {
+        let bad = |reason| Error::Step {
+            line: step.line,
+            reason,
+        };
+        let rect = step.rect;
+        if rect.x + rect.width > canvas.width || rect.y + rect.height > canvas.height {
+            return Err(bad("the rectangle leaves the image"));
+        }
+        let find = |name: &str| {
+            styles
+                .iter()
+                .find(|style| style.name == name)
+                .ok_or_else(|| bad("unknown style"))
+        };
+        let resolve = |text: &'static str| lines.get(text).map_or(text, String::as_str);
+        let boxed = (to_i64(rect.x), to_i64(rect.y), rect.width, rect.height);
+        match &step.operation {
+            Operation::Erase(method) => {
+                let source = match *method {
+                    crate::spec::Erase::Copy(x, y) => Some((x + rect.width, y + rect.height)),
+                    crate::spec::Erase::Column(x, y) => Some((x + 1, y + rect.height)),
+                    _ => None,
+                };
+                if source
+                    .is_some_and(|(right, bottom)| right > canvas.width || bottom > canvas.height)
+                {
+                    return Err(bad("the copy source leaves the image"));
+                }
+                erase(&mut canvas, rect, *method);
+            }
+            Operation::Text {
+                styles: names,
+                options,
+                text,
+            } => {
+                let used: Vec<&Style> = names
+                    .iter()
+                    .map(|name| find(name))
+                    .collect::<Result<_, _>>()?;
+                let layer =
+                    text::draw(resolve(text), &used, icons, *options, boxed).map_err(|error| {
+                        bad(match error {
+                            TextError::UnknownFont => "unknown font",
+                            TextError::MissingGlyph(_) => "a character is missing from the font",
+                            TextError::UnknownIcon => "unknown icon",
+                            TextError::TooLong => "the text doesn't fit its box",
+                        })
+                    })?;
+                composite(&mut canvas, &layer, options.rotate, boxed);
+            }
+            Operation::Fade(fade) => {
+                let style = find(fade.style)?;
+                if rect.y + fade.pitch * (fade.frames - 1) + rect.height > canvas.height {
+                    return Err(bad("the frames leave the image"));
+                }
+                fade_frames(&mut canvas, rect, fade, style, resolve(fade.text))
+                    .map_err(|_| bad("the fade line doesn't fit its frame"))?;
+            }
+        }
+    }
+    Ok(canvas)
+}
+
+/// Draws a fade-in atlas: frame `k` holds the line stretched wide and flat, blurred and faint,
+/// and the last frame holds it sharp. The curves approximate the original atlases.
+fn fade_frames(
+    canvas: &mut Rgba,
+    rect: crate::spec::Rect,
+    fade: &Fade,
+    style: &Style,
+    text: &str,
+) -> Result<(), TextError> {
+    let options = crate::spec::TextOptions {
+        align: crate::spec::Align::Centre,
+        wrap: false,
+        top: false,
+        rotate: 0.0,
+    };
+    let boxed = (to_i64(rect.x), to_i64(rect.y), rect.width, rect.height);
+    let line = text::draw(text, &[style], &[], options, boxed)?;
+    let alpha: Vec<f32> = line.pixels.iter().map(|pixel| pixel[3]).collect();
+    let (width, height) = (line.width, line.height);
+    let (centre_x, centre_y) = (to_f32(width) / 2.0, to_f32(height) / 2.0);
+    let colour = [
+        f32::from(style.colour[0]) / 255.0,
+        f32::from(style.colour[1]) / 255.0,
+        f32::from(style.colour[2]) / 255.0,
+    ];
+    let last = to_f32(fade.frames - 1);
+    for frame in 0..fade.frames {
+        let remaining = (last - to_f32(frame)) / last;
+        let stretch_x = 2.2_f32.mul_add(remaining * remaining, 1.0);
+        let stretch_y = 0.8_f32.mul_add(-remaining.powf(1.5), 1.0);
+        let mut warped = vec![0.0; alpha.len()];
+        for y in 0..height {
+            for x in 0..width {
+                let sx = (to_f32(x) - centre_x) / stretch_x + centre_x;
+                let sy = (to_f32(y) - centre_y) / stretch_y + centre_y;
+                warped[y * width + x] = sample(&alpha, width, height, sx, sy);
+            }
+        }
+        let blurred = text::blur_axis(&warped, width, height, 24.0 * remaining * remaining, true);
+        let blurred = blur_mask(&blurred, width, height, 0.0_f32.max(1.2 * remaining));
+        let strength = remaining.powf(0.8).mul_add(-0.85, 1.0);
+        let top = to_i64(fade.pitch * frame);
+        for y in 0..height {
+            for x in 0..width {
+                let cx = line.left + to_i64(x);
+                let cy = line.top + to_i64(y) + top;
+                // Each frame stays inside its own band of the atlas.
+                if cx < to_i64(rect.x)
+                    || cx >= to_i64(rect.x + rect.width)
+                    || cy < to_i64(rect.y + fade.pitch * frame)
+                    || cy >= to_i64(rect.y + fade.pitch * frame + rect.height)
+                {
+                    continue;
+                }
+                let value = (blurred[y * width + x] * strength).min(1.0);
+                if value <= 0.0 {
+                    continue;
+                }
+                let (Ok(px), Ok(py)) = (usize::try_from(cx), usize::try_from(cy)) else {
+                    continue;
+                };
+                let premultiplied = colour.map(|channel| channel * value);
+                text::over(
+                    &mut canvas.pixels[py * canvas.width + px],
+                    premultiplied,
+                    value,
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The new archive image: the original's header with the rendered pixels.
+fn to_pt2(original: &pt2::Image, canvas: &Rgba) -> pt2::Image {
+    let pixels = match original.pixels {
+        pt2::Pixels::Rgb(_) => pt2::Pixels::Rgb(
+            canvas
+                .pixels
+                .iter()
+                .flat_map(|&[red, green, blue, _]| [red, green, blue])
+                .collect(),
+        ),
+        pt2::Pixels::Rgba(_) | pt2::Pixels::Indexed(_) => pt2::Pixels::Rgba(canvas.to_bytes()),
+    };
+    let full = pt2::Rect {
+        x: 0,
+        y: 0,
+        width: original.width,
+        height: original.height,
+    };
+    let bounds = if original.bounds == full || matches!(pixels, pt2::Pixels::Rgb(_)) {
+        original.bounds
+    } else {
+        canvas
+            .opaque_bounds()
+            .and_then(|(x, y, width, height)| {
+                Some(pt2::Rect {
+                    x: u16::try_from(x).ok()?,
+                    y: u16::try_from(y).ok()?,
+                    width: u16::try_from(width).ok()?,
+                    height: u16::try_from(height).ok()?,
+                })
+            })
+            .unwrap_or(original.bounds)
+    };
+    pt2::Image {
+        width: original.width,
+        height: original.height,
+        image_width: original.image_width,
+        image_height: original.image_height,
+        bounds,
+        tag: original.tag,
+        filter: original.filter,
+        palette: original.palette.clone(),
+        pixels,
+    }
+}
+
+fn to_i64(value: usize) -> i64 {
+    i64::try_from(value).unwrap_or(i64::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::spec::Step;
+
+    #[test]
+    fn every_spec_parses_and_names_known_styles() {
+        let specs = specs().unwrap();
+        assert_ne!(specs.len(), 0);
+        for spec in &specs {
+            assert!(!spec.steps.is_empty(), "{:?} has no steps", spec.target);
+        }
+    }
+
+    #[test]
+    fn steps_stay_in_one_step_kind_order() {
+        // Text drawn before an erase of the same pixels would be wiped.
+        for spec in specs().unwrap() {
+            let steps: &[Step] = &spec.steps;
+            for (index, step) in steps.iter().enumerate() {
+                if !matches!(step.operation, Operation::Erase(_)) {
+                    continue;
+                }
+                for earlier in &steps[..index] {
+                    if matches!(earlier.operation, Operation::Erase(_)) {
+                        continue;
+                    }
+                    let (a, b) = (earlier.rect, step.rect);
+                    let overlaps = a.x < b.x + b.width
+                        && b.x < a.x + a.width
+                        && a.y < b.y + b.height
+                        && b.y < a.y + a.height;
+                    assert!(
+                        !overlaps,
+                        "line {} erases text drawn on line {}",
+                        step.line, earlier.line
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn manual_texts_draw_button_icons_not_characters() {
+        // The Japanese pages draw □ △ ○ × as PlayStation icons; plain characters read as a
+        // different symbol.
+        for spec in specs().unwrap() {
+            if !matches!(spec.target, Target::Manual { .. }) {
+                continue;
+            }
+            for step in &spec.steps {
+                let Operation::Text { text, .. } = step.operation else {
+                    continue;
+                };
+                let outside_icons: String = text
+                    .split("{@")
+                    .enumerate()
+                    .map(|(index, piece)| {
+                        if index == 0 {
+                            piece
+                        } else {
+                            piece.split_once('}').map_or(piece, |(_, rest)| rest)
+                        }
+                    })
+                    .collect();
+                assert!(
+                    !outside_icons.contains(['□', '△', '○', '×']),
+                    "render.tsv line {} writes a button as a character",
+                    step.line
+                );
+            }
+        }
+    }
+}

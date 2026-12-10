@@ -1,0 +1,21 @@
+[package]
+name = "pt2"
+description = "Prototype engine .pt2 images, as the CLANNAD Vita release ships them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+thiserror = "2"
+
+[dev-dependencies]
+sha2 = "0.11"
+tblpak = { path = "../tblpak" }
+
+[lints]
+workspace = true

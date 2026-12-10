@@ -1,0 +1,427 @@
+//! The Dangopedia data the payload's page shows (`payload/page.c`), built from the player's
+//! `dangopedia.dbs`.
+//!
+//! Each entry carries its title in lines that fit the entry panel, its list row, its body in
+//! lines that fit the entry panel, and its read flags: the entry is unlocked once any of them is
+//! set. The builder breaks the lines itself, at spaces, with the engine's own glyph widths. The
+//! page draws each line as a text sprite of its own, so it can scroll the body by a line.
+//!
+//! The layout matches `struct dango_data` in `payload/dango.h`, little-endian: the entry count,
+//! one record per entry ID, then the tables and Shift-JIS strings the records point at by
+//! offset from the data's start.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use font::Pro;
+use psb::SjisString;
+use reallive::Entry;
+
+/// The term marks carry an entry ID in a byte (`payload/dango.c`).
+const ENTRIES_MAX: usize = 256;
+const RECORD_LEN: usize = 24;
+
+/// The engine's default text size, which `\s<percent>` scales, and the size the `.pro`
+/// metrics are in.
+const FONT_SIZE: i32 = 32;
+const PERCENT: i32 = 100;
+
+/// Text sizes and widths of the page, as `payload/page.c` draws them.
+pub const ROW_PERCENT: i32 = 56;
+/// From the row's left edge to the list panel's right edge.
+pub const ROW_WIDTH: i32 = 280;
+pub const TITLE_PERCENT: i32 = 88;
+pub const TITLE_LINES_MAX: usize = 2;
+pub const BODY_PERCENT: i32 = 70;
+/// The entry panel's text width, for the title and the body.
+pub const TEXT_WIDTH: i32 = 460;
+
+/// Ends a list row whose title doesn't fit, as Steam's list does.
+const ELLIPSIS: &[u8] = b"...";
+/// Between the row's number and its title.
+const ROW_GAP: &[u8] = b"  ";
+
+#[derive(Debug, thiserror::Error)]
+pub enum DangoError {
+    #[error("dangopedia.dbs has {0} entries, more than the {ENTRIES_MAX} the payload takes")]
+    TooMany(usize),
+    #[error("dangopedia.dbs has no entry {0}, so its IDs are not 0 to the entry count")]
+    Gap(usize),
+    #[error("Dangopedia entry {0} has characters Shift-JIS lacks, or a backslash")]
+    Unencodable(i32),
+    #[error("Dangopedia entry {0}'s title needs more than {TITLE_LINES_MAX} lines")]
+    WideTitle(i32),
+    #[error("Dangopedia entry {0} has a word wider than the entry panel")]
+    WideWord(i32),
+    #[error("the Dangopedia data is larger than 4 GiB")]
+    TooLarge,
+}
+
+/// One entry's strings, as the page shows them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Shown {
+    title: Vec<Vec<u8>>,
+    row: Vec<u8>,
+    body: Vec<Vec<u8>>,
+}
+
+/// Builds the Dangopedia data from `entries`, the read flags that unlock each entry by ID, and
+/// the metrics the engine measures text with.
+///
+/// # Errors
+///
+/// Fails when the entry IDs are not 0 to the entry count, an entry does not encode in
+/// Shift-JIS, a title needs more than [`TITLE_LINES_MAX`] lines, or a word is wider than the
+/// entry panel.
+pub fn data(
+    entries: &[Entry],
+    unlocks: &BTreeMap<i32, BTreeSet<u32>>,
+    pro: &Pro,
+) -> Result<Vec<u8>, DangoError> {
+    if entries.len() > ENTRIES_MAX {
+        return Err(DangoError::TooMany(entries.len()));
+    }
+    let by_id: BTreeMap<i32, &Entry> = entries.iter().map(|entry| (entry.id, entry)).collect();
+    let mut records = Vec::with_capacity(entries.len() * RECORD_LEN);
+    let mut tail = Tail {
+        start: 4 + entries.len() * RECORD_LEN,
+        bytes: Vec::new(),
+    };
+    for id in 0..entries.len() {
+        let entry = i32::try_from(id)
+            .ok()
+            .and_then(|id| by_id.get(&id))
+            .ok_or(DangoError::Gap(id))?;
+        let shown = shown(entry, pro)?;
+        let flags = unlocks.get(&entry.id).cloned().unwrap_or_default();
+
+        let title = tail.strings(&shown.title)?;
+        let row = tail.string(&shown.row)?;
+        let body = tail.strings(&shown.body)?;
+        tail.align();
+        let flags_at = tail.at()?;
+        for flag in &flags {
+            tail.bytes.extend_from_slice(&flag.to_le_bytes());
+        }
+
+        for offset in [title, row, body, flags_at] {
+            records.extend_from_slice(&offset.to_le_bytes());
+        }
+        for count in [shown.title.len(), shown.body.len(), flags.len()] {
+            let count = u16::try_from(count).map_err(|_| DangoError::TooLarge)?;
+            records.extend_from_slice(&count.to_le_bytes());
+        }
+        records.extend_from_slice(&[0, 0]);
+    }
+    let count = u32::try_from(entries.len()).map_err(|_| DangoError::TooLarge)?;
+    let mut data = count.to_le_bytes().to_vec();
+    data.extend_from_slice(&records);
+    data.extend_from_slice(&tail.bytes);
+    Ok(data)
+}
+
+/// The tables and strings after the records, addressed from the data's start.
+struct Tail {
+    start: usize,
+    bytes: Vec<u8>,
+}
+
+impl Tail {
+    fn at(&self) -> Result<u32, DangoError> {
+        u32::try_from(self.start + self.bytes.len()).map_err(|_| DangoError::TooLarge)
+    }
+
+    fn align(&mut self) {
+        self.bytes.resize(self.bytes.len().next_multiple_of(4), 0);
+    }
+
+    /// Appends a NUL-terminated string and returns its offset.
+    fn string(&mut self, text: &[u8]) -> Result<u32, DangoError> {
+        let at = self.at()?;
+        self.bytes.extend_from_slice(text);
+        self.bytes.push(0);
+        Ok(at)
+    }
+
+    /// Appends a table of string offsets, then the strings, and returns the table's offset.
+    fn strings(&mut self, texts: &[Vec<u8>]) -> Result<u32, DangoError> {
+        self.align();
+        let table = self.at()?;
+        let mut next = self.start + self.bytes.len() + texts.len() * 4;
+        for text in texts {
+            let offset = u32::try_from(next).map_err(|_| DangoError::TooLarge)?;
+            self.bytes.extend_from_slice(&offset.to_le_bytes());
+            next += text.len() + 1;
+        }
+        for text in texts {
+            self.string(text)?;
+        }
+        Ok(table)
+    }
+}
+
+fn shown(entry: &Entry, pro: &Pro) -> Result<Shown, DangoError> {
+    let title = encode(entry.id, &entry.term)?;
+    let title_lines = lines(&title, pro, TITLE_PERCENT).ok_or(DangoError::WideTitle(entry.id))?;
+    if title_lines.len() > TITLE_LINES_MAX {
+        return Err(DangoError::WideTitle(entry.id));
+    }
+    let body = encode(entry.id, &entry.description)?;
+    let body_lines = lines(&body, pro, BODY_PERCENT).ok_or(DangoError::WideWord(entry.id))?;
+    Ok(Shown {
+        title: title_lines,
+        row: row(entry.id, &title, pro),
+        body: body_lines,
+    })
+}
+
+/// Encodes an entry's text. A backslash would start an escape, and Steam's text has none.
+fn encode(id: i32, text: &str) -> Result<Vec<u8>, DangoError> {
+    if text.contains('\\') {
+        return Err(DangoError::Unencodable(id));
+    }
+    SjisString::encode(text)
+        .map(|encoded| encoded.as_bytes().to_vec())
+        .map_err(|_| DangoError::Unencodable(id))
+}
+
+const fn is_lead_byte(byte: u8) -> bool {
+    matches!(byte, 0x81..=0x9F | 0xE0..=0xFF)
+}
+
+/// The byte length of each glyph of Shift-JIS `text`.
+fn glyphs(text: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        let len = if is_lead_byte(*rest.first()?) { 2 } else { 1 };
+        let (glyph, after) = rest.split_at(len.min(rest.len()));
+        rest = after;
+        Some(glyph)
+    })
+}
+
+/// How wide the engine draws `text` at `percent` of the default size: each glyph is
+/// `(left + advance) × size / 32` pixels, as in `wrap.rs`.
+fn width(text: &[u8], pro: &Pro, percent: i32) -> i32 {
+    let size = FONT_SIZE * percent / PERCENT;
+    glyphs(text)
+        .map(|glyph| {
+            let code = match *glyph {
+                [lead, trail] => u16::from_be_bytes([lead, trail]),
+                [byte] => u16::from(byte),
+                _ => 0,
+            };
+            pro.get(code).map_or(0, |metrics| {
+                (i32::from(metrics.advance) + i32::from(metrics.left)) * size / FONT_SIZE
+            })
+        })
+        .sum()
+}
+
+/// Breaks `text` at spaces into lines no wider than [`TEXT_WIDTH`] at `percent`, or `None` when
+/// a word alone is wider.
+fn lines(text: &[u8], pro: &Pro, percent: i32) -> Option<Vec<Vec<u8>>> {
+    let mut lines = Vec::new();
+    let mut line: Vec<u8> = Vec::new();
+    for word in text
+        .split(|&byte| byte == b' ')
+        .filter(|word| !word.is_empty())
+    {
+        if width(word, pro, percent) > TEXT_WIDTH {
+            return None;
+        }
+        let longer = if line.is_empty() {
+            word.to_vec()
+        } else {
+            [line.as_slice(), b" ", word].concat()
+        };
+        if width(&longer, pro, percent) > TEXT_WIDTH {
+            lines.push(std::mem::replace(&mut line, word.to_vec()));
+        } else {
+            line = longer;
+        }
+    }
+    lines.push(line);
+    Some(lines)
+}
+
+/// The list row: the entry's number, then its title, cut short with `...` to fit [`ROW_WIDTH`].
+fn row(id: i32, title: &[u8], pro: &Pro) -> Vec<u8> {
+    let number = format!("{}", id + 1).into_bytes();
+    let full = [number.as_slice(), ROW_GAP, title].concat();
+    if width(&full, pro, ROW_PERCENT) <= ROW_WIDTH {
+        return full;
+    }
+    let mut kept = [number.as_slice(), ROW_GAP].concat();
+    for glyph in glyphs(title) {
+        let longer = [kept.as_slice(), glyph].concat();
+        if width(&[longer.as_slice(), ELLIPSIS].concat(), pro, ROW_PERCENT) > ROW_WIDTH {
+            break;
+        }
+        kept = longer;
+    }
+    while kept.last() == Some(&b' ') {
+        kept.pop();
+    }
+    [kept.as_slice(), ELLIPSIS].concat()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    use font::{Metrics, Pro};
+    use reallive::Entry;
+
+    use super::{
+        BODY_PERCENT, DangoError, RECORD_LEN, ROW_PERCENT, ROW_WIDTH, TEXT_WIDTH, TITLE_PERCENT,
+        data, width,
+    };
+
+    const SLOTS: u32 = 8064;
+
+    /// A font whose every ASCII glyph is 16 px at the default size.
+    fn pro() -> Pro {
+        let mut bytes = SLOTS.to_le_bytes().to_vec();
+        bytes.resize(16 + SLOTS as usize * 3, 0);
+        let mut pro = Pro::parse(&bytes).expect("parses");
+        for code in 0x20..0x7F {
+            let metrics = Metrics {
+                left: 0,
+                top: 0,
+                advance: 16,
+            };
+            pro.set(code, metrics).expect("has a slot");
+        }
+        pro
+    }
+
+    fn entry(id: i32, term: &str, description: &str) -> Entry {
+        Entry {
+            id,
+            term: term.to_owned(),
+            description: description.to_owned(),
+            scene: 0,
+            number: 0,
+        }
+    }
+
+    fn u32_at(data: &[u8], at: usize) -> usize {
+        u32::from_le_bytes(data[at..at + 4].try_into().expect("4 bytes")) as usize
+    }
+
+    fn u16_at(data: &[u8], at: usize) -> usize {
+        usize::from(u16::from_le_bytes(
+            data[at..at + 2].try_into().expect("2 bytes"),
+        ))
+    }
+
+    fn string_at(data: &[u8], at: usize) -> Vec<u8> {
+        let end = data[at..].iter().position(|&byte| byte == 0).expect("NUL");
+        data[at..at + end].to_vec()
+    }
+
+    fn strings_at(data: &[u8], table: usize, count: usize) -> Vec<Vec<u8>> {
+        assert_eq!(table % 4, 0, "the table is aligned");
+        (0..count)
+            .map(|index| string_at(data, u32_at(data, table + index * 4)))
+            .collect()
+    }
+
+    /// What the payload reads for an entry: its title lines, row, body lines and read flags.
+    struct Read {
+        title: Vec<Vec<u8>>,
+        row: Vec<u8>,
+        body: Vec<Vec<u8>>,
+        flags: Vec<usize>,
+    }
+
+    fn read(data: &[u8], id: usize) -> Read {
+        let record = 4 + id * RECORD_LEN;
+        let flags = u32_at(data, record + 12);
+        assert_eq!(flags % 4, 0, "the flags are aligned");
+        Read {
+            title: strings_at(data, u32_at(data, record), u16_at(data, record + 16)),
+            row: string_at(data, u32_at(data, record + 4)),
+            body: strings_at(data, u32_at(data, record + 8), u16_at(data, record + 18)),
+            flags: (0..u16_at(data, record + 20))
+                .map(|flag| u32_at(data, flags + flag * 4))
+                .collect(),
+        }
+    }
+
+    fn words(lines: &[Vec<u8>]) -> Vec<Vec<u8>> {
+        lines
+            .iter()
+            .flat_map(|line| line.split(|&byte| byte == b' '))
+            .map(<[u8]>::to_vec)
+            .collect()
+    }
+
+    #[test]
+    fn entries_read_back_in_lines_that_fit_the_page() {
+        let long = vec!["word"; 300].join(" ");
+        let long_title = ["Title"; 9].join(" ");
+        let entries = [entry(1, "Second", "Short."), entry(0, &long_title, &long)];
+        let unlocks = BTreeMap::from([(1, BTreeSet::from([7, 300_000]))]);
+        let pro = pro();
+        let data = data(&entries, &unlocks, &pro).expect("builds");
+        assert_eq!(u32_at(&data, 0), 2);
+
+        let first = read(&data, 0);
+        assert_eq!(first.title.len(), 2, "the long title takes two lines");
+        assert_eq!(words(&first.title), words(&[long_title.into_bytes()]));
+        assert!(first.body.len() > 20);
+        assert_eq!(
+            words(&first.body).len(),
+            300,
+            "every word on exactly one line"
+        );
+        for line in &first.title {
+            assert!(width(line, &pro, TITLE_PERCENT) <= TEXT_WIDTH);
+        }
+        for line in &first.body {
+            assert!(width(line, &pro, BODY_PERCENT) <= TEXT_WIDTH);
+            assert!(!line.starts_with(b" ") && !line.ends_with(b" "));
+        }
+        assert!(first.row.starts_with(b"1  Title"));
+        assert!(
+            first.row.ends_with(b"..."),
+            "the cut row ends in an ellipsis"
+        );
+        assert!(width(&first.row, &pro, ROW_PERCENT) <= ROW_WIDTH);
+        assert_eq!(first.flags, [0_usize; 0]);
+
+        let second = read(&data, 1);
+        assert_eq!(second.title, [b"Second".to_vec()]);
+        assert_eq!(second.row, b"2  Second");
+        assert_eq!(second.body, [b"Short.".to_vec()]);
+        assert_eq!(second.flags, [7, 300_000]);
+    }
+
+    #[test]
+    fn ids_must_run_from_zero() {
+        let entries = [entry(0, "A", "a"), entry(2, "C", "c")];
+        assert!(matches!(
+            data(&entries, &BTreeMap::new(), &pro()),
+            Err(DangoError::Gap(1))
+        ));
+    }
+
+    #[test]
+    fn a_title_longer_than_two_lines_is_rejected() {
+        let entries = [entry(0, &["Title"; 40].join(" "), "a")];
+        assert!(matches!(
+            data(&entries, &BTreeMap::new(), &pro()),
+            Err(DangoError::WideTitle(0))
+        ));
+    }
+
+    #[test]
+    fn a_word_wider_than_the_panel_is_rejected() {
+        let entries = [entry(0, "A", &"W".repeat(60))];
+        assert!(matches!(
+            data(&entries, &BTreeMap::new(), &pro()),
+            Err(DangoError::WideWord(0))
+        ));
+    }
+}

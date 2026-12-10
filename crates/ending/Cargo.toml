@@ -1,0 +1,26 @@
+[package]
+name = "ending"
+description = "The English staff rolls and ending movie of the CLANNAD Vita patch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ab_glyph = "0.2.32"
+g00 = { path = "../g00" }
+images = { path = "../images" }
+num-traits = "0.2.19"
+pt2 = { path = "../pt2" }
+tblpak = { path = "../tblpak" }
+thiserror = "2"
+
+[dev-dependencies]
+png = "0.18.1"
+
+[lints]
+workspace = true

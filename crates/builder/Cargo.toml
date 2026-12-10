@@ -1,0 +1,25 @@
+[package]
+name = "builder"
+description = "Builds the CLANNAD Vita patch's assets from the Vita game and the Steam release"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+eboot = { path = "../eboot" }
+font = { path = "../font" }
+psb = { path = "../psb" }
+reallive = { path = "../reallive" }
+tblpak = { path = "../tblpak" }
+thiserror = "2"
+
+[dev-dependencies]
+eboot = { path = "../eboot" }
+
+[lints]
+workspace = true

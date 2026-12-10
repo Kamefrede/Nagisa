@@ -1,0 +1,25 @@
+[package]
+name = "images"
+description = "English for the CLANNAD Vita images: Steam art scaled in, or text rendered"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ab_glyph = "0.2.32"
+g00 = { path = "../g00" }
+num-traits = "0.2.19"
+png = "0.18.1"
+pt2 = { path = "../pt2" }
+reallive = { path = "../reallive" }
+tblpak = { path = "../tblpak" }
+thiserror = "2"
+
+
+[lints]
+workspace = true

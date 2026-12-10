@@ -1,0 +1,25 @@
+[package]
+name = "pfs"
+description = "Decrypts the PFS layer of a Vita game folder copied from ux0:app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+aes = "0.9"
+cbc = "0.2"
+hmac = "0.13"
+sha1 = "0.11"
+thiserror = "2"
+
+[dev-dependencies]
+npdrm = { path = "../npdrm" }
+sha2 = "0.11"
+
+[lints]
+workspace = true

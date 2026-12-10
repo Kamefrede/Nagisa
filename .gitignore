@@ -1,0 +1,24 @@
+# Game data and Steam content must never enter the repo
+*.pkg
+*.tbl
+*.pak
+*.psb
+*.pt2
+*.g00
+*.at9
+*.fnt
+*.pro
+*.mp4
+*.wmv
+*.TRP
+/dumps/
+/build/
+
+/target/
+
+# vcpkg builds the native crate's static libraries here
+/crates/native/vcpkg_installed/
+/crates/native/vcpkg_installed_mingw/
+
+# Local planning notes, never published
+/.scratch/
