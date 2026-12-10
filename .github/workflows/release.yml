@@ -225,6 +225,9 @@ jobs:
     permissions:
       contents: read
     env:
+      # The image carries libclang 20, 21 and 22, and clang-sys loads the newest. Its builtins
+      # don't match the headers libclang-21-dev installs, so pin bindgen to 21.
+      LIBCLANG_PATH: /usr/lib/llvm-21/lib
       VCPKG_ROOT: ${{ github.workspace }}/../vcpkg
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/../vcpkg-archives
     steps:
@@ -237,7 +240,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex \
+            libclang-21-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex \
             gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
 
       - name: Install Rust
