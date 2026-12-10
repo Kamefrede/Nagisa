@@ -80,19 +80,15 @@ jobs:
           persist-credentials: false
 
       # libclang for bindgen. nasm, autotools, bison and flex for vcpkg's ffmpeg and x264.
-      # MinGW-w64 GCC 13 for the Windows cross build.
       - name: Install the system packages
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex \
-            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex
 
       # rust-toolchain.toml names the toolchain and its components.
       - name: Install Rust
-        run: |
-          rustup toolchain install --profile minimal
-          rustup target add x86_64-pc-windows-gnu
+        run: rustup toolchain install --profile minimal
 
       - name: Set up vcpkg at the manifest's baseline
         run: |
@@ -107,20 +103,13 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('crates/native/vcpkg.json', 'crates/native/triplets/**') }}
-          restore-keys: vcpkg-${{ runner.os }}-
+          key: vcpkg-linux-${{ hashFiles('crates/native/vcpkg.json', 'crates/native/triplets/**') }}
+          restore-keys: vcpkg-linux-
 
       - name: Install ffmpeg for Linux
         working-directory: crates/native
         run: |
           "$VCPKG_ROOT/vcpkg" install --triplet x64-linux-release --host-triplet x64-linux-release
-
-      - name: Install ffmpeg for Windows
-        working-directory: crates/native
-        run: |
-          "$VCPKG_ROOT/vcpkg" install --overlay-triplets=triplets \
-            --triplet x64-mingw-release --host-triplet x64-linux-release \
-            --x-install-root=vcpkg_installed_mingw
 
       # Saved now, so a later failure doesn't throw away a fresh ffmpeg build.
       - name: Save the vcpkg binary cache
@@ -148,9 +137,6 @@ jobs:
       - name: Build the Linux patcher
         run: cargo build --locked --release -p patcher
 
-      - name: Build the Windows patcher
-        run: cargo build --locked --release -p patcher --target x86_64-pc-windows-gnu
-
       - name: Smoke-test the Linux patcher
         run: |
           printed=$(target/release/nagisa --version)
@@ -164,21 +150,10 @@ jobs:
             exit 1
           fi
 
-      - name: Check the Windows patcher imports only system DLLs
-        run: |
-          dlls=$(x86_64-w64-mingw32-objdump -p target/x86_64-pc-windows-gnu/release/nagisa.exe \
-            | sed -n 's/^\s*DLL Name: //p')
-          echo "$dlls"
-          if grep -iE '^(lib|av|sw|x264|zlib)' <<<"$dlls"; then
-            echo "::error::nagisa.exe imports a non-system DLL, listed above. See crates/native/README.md."
-            exit 1
-          fi
-
       - name: Name the release files
         run: |
           mkdir dist
           cp target/release/nagisa "dist/nagisa-$VERSION-linux-x64"
-          cp target/x86_64-pc-windows-gnu/release/nagisa.exe "dist/nagisa-$VERSION-windows-x64.exe"
 
       # The patchers link FFmpeg and x264 statically, under the GPL, so each release carries their
       # source. vcpkg's SPDX file names the upstream archive it built from, with its SHA-512, and
@@ -237,19 +212,107 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-files
+          name: linux-files
+          path: dist/
+          if-no-files-found: error
+
+  # The Linux patcher builds on 24.04 so it runs on older glibc. The Windows one needs 26.04's
+  # MinGW-w64 13 headers: ffmpeg's hwcontext_d3d12va.h includes d3d12video.h, which 24.04 lacks.
+  build-windows:
+    name: Build the Windows patcher
+    needs: check
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/../vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/../vcpkg-archives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # libclang for bindgen. nasm, autotools, bison and flex for vcpkg's ffmpeg and x264.
+      - name: Install the system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install --profile minimal
+          rustup target add x86_64-pc-windows-gnu
+
+      - name: Set up vcpkg at the manifest's baseline
+        run: |
+          baseline=$(jq -r '."builtin-baseline"' crates/native/vcpkg.json)
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" -c advice.detachedHead=false checkout --quiet "$baseline"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
+
+      - name: Restore the vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-mingw-${{ hashFiles('crates/native/vcpkg.json', 'crates/native/triplets/**') }}
+          restore-keys: vcpkg-mingw-
+
+      - name: Install ffmpeg for Windows
+        working-directory: crates/native
+        run: |
+          "$VCPKG_ROOT/vcpkg" install --overlay-triplets=triplets \
+            --triplet x64-mingw-release --host-triplet x64-linux-release \
+            --x-install-root=vcpkg_installed_mingw
+
+      - name: Save the vcpkg binary cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: windows
+          cache-on-failure: true
+
+      - name: Build the Windows patcher
+        run: cargo build --locked --release -p patcher --target x86_64-pc-windows-gnu
+
+      - name: Check the Windows patcher imports only system DLLs
+        run: |
+          dlls=$(x86_64-w64-mingw32-objdump -p target/x86_64-pc-windows-gnu/release/nagisa.exe \
+            | sed -n 's/^\s*DLL Name: //p')
+          echo "$dlls"
+          if grep -iE '^(lib|av|sw|x264|zlib)' <<<"$dlls"; then
+            echo "::error::nagisa.exe imports a non-system DLL, listed above. See crates/native/README.md."
+            exit 1
+          fi
+
+      - name: Name the release file
+        run: |
+          mkdir dist
+          cp target/x86_64-pc-windows-gnu/release/nagisa.exe "dist/nagisa-$VERSION-windows-x64.exe"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-files
           path: dist/
           if-no-files-found: error
 
   smoke-windows:
     name: Smoke-test on Windows
-    needs: build
+    needs: build-windows
     runs-on: windows-2025
     permissions: {}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-files
+          name: windows-files
           path: dist
 
       - name: Run the Windows patcher
@@ -269,7 +332,7 @@ jobs:
 
   release:
     name: Tag and release
-    needs: [build, smoke-windows]
+    needs: [build, build-windows, smoke-windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -279,7 +342,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-files
+          pattern: '*-files'
+          merge-multiple: true
           path: dist
 
       # Creating the ref fails when the tag exists, so a tag pushed since the check is never moved.
