@@ -27,7 +27,7 @@ vcpkg caches its builds in `~/.cache/vcpkg/archives`, so a later install, such a
 
 ## Windows, cross-built from Linux
 
-The release builds the Windows patcher on Ubuntu 26.04 with MinGW-w64 GCC 13 (`gcc-mingw-w64-x86-64` and `g++-mingw-w64-x86-64`). It needs MinGW-w64 headers 12 or newer, because ffmpeg's Direct3D 12 header includes `d3d12video.h`. Ubuntu 24.04 ships older headers. The default win32 thread model is enough.
+The release builds the Windows patcher on Ubuntu 26.04 with MinGW-w64 GCC 13 (`gcc-mingw-w64-x86-64` and `g++-mingw-w64-x86-64`). ffmpeg's Direct3D 12 header includes `d3d12video.h`, which MinGW-w64 13 ships and Ubuntu 24.04's MinGW-w64 11 lacks. The default win32 thread model is enough.
 
 1. Add the Rust target.
 
