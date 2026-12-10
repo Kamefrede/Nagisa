@@ -53,8 +53,6 @@ To skip the dialogs, run the patcher from a terminal with `--vita`, `--steam` an
 
 The patcher checks every file it reads against a checksum, and names the file that doesn't match. When a Steam file fails, verify the game's files in Steam and run the patcher again.
 
-The patcher never changes your game folder or your Steam folder. It swaps the new patch in only once every file is written. When the build fails or you stop it, any earlier patch stays as it was.
-
 ## Installing a copied patch
 
 The output folder holds `rePatch/PCSG00415`, a `README.txt` with these steps and `THIRD_PARTY_LICENSES.txt`.
@@ -83,18 +81,16 @@ The English also needed new game code:
 
 [FineThenIWill's v1.0 patch](https://gbatemp.net/threads/release-clannad-ps-vita-english-version.615639/) was the first English patch for this release, and this patch learned a lot from it. A player sees these differences:
 
-- You can play under your own name. v1.0 wrote "Tomoya" into about 26,500 name plates and lines, and its name screen still rejects English letters.
-- Some names change as the story goes, as on Steam. v1.0 wrote one fixed name in their place, in about 1,200 name plates and 300 lines.
-- The text uses Literata, a book typeface, with a lighter shadow drawn for it. v1.0 kept the Japanese font, so its English uses that font's own letters and a shadow made for Japanese.
-- Glossary terms show in red and open Steam's Dangopedia page, and a notice shows when an entry unlocks. v1.0 has no Dangopedia. Its only changes to the game's program are translated menu strings.
-- The ending movie's credits, the in-game staff rolls and the whole config are English, and so are all 26 manual pages. v1.0 left the credits, the staff rolls and parts of the config in Japanese, and translated 12 manual pages.
+- You can play under your own name.
+- Names that change as the story goes work as on Steam.
+- The text uses Literata, a book typeface, with a lighter shadow drawn for it.
+- Glossary terms show in red and open Steam's Dangopedia page, and a notice shows when an entry unlocks.
+- The ending credits, the in-game staff rolls, the whole config and all 26 manual pages are English.
 
 ## Known limitations
 
 - Trophies stay Japanese.
-- The title screen keeps its katakana subtitle, as the Steam release does. The opening's song credit stays bilingual, because removing its Japanese left visible streaks.
 - Skip to next choice (R2) froze once in four tries in the Vita3K emulator. When it freezes for you, please report it.
-- In the backlog, a split message's second box shows a voice icon that plays the first box's line.
 - After the system menu or the config closes, the red terms on screen may show white until the next message.
 
 ## Building from source
