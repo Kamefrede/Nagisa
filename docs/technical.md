@@ -98,7 +98,7 @@ The patcher can read no game file until it removes PFS, the Vita's per-file encr
 
 To decrypt one file:
 
-1. Take the klicensee, the game's content key, from bytes `0x50..0x60` of the 512-byte licence. The licence is the game's `work.bin`, or the `.rif` that the [NoNpDrm](https://github.com/TheOfficialFloW/NoNpDrm) plugin writes. Decrypt the klicensee with AES-128-ECB under the public `CONTRACT_KEY0` to get the sector key. On a Vita, the secure processor does this step.
+1. Take the klicensee, the game's content key, from bytes `0x50..0x60` of the 512-byte licence. The licence is the game's `work.bin`, or the `.rif` that the [NoNpDrm](https://github.com/TheOfficialFloW/NoNpDrm) plugin writes. pkgj 0.56 and older wrote a 1024-byte `work.bin`: the licence followed by 512 leftover bytes, which the patcher ignores. Decrypt the klicensee with AES-128-ECB under the public `CONTRACT_KEY0` to get the sector key. On a Vita, the secure processor does this step.
 2. Find the file's `SCEIFTBL` table in `unicv.db`. Tables start on 0x400-byte pages. The sector size is at `+0x18` and a 20-byte seed at `+0x34`.
 3. Take the first 16 bytes of `HMAC-SHA1(HMAC_KEY0, seed)` as the IV mask.
 4. Decrypt each sector with AES-128-CBC, where `IV = LE64(sector byte offset) XOR mask`.

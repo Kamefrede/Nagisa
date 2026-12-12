@@ -6,6 +6,9 @@
 
 /// The length of a licence file.
 pub const LICENSE_LEN: usize = 512;
+/// pkgj 0.47 to 0.56 wrote the licence followed by 512 leftover bytes of its zRIF decoder
+/// (fixed by pkgj commit c313f60, "Save rif as proper size").
+const OLD_PKGJ_LICENSE_LEN: usize = 2 * LICENSE_LEN;
 const ACCOUNT_ID_OFFSET: usize = 0x08;
 const CONTENT_ID_OFFSET: usize = 0x10;
 const CONTENT_ID_LEN: usize = 0x30;
@@ -19,7 +22,10 @@ const FAKE_ACCOUNT_ID: u64 = 0x0123_4567_89AB_CDEF;
 
 #[derive(Debug, thiserror::Error)]
 pub enum LicenseError {
-    #[error("the license is {0} bytes, but a .rif or work.bin is {LICENSE_LEN} bytes")]
+    #[error(
+        "the license is {0} bytes, but a .rif or work.bin is {LICENSE_LEN} bytes, or \
+         {OLD_PKGJ_LICENSE_LEN} from pkgj 0.56 or older"
+    )]
     Length(usize),
     #[error(
         "the license is for another game, {0}; use the license NoNpDrm writes to \
@@ -39,8 +45,9 @@ pub enum LicenseError {
 ///
 /// When `license` isn't a licence file, is for another game, or is bound to one console.
 pub fn klicensee(license: &[u8]) -> Result<[u8; 16], LicenseError> {
-    let Ok(license) = <&[u8; LICENSE_LEN]>::try_from(license) else {
-        return Err(LicenseError::Length(license.len()));
+    let license = match license.len() {
+        LICENSE_LEN | OLD_PKGJ_LICENSE_LEN => &license[..LICENSE_LEN],
+        len => return Err(LicenseError::Length(len)),
     };
     if &license[TITLE_ID_OFFSET..TITLE_ID_OFFSET + TITLE_ID.len()] != TITLE_ID {
         let content_id = &license[CONTENT_ID_OFFSET..CONTENT_ID_OFFSET + CONTENT_ID_LEN];
@@ -78,6 +85,25 @@ mod tests {
         assert!(matches!(
             klicensee(&other),
             Err(LicenseError::WrongGame(id)) if id == "JP0000-PCSE00000_00-"
+        ));
+    }
+
+    #[test]
+    fn reads_the_license_in_front_of_old_pkgj_padding() {
+        let mut old_pkgj = fake_license();
+        old_pkgj.extend_from_slice(&[0x5a; 512]);
+        assert_eq!(klicensee(&old_pkgj).unwrap(), [7; 16]);
+
+        let mut padded_other = fake_license();
+        padded_other[0x10..0x24].copy_from_slice(b"JP0000-PCSE00000_00-");
+        padded_other.extend_from_slice(&[0; 512]);
+        assert!(matches!(
+            klicensee(&padded_other),
+            Err(LicenseError::WrongGame(_))
+        ));
+        assert!(matches!(
+            klicensee(&[0; 768]),
+            Err(LicenseError::Length(768))
         ));
     }
 
