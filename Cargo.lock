@@ -160,6 +160,7 @@ dependencies = [
  "reallive",
  "tblpak",
  "thiserror",
+ "translation",
 ]
 
 [[package]]
@@ -420,6 +421,7 @@ dependencies = [
  "pt2",
  "tblpak",
  "thiserror",
+ "translation",
 ]
 
 [[package]]
@@ -580,6 +582,7 @@ dependencies = [
  "reallive",
  "tblpak",
  "thiserror",
+ "translation",
 ]
 
 [[package]]
@@ -820,6 +823,7 @@ dependencies = [
  "png",
  "reallive",
  "thiserror",
+ "translation",
 ]
 
 [[package]]
@@ -852,6 +856,7 @@ dependencies = [
  "tblpak",
  "tempfile",
  "thiserror",
+ "translation",
 ]
 
 [[package]]

@@ -1,4 +1,9 @@
 //! The credits list in `credits.txt`, read into the entries of each roll and card.
+//!
+//! The list holds the people's names. A `{id}` in it stands for a text of the `credits` section of
+//! `translation.json`.
+
+use translation::Texts;
 
 use crate::Error;
 
@@ -21,15 +26,15 @@ const ROLLS: [&str; 9] = [
 
 /// One line of a roll, top to bottom.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Entry {
-    Heading(&'static str),
+pub enum Entry<'a> {
+    Heading(&'a str),
     /// A line of the two-column layout. Either side may be empty.
     Pair {
-        role: &'static str,
-        name: Name,
+        role: &'a str,
+        name: Name<'a>,
     },
     /// A line of three name columns.
-    Row([&'static str; 3]),
+    Row([&'a str; 3]),
     /// The space between two blocks.
     Gap,
     /// The end of the first sheet.
@@ -38,10 +43,10 @@ pub enum Entry {
 
 /// The right-hand side of a [`Entry::Pair`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Name {
-    Text(&'static str),
+pub enum Name<'a> {
+    Text(&'a str),
     /// A sub-role and a name, such as a song's lyricist.
-    Split(&'static str, &'static str),
+    Split(&'a str, &'a str),
     Logo,
 }
 
@@ -49,8 +54,8 @@ pub enum Name {
 ///
 /// # Errors
 ///
-/// When a line of the list is malformed or names an unknown roll.
-pub fn entries(roll: &str) -> Result<Vec<Entry>, Error> {
+/// When a line of the list is malformed, names an unknown roll or a text `texts` lacks.
+pub fn entries<'a>(roll: &str, texts: &'a Texts) -> Result<Vec<Entry<'a>>, Error> {
     if !ROLLS.contains(&roll) {
         return Err(Error::UnknownRoll(roll.to_owned()));
     }
@@ -74,7 +79,7 @@ pub fn entries(roll: &str) -> Result<Vec<Entry>, Error> {
             continue;
         }
         let line = line.strip_suffix(ROMANIZED).unwrap_or(line).trim_end();
-        let entry = parse(line).ok_or_else(|| bad("malformed entry"))?;
+        let entry = parse(line, texts)?.ok_or_else(|| bad("malformed entry"))?;
         if current.contains(&roll) {
             entries.push(entry);
         }
@@ -82,43 +87,80 @@ pub fn entries(roll: &str) -> Result<Vec<Entry>, Error> {
     Ok(entries)
 }
 
-fn parse(line: &'static str) -> Option<Entry> {
+fn parse<'a>(line: &'static str, texts: &'a Texts) -> Result<Option<Entry<'a>>, Error> {
     if line.is_empty() {
-        return Some(Entry::Gap);
+        return Ok(Some(Entry::Gap));
     }
     if line == "---" {
-        return Some(Entry::Break);
+        return Ok(Some(Entry::Break));
     }
     if let Some(heading) = line.strip_prefix("= ") {
-        return Some(Entry::Heading(heading.trim()));
+        return Ok(Some(Entry::Heading(resolve(heading, texts)?)));
     }
     if let Some(row) = line.strip_prefix("* ") {
         let columns: Vec<&str> = row.split(" | ").map(str::trim).collect();
-        return <[&str; 3]>::try_from(columns).ok().map(Entry::Row);
+        return Ok(<[&str; 3]>::try_from(columns).ok().map(Entry::Row));
     }
-    let (role, name) = line.split_once('|')?;
+    let Some((role, name)) = line.split_once('|') else {
+        return Ok(None);
+    };
     let name = name.trim();
     let name = if name == LOGO {
         Name::Logo
     } else if let Some((sub, value)) = name.split_once(" > ") {
-        Name::Split(sub.trim(), value.trim())
+        Name::Split(resolve(sub, texts)?, resolve(value, texts)?)
     } else {
-        Name::Text(name)
+        Name::Text(resolve(name, texts)?)
     };
-    Some(Entry::Pair {
-        role: role.trim(),
+    Ok(Some(Entry::Pair {
+        role: resolve(role, texts)?,
         name,
-    })
+    }))
+}
+
+/// A column of the list: the text an `{id}` names, or the column itself.
+fn resolve<'a>(column: &'static str, texts: &'a Texts) -> Result<&'a str, Error> {
+    let column = column.trim();
+    match text_id(column) {
+        Some(id) => Ok(texts.get(id)?),
+        None => Ok(column),
+    }
+}
+
+fn text_id(column: &str) -> Option<&str> {
+    column.strip_prefix('{')?.strip_suffix('}')
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Entry, Name, ROLLS, entries};
+    use std::collections::BTreeSet;
+
+    use translation::{Texts, Translation};
+
+    use super::{Entry, LIST, Name, ROLLS, entries, text_id};
+
+    fn texts() -> Texts {
+        Translation::english()
+            .expect("the shipped translation")
+            .credits
+    }
+
+    #[test]
+    fn the_translation_has_every_text_and_no_other() {
+        let used: BTreeSet<&str> = LIST
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .flat_map(|line| line.split(['=', '|', '>', '[']))
+            .filter_map(|column| text_id(column.trim()))
+            .collect();
+        assert_eq!(used, texts().ids().collect());
+    }
 
     #[test]
     fn every_roll_reads_and_the_sheet_rolls_break_once() {
+        let texts = texts();
         for roll in ROLLS {
-            let entries = entries(roll).expect("the list parses");
+            let entries = entries(roll, &texts).expect("the list parses");
             assert!(!entries.is_empty(), "{roll}");
             let breaks = entries.iter().filter(|e| **e == Entry::Break).count();
             let expected = usize::from(roll.starts_with("sr_name") || roll == "sr_als_name");
@@ -128,8 +170,9 @@ mod tests {
 
     #[test]
     fn the_route_rolls_share_everything_before_the_break() {
+        let texts = texts();
         let prefix = |roll| {
-            let entries = entries(roll).expect("the list parses");
+            let entries = entries(roll, &texts).expect("the list parses");
             let end = entries
                 .iter()
                 .position(|e| *e == Entry::Break)
@@ -142,8 +185,9 @@ mod tests {
 
     #[test]
     fn each_sheet_roll_ends_with_the_logo_block() {
+        let texts = texts();
         for roll in ["sr_als_name", "sr_name1", "sr_name2", "sr_name3"] {
-            let entries = entries(roll).expect("the list parses");
+            let entries = entries(roll, &texts).expect("the list parses");
             assert!(
                 entries.iter().any(|e| matches!(
                     e,

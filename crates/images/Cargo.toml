@@ -19,7 +19,7 @@ pt2 = { path = "../pt2" }
 reallive = { path = "../reallive" }
 tblpak = { path = "../tblpak" }
 thiserror = "2"
-
+translation = { path = "../translation" }
 
 [lints]
 workspace = true

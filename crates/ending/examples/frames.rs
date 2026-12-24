@@ -21,7 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(|arg| arg.to_string_lossy().parse::<usize>())
         .collect::<Result<Vec<_>, _>>()?;
     std::fs::create_dir_all(&out)?;
-    let credits = ending::render_credits(&vita)?;
+    let credits = ending::render_credits(&vita, &translation::Translation::english()?.credits)?;
     let movie = ending::Movie::new(&steam, &credits)?;
     let (width, height) = ending::FRAME_SIZE;
     let mut rgb = vec![0; usize::from(width) * usize::from(height) * 3];

@@ -3,6 +3,8 @@
 
 use std::path::PathBuf;
 
+use translation::Translation;
+
 fn steam() -> Option<PathBuf> {
     let Some(dir) = std::env::var_os("CLANNADVITA_STEAM_DIR") else {
         eprintln!("skipped: set CLANNADVITA_STEAM_DIR to run this test");
@@ -21,12 +23,14 @@ fn names_every_card_as_the_staff_roll_credits_the_character() {
     let names = opening::names(&steam).unwrap();
     assert_eq!(names.len(), opening::kanji().len());
     let credits = include_str!("../../ending/src/credits.txt");
+    let texts = Translation::english().unwrap().credits;
+    let roles: Vec<&str> = credits
+        .lines()
+        .filter_map(|line| line.strip_prefix('{')?.split_once("} |"))
+        .map(|(id, _)| texts.get(id).unwrap())
+        .collect();
     for name in &names {
-        let credited = credits.lines().any(|line| {
-            line.split('|')
-                .next()
-                .is_some_and(|role| role.trim() == name)
-        });
+        let credited = roles.contains(&name.as_str());
         assert!(credited, "{name} isn't a cast role in credits.txt");
     }
 }

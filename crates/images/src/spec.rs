@@ -5,12 +5,18 @@
 //! text. An `image` row starts an image. Its argument is `ui` or `story`, and its text is a
 //! note. `erase` rows clear a rectangle with the method in the argument (see [`Erase`]). `text`
 //! rows draw text in a rectangle: the argument is a style name followed by options (see
-//! [`TextOptions`]). In a text, `{style}` switches style, `{}` switches back and `{@name}` draws
-//! the button icon `name` of `icons.tsv`. `fade` rows build the frames of a fade-in atlas from a
-//! text line. The image is `archive/id` for an image of a `.tbl` archive, or `manual/NNN` for a
-//! manual page.
+//! [`TextOptions`]). `fade` rows build the frames of a fade-in atlas from a Steam line. The image
+//! is `archive/id` for an image of a `.tbl` archive, or `manual/NNN` for a manual page.
+//!
+//! The text of a `text` row is an ID in `translation.json`. A manual page's texts are under
+//! `manual.page_NNN`. An archive image's are under the name in `images` that its `image` row gives
+//! after a comma, as `ui,config_text`. In a text, `{style}` switches style, `{}` switches back and
+//! `{@name}` draws the button icon `name` of `icons.tsv`.
+
+use translation::{Texts, Translation};
 
 use crate::Error;
+use crate::icon;
 
 const STYLES: &str = include_str!("styles.tsv");
 const TABLE: &str = include_str!("render.tsv");
@@ -118,6 +124,7 @@ pub struct Fade {
     pub frames: usize,
     /// Rows from one frame's top to the next.
     pub pitch: usize,
+    /// The Steam line, as `@seen:<scene>:<item>`.
     pub text: &'static str,
 }
 
@@ -127,7 +134,7 @@ pub enum Operation {
     Text {
         styles: Vec<&'static str>,
         options: TextOptions,
-        text: &'static str,
+        text: String,
     },
     Fade(Fade),
 }
@@ -193,15 +200,16 @@ pub fn styles() -> Result<Vec<Style>, Error> {
     Ok(styles)
 }
 
-/// Every image of `render.tsv`, in table order.
+/// Every image of `render.tsv`, in table order, with the texts of `translation`.
 ///
 /// # Errors
 ///
-/// Fails when a row is malformed, names an unknown style, or comes before any `image` row.
-pub fn specs() -> Result<Vec<Spec>, Error> {
+/// Fails when a row is malformed, names an unknown style, or comes before any `image` row, or
+/// when `translation` lacks a text or uses an unknown style or icon in one.
+pub fn specs(translation: &Translation) -> Result<Vec<Spec>, Error> {
     let styles = styles()?;
-    let icons = crate::icon::sources()?;
     let mut specs: Vec<Spec> = Vec::new();
+    let mut texts: Option<&Texts> = None;
     for (index, line) in rows(TABLE) {
         let bad = |reason| Error::Spec {
             table: "render.tsv",
@@ -214,7 +222,11 @@ pub fn specs() -> Result<Vec<Spec>, Error> {
         };
         let target = parse_target(image).ok_or_else(|| bad("bad image"))?;
         if operation == "image" {
-            let story = match argument {
+            let (kind, name) = match argument.split_once(',') {
+                Some((kind, name)) => (kind, Some(name)),
+                None => (argument, None),
+            };
+            let story = match kind {
                 "ui" => false,
                 "story" => true,
                 _ => return Err(bad("an image is ui or story")),
@@ -222,6 +234,11 @@ pub fn specs() -> Result<Vec<Spec>, Error> {
             if specs.iter().any(|spec| spec.target == target) {
                 return Err(bad("the image appears twice"));
             }
+            texts = match (target, name) {
+                (Target::Manual { page }, _) => Some(translation.manual_page(page)?),
+                (Target::Archive { .. }, Some(name)) => Some(translation.image(name)?),
+                (Target::Archive { .. }, None) => None,
+            };
             specs.push(Spec {
                 target,
                 story,
@@ -247,18 +264,14 @@ pub fn specs() -> Result<Vec<Spec>, Error> {
             "text" => {
                 let (base, options) =
                     parse_text_options(argument).ok_or_else(|| bad("bad text option"))?;
-                let mut used = vec![base];
-                used.extend(inline_styles(text));
-                if !used.iter().all(|name| known(name)) {
+                if !known(base) {
                     return Err(bad("unknown style"));
                 }
-                if !inline_icons(text).all(|name| icons.iter().any(|icon| icon.name == name)) {
-                    return Err(bad("unknown icon"));
-                }
+                let texts = texts.ok_or_else(|| bad("the image row names no texts"))?;
                 Operation::Text {
-                    styles: used,
+                    styles: used_styles(base, texts, text, &styles)?,
                     options,
-                    text,
+                    text: texts.get(text)?.to_owned(),
                 }
             }
             "fade" => {
@@ -297,28 +310,51 @@ pub fn rows(table: &'static str) -> impl Iterator<Item = (usize, &'static str)> 
         .filter(|(_, line)| !line.is_empty() && !line.starts_with('#'))
 }
 
-fn inline_styles(text: &'static str) -> Vec<&'static str> {
-    let mut names = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find('{') {
-        let Some(length) = rest[start..].find('}') else {
-            break;
-        };
-        let name = &rest[start + 1..start + length];
-        if !name.is_empty() && !name.starts_with(ICON_PREFIX) && !names.contains(&name) {
-            names.push(name);
+/// `base` and then each style the text `id` of `texts` switches to.
+///
+/// # Errors
+///
+/// Fails when the text names a style or an icon that doesn't exist.
+pub fn used_styles(
+    base: &'static str,
+    texts: &Texts,
+    id: &str,
+    styles: &[Style],
+) -> Result<Vec<&'static str>, Error> {
+    let icons = icon::sources()?;
+    let mut used = vec![base];
+    for name in markup(texts.get(id)?) {
+        if let Some(icon) = name.strip_prefix(ICON_PREFIX) {
+            if !icons.iter().any(|known| known.name == icon) {
+                return Err(unknown_markup(texts, id, name));
+            }
+            continue;
         }
-        rest = &rest[start + length + 1..];
+        let style = styles
+            .iter()
+            .find(|style| style.name == name)
+            .ok_or_else(|| unknown_markup(texts, id, name))?;
+        if !used[1..].contains(&style.name) {
+            used.push(style.name);
+        }
     }
-    names
+    Ok(used)
 }
 
-/// The icons a text names, as `{@name}`.
-fn inline_icons(text: &'static str) -> impl Iterator<Item = &'static str> {
+/// The style and icon names in a text's braces, without the empty ones that switch back.
+fn markup(text: &str) -> impl Iterator<Item = &str> {
     text.split('{')
         .skip(1)
         .filter_map(|piece| piece.split_once('}'))
-        .filter_map(|(name, _)| name.strip_prefix(ICON_PREFIX))
+        .map(|(name, _)| name)
+        .filter(|name| !name.is_empty())
+}
+
+fn unknown_markup(texts: &Texts, id: &str, name: &str) -> Error {
+    Error::Markup {
+        text: texts.name(id),
+        name: name.to_owned(),
+    }
 }
 
 /// `style,option,...`: alignment `l`, `c` or `r`, `wrap`, `top` and `rot=<degrees>`.
@@ -413,4 +449,49 @@ fn parse_erase(text: &str) -> Option<Erase> {
             }
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    #[test]
+    fn the_translation_has_every_text_and_no_other() {
+        let mut used = BTreeSet::from([format!(
+            "images.{}.{}",
+            crate::dango::TEXTS,
+            crate::dango::HINTS_TEXT
+        )]);
+        let mut image = String::new();
+        for (_, line) in rows(TABLE) {
+            let fields: Vec<&str> = line.split('\t').collect();
+            match (fields[1], fields[0].split_once('/')) {
+                ("image", Some(("manual", page))) => image = format!("manual.page_{page}"),
+                ("image", _) => {
+                    let name = fields[6].split_once(',').map(|(_, name)| name);
+                    image = name.map_or_else(String::new, |name| format!("images.{name}"));
+                }
+                ("text", _) => {
+                    used.insert(format!("{image}.{}", fields[7]));
+                }
+                _ => {}
+            }
+        }
+        let english = Translation::english().unwrap();
+        assert_eq!(used, english.drawn_texts().collect());
+    }
+
+    #[test]
+    fn unknown_markup_names_the_text() {
+        let shipped = include_str!("../../../translation/translation.json");
+        let broken = shipped.replace("{note-mark}", "{note-mork}");
+        let translation = Translation::parse(&broken).unwrap();
+        assert_eq!(
+            specs(&translation).unwrap_err().to_string(),
+            "translation.json: images.violin_note.message names {note-mork}, which is no style or \
+             icon"
+        );
+    }
 }

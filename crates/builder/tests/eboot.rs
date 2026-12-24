@@ -10,6 +10,7 @@ use builder::eboot::{EbootError, PAYLOAD, patch};
 use builder::names::clashes;
 use builder::{DANGOPEDIA, dango, fonts};
 use reallive::Seen;
+use translation::Translation;
 
 /// The committed blob must match its sources. Needs `VITASDK`.
 #[test]
@@ -72,7 +73,10 @@ fn patches_the_retail_eboot() {
 
     let self_file = fs::read(vita.join("eboot.bin")).expect("eboot.bin");
     let license = fs::read(license).expect("license");
-    let signed = patch(&self_file, &license, &clashes, &dangopedia).expect("patches");
+    let system = Translation::english()
+        .expect("the shipped translation")
+        .system;
+    let signed = patch(&self_file, &license, &clashes, &dangopedia, &system).expect("patches");
 
     let elf = eboot::decrypt(&signed, &[]).expect("a plain SELF needs no license");
     let original = eboot::decrypt(&self_file, &license).expect("decrypts");
@@ -81,6 +85,7 @@ fn patches_the_retail_eboot() {
     let mut parsed = eboot::Elf::parse(&elf).expect("parses");
     assert_eq!(parsed.read(0x810b_45f8, 8).expect("reads"), b"Okazaki\0");
     assert_eq!(parsed.read(0x810b_4600, 8).expect("reads"), b"Tomoya\0\0");
+    assert_eq!(parsed.read(0x810b_ce74, 8).expect("reads"), b"Surname\0");
     let first_major = &clashes.major[0];
     let slot = parsed.read(0x810b_c4c4, 16).expect("reads");
     assert_eq!(&slot[..first_major.surname.len()], first_major.surname);
@@ -131,7 +136,7 @@ fn patches_the_retail_eboot() {
         }
     }
     assert!(matches!(
-        patch(&signed, &[], &clashes, &dangopedia),
+        patch(&signed, &[], &clashes, &dangopedia, &system),
         Err(EbootError::PayloadBase(_))
     ));
     if let Some(out) = env::var_os("CLANNADVITA_EBOOT_OUT").map(PathBuf::from) {

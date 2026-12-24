@@ -1,7 +1,7 @@
 //! Writing the English into the Vita scripts: message text, speaker plates and choice options.
 //!
 //! Each aligned message takes its Steam lines, and each matched choice its Steam options. A
-//! message without a Steam line takes its row of `overrides.tsv`, and so does every extra part
+//! message without a Steam line takes its override, and so does every extra part
 //! of a message several characters say at once: `F1[id] 'text' 'speaker' #id #1 10` followed by
 //! `'text' 'speaker' #id2 #2 10` and so on, which Steam folds into narration or one speaker's
 //! line. The developer test scripts and the debug menus stay as they are.
@@ -35,7 +35,7 @@ pub struct Missing {
     pub japanese: String,
 }
 
-/// A message that took its English from `overrides.tsv`.
+/// A message that took its English from an override ([`super::overrides`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Overridden {
     pub at: MessageRef,
@@ -80,7 +80,7 @@ pub struct Report {
 pub enum InsertError {
     #[error("{} messages have neither a Steam line nor an override", .0.len())]
     MissingOverrides(Vec<Missing>),
-    #[error("overrides.tsv names messages no story script has: {0:x?}")]
+    #[error("translation.json or overrides.tsv names messages no story script has: {0:x?}")]
     UnusedOverrides(Vec<MessageRef>),
     #[error("script {:#x} message {}: Steam {}:{} is not a line", .at.0, .at.1, .line.scene, .line.item)]
     NotALine { at: MessageRef, line: SteamRef },

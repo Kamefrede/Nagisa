@@ -10,6 +10,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use translation::Translation;
+
 use crate::Error;
 use crate::choice;
 use crate::erase::erase;
@@ -42,13 +44,18 @@ pub enum Output {
 /// Renders every image of `render.tsv`.
 ///
 /// `vita_dir` is the decrypted `PCSG00415` folder and `steam_dir` the Steam `CLANNAD` folder,
-/// whose `Seen.txt` supplies the Steam lines some images show.
+/// whose `Seen.txt` supplies the Steam lines some images show. `translation` holds the other texts.
 ///
 /// # Errors
 ///
-/// Fails when a file is missing or corrupt, or a step doesn't fit its image.
-pub fn render_all(vita_dir: &Path, steam_dir: &Path) -> Result<Vec<Rendered>, Error> {
-    render_specs(vita_dir, steam_dir, specs()?)
+/// Fails when a file is missing or corrupt, `translation` lacks a text, or a step doesn't fit its
+/// image.
+pub fn render_all(
+    vita_dir: &Path,
+    steam_dir: &Path,
+    translation: &Translation,
+) -> Result<Vec<Rendered>, Error> {
+    render_specs(vita_dir, steam_dir, specs(translation)?)
 }
 
 /// Renders the given specs, as [`render_all`] does for all of them.
@@ -145,7 +152,7 @@ pub fn read_archive(
     })
 }
 
-/// The Steam lines the spec's text steps name, by their `@seen:` reference.
+/// The Steam lines the spec's fade steps name, by their `@seen:` reference.
 fn steam_lines(
     spec: &Spec,
     steam_dir: &Path,
@@ -153,19 +160,16 @@ fn steam_lines(
 ) -> Result<HashMap<&'static str, String>, Error> {
     let mut lines = HashMap::new();
     for step in &spec.steps {
-        let text = match &step.operation {
-            Operation::Text { text, .. } | Operation::Fade(Fade { text, .. }) => *text,
-            Operation::Erase(_) => continue,
-        };
-        let Some(reference) = text.strip_prefix(SEEN_PREFIX) else {
+        let Operation::Fade(Fade { text, .. }) = step.operation else {
             continue;
         };
         let bad = |reason| Error::Step {
             line: step.line,
             reason,
         };
-        let (scene, item) = reference
-            .split_once(':')
+        let (scene, item) = text
+            .strip_prefix(SEEN_PREFIX)
+            .and_then(|reference| reference.split_once(':'))
             .and_then(|(scene, item)| {
                 Some((scene.parse::<u16>().ok()?, item.parse::<usize>().ok()?))
             })
@@ -225,7 +229,6 @@ pub fn render<S: std::hash::BuildHasher>(
                 .find(|style| style.name == name)
                 .ok_or_else(|| bad("unknown style"))
         };
-        let resolve = |text: &'static str| lines.get(text).map_or(text, String::as_str);
         let boxed = (to_i64(rect.x), to_i64(rect.y), rect.width, rect.height);
         match &step.operation {
             Operation::Erase(method) => {
@@ -250,23 +253,25 @@ pub fn render<S: std::hash::BuildHasher>(
                     .iter()
                     .map(|name| find(name))
                     .collect::<Result<_, _>>()?;
-                let layer =
-                    text::draw(resolve(text), &used, icons, *options, boxed).map_err(|error| {
-                        bad(match error {
-                            TextError::UnknownFont => "unknown font",
-                            TextError::MissingGlyph(_) => "a character is missing from the font",
-                            TextError::UnknownIcon => "unknown icon",
-                            TextError::TooLong => "the text doesn't fit its box",
-                        })
-                    })?;
+                let layer = text::draw(text, &used, icons, *options, boxed).map_err(|error| {
+                    bad(match error {
+                        TextError::UnknownFont => "unknown font",
+                        TextError::MissingGlyph(_) => "a character is missing from the font",
+                        TextError::UnknownIcon => "unknown icon",
+                        TextError::TooLong => "the text doesn't fit its box",
+                    })
+                })?;
                 composite(&mut canvas, &layer, options.rotate, boxed);
             }
             Operation::Fade(fade) => {
                 let style = find(fade.style)?;
+                let line = lines
+                    .get(fade.text)
+                    .ok_or_else(|| bad("the Steam line was not loaded"))?;
                 if rect.y + fade.pitch * (fade.frames - 1) + rect.height > canvas.height {
                     return Err(bad("the frames leave the image"));
                 }
-                fade_frames(&mut canvas, rect, fade, style, resolve(fade.text))
+                fade_frames(&mut canvas, rect, fade, style, line)
                     .map_err(|_| bad("the fade line doesn't fit its frame"))?;
             }
         }
@@ -404,7 +409,7 @@ mod tests {
 
     #[test]
     fn every_spec_parses_and_names_known_styles() {
-        let specs = specs().unwrap();
+        let specs = specs(&Translation::english().unwrap()).unwrap();
         assert_ne!(specs.len(), 0);
         for spec in &specs {
             assert!(!spec.steps.is_empty(), "{:?} has no steps", spec.target);
@@ -414,7 +419,7 @@ mod tests {
     #[test]
     fn steps_stay_in_one_step_kind_order() {
         // Text drawn before an erase of the same pixels would be wiped.
-        for spec in specs().unwrap() {
+        for spec in specs(&Translation::english().unwrap()).unwrap() {
             let steps: &[Step] = &spec.steps;
             for (index, step) in steps.iter().enumerate() {
                 if !matches!(step.operation, Operation::Erase(_)) {
@@ -443,12 +448,12 @@ mod tests {
     fn manual_texts_draw_button_icons_not_characters() {
         // The Japanese pages draw □ △ ○ × as PlayStation icons; plain characters read as a
         // different symbol.
-        for spec in specs().unwrap() {
+        for spec in specs(&Translation::english().unwrap()).unwrap() {
             if !matches!(spec.target, Target::Manual { .. }) {
                 continue;
             }
             for step in &spec.steps {
-                let Operation::Text { text, .. } = step.operation else {
+                let Operation::Text { text, .. } = &step.operation else {
                     continue;
                 };
                 let outside_icons: String = text
@@ -464,7 +469,7 @@ mod tests {
                     .collect();
                 assert!(
                     !outside_icons.contains(['□', '△', '○', '×']),
-                    "render.tsv line {} writes a button as a character",
+                    "the text of render.tsv line {} writes a button as a character",
                     step.line
                 );
             }

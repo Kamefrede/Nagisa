@@ -44,7 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         PathBuf::from,
     );
     let filters: Vec<String> = std::env::args().skip(1).collect();
-    let specs: Vec<images::Spec> = images::specs()?
+    let specs: Vec<images::Spec> = images::specs(&translation::Translation::english()?)?
         .into_iter()
         .filter(|spec| {
             filters.is_empty()

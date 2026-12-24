@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use images::{Action, Operation, Output, Rect, Step, Target, plans};
+use translation::Translation;
 
 const INVENTORY: &str = include_str!("../../../research/image-inventory.tsv");
 
@@ -163,7 +164,7 @@ fn every_mapped_image_converts_and_round_trips() {
 
 #[test]
 fn render_tsv_covers_the_system_ui_and_every_vita_only_image() {
-    let specs = images::specs().unwrap();
+    let specs = images::specs(&Translation::english().unwrap()).unwrap();
     let rendered: BTreeSet<(&str, u32)> = specs
         .iter()
         .filter_map(|spec| match spec.target {
@@ -234,8 +235,9 @@ fn every_rendered_image_renders_and_round_trips() {
         eprintln!("skipped: CLANNADVITA_VITA_DIR or CLANNADVITA_STEAM_DIR is not set");
         return;
     };
-    let rendered = images::render_all(&vita, &steam).unwrap();
-    assert_eq!(rendered.len(), images::specs().unwrap().len());
+    let translation = Translation::english().unwrap();
+    let rendered = images::render_all(&vita, &steam, &translation).unwrap();
+    assert_eq!(rendered.len(), images::specs(&translation).unwrap().len());
     for item in &rendered {
         let name = format!("{:?}", item.spec.target);
         match &item.output {
@@ -338,7 +340,8 @@ fn the_dangopedia_art_builds_from_steam_art() {
         eprintln!("skipped: CLANNADVITA_VITA_DIR or CLANNADVITA_STEAM_DIR is not set");
         return;
     };
-    let [(page_id, page), (parts_id, parts)] = images::dango::files(&vita, &steam).unwrap();
+    let [(page_id, page), (parts_id, parts)] =
+        images::dango::files(&vita, &steam, &Translation::english().unwrap()).unwrap();
     assert_eq!(
         page_id,
         tblpak::path_id(images::dango::PAGE_PATH.as_bytes())

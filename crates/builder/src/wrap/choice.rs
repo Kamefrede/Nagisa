@@ -350,6 +350,8 @@ mod golden {
     use std::path::PathBuf;
     use std::{env, fs};
 
+    use translation::Translation;
+
     use super::{ChoiceLayout, choices};
     use crate::text::english;
     use crate::wrap::{widest_letter, widest_names};
@@ -367,7 +369,8 @@ mod golden {
         let metrics = fonts::build(&vita, fonts::SHADOW)
             .expect("English font")
             .merged;
-        let (scripts, _) = english(&vita, &steam, &metrics).expect("English scripts");
+        let translation = Translation::english().expect("the shipped translation");
+        let (scripts, _) = english(&vita, &steam, &metrics, &translation).expect("English scripts");
         let longest = vec![widest_letter(&metrics); NAME_MAX];
         let names = widest_names(&longest, &metrics);
         let layouts = choices(&scripts, &metrics, names);

@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use font::Pro;
 use psb::Script;
 use reallive::Seen;
+use translation::Translation;
 
 use align::{Steam, align_all};
 use insert::{InsertError, Report, Sources};
@@ -31,6 +32,7 @@ use overrides::OverrideError;
 use speakers::Speakers;
 
 use crate::split::Fit;
+use crate::strings::SPEAKER_JOINER;
 
 /// The script archive, as `imgscr.tbl` with its one data file `imgscr00.pak`.
 pub const SCRIPTS: &str = "imgscr";
@@ -50,6 +52,8 @@ pub enum TextError {
     Encode { id: u32, source: psb::EncodeError },
     #[error("Seen.txt: {0}")]
     Seen(#[from] reallive::Error),
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
     #[error(transparent)]
     Overrides(#[from] OverrideError),
     #[error(transparent)]
@@ -98,7 +102,10 @@ pub fn read_steam(steam: &Path) -> Result<(Steam, Vec<(String, String)>), TextEr
 }
 
 /// Every Vita script by archive ID, with Steam's English written into the story scripts and
-/// every save label. `pro` measures which messages split into boxes.
+/// every save label.
+///
+/// `pro` measures which messages split into boxes. `translation` holds the lines Steam lacks and
+/// the save labels' dates.
 ///
 /// # Errors
 ///
@@ -108,6 +115,7 @@ pub fn english(
     vita: &Path,
     steam: &Path,
     pro: &Pro,
+    translation: &Translation,
 ) -> Result<(Vec<(u32, Script)>, Report), TextError> {
     let mut scripts = read_scripts(vita)?;
     let (steam, names) = read_steam(steam)?;
@@ -117,12 +125,12 @@ pub fn english(
         &aligned,
         &Sources {
             steam: &steam,
-            speakers: &Speakers::new(&names),
-            overrides: &overrides::overrides()?,
+            speakers: &Speakers::new(&names, translation.system.get(SPEAKER_JOINER)?),
+            overrides: &overrides::overrides(translation)?,
             boxes: &Fit::new(pro),
         },
     )?;
-    report.save_labels = labels::translate(&mut scripts, steam.titles())?;
+    report.save_labels = labels::translate(&mut scripts, steam.titles(), &translation.dates)?;
     Ok((scripts, report))
 }
 

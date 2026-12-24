@@ -1133,6 +1133,7 @@ mod golden {
     use std::{env, fs};
 
     use psb::{Instruction, SjisString};
+    use translation::Translation;
 
     use super::{CHOSEN, Kind, split};
     use crate::NAME_MAX;
@@ -1156,7 +1157,9 @@ mod golden {
         let metrics = fonts::build(&vita, fonts::SHADOW)
             .expect("English font")
             .merged;
-        let (mut scripts, _) = english(&vita, &steam, &metrics).expect("English scripts");
+        let translation = Translation::english().expect("the shipped translation");
+        let (mut scripts, _) =
+            english(&vita, &steam, &metrics, &translation).expect("English scripts");
         let splits = split(&mut scripts, &metrics).expect("splits");
 
         // 37 messages need a 4th line with two 16-letter names, and 2 large-print ones are too

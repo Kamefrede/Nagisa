@@ -18,6 +18,7 @@ num-traits = "0.2.19"
 pt2 = { path = "../pt2" }
 tblpak = { path = "../tblpak" }
 thiserror = "2"
+translation = { path = "../translation" }
 
 [dev-dependencies]
 png = "0.18.1"

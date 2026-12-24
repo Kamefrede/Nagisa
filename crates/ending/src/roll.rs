@@ -14,6 +14,7 @@
 use std::path::Path;
 
 use images::{Rgba, to_f32};
+use translation::Texts;
 
 use crate::credits::{self, Entry, Name};
 use crate::text::Face;
@@ -110,13 +111,13 @@ pub struct Credits {
 }
 
 /// Draws the sheets and cards. `vita_dir` is the decrypted `PCSG00415` folder, whose `imgcg`
-/// holds the originals and the Key logo.
+/// holds the originals and the Key logo. `texts` is the `credits` section of `translation.json`.
 ///
 /// # Errors
 ///
-/// When `imgcg` doesn't read, an original isn't the RGBA image expected, or the credits don't
+/// When `imgcg` doesn't read, `texts` lacks a text of the credits list, an original isn't the RGBA image expected, or the credits don't
 /// fit the sheets.
-pub fn render(vita_dir: &Path) -> Result<Credits, Error> {
+pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
     let path = vita_dir.join("imgcg.tbl");
     let mut archive = tblpak::Archive::open(&path).map_err(|source| Error::Archive {
         archive: IMGCG,
@@ -145,7 +146,7 @@ pub fn render(vita_dir: &Path) -> Result<Credits, Error> {
     for sheets in &SHEET_ROLLS {
         let tail = original(sheets.tail)?;
         let content_end = 2 * SHEET_HEIGHT + content_bottom(&tail, sheets.tail)?;
-        let entries = credits::entries(sheets.name)?;
+        let entries = credits::entries(sheets.name, texts)?;
         let (first, rest) = split(&entries);
         rolls.push((sheets, first, rest, content_end));
     }
@@ -193,7 +194,7 @@ pub fn render(vita_dir: &Path) -> Result<Credits, Error> {
         let card_original = original(id)?;
         let card = draw_card(
             &face,
-            &credits::entries(name)?,
+            &credits::entries(name, texts)?,
             usize::from(card_original.width),
             usize::from(card_original.height),
             name,
@@ -210,7 +211,7 @@ pub fn render(vita_dir: &Path) -> Result<Credits, Error> {
 }
 
 /// The entries before and after the break, with gaps only between blocks.
-fn split(entries: &[Entry]) -> (Vec<Entry>, Vec<Entry>) {
+fn split<'a>(entries: &[Entry<'a>]) -> (Vec<Entry<'a>>, Vec<Entry<'a>>) {
     let end = entries
         .iter()
         .position(|entry| *entry == Entry::Break)
@@ -219,8 +220,8 @@ fn split(entries: &[Entry]) -> (Vec<Entry>, Vec<Entry>) {
     (tidy(&entries[..end]), tidy(rest))
 }
 
-fn tidy(entries: &[Entry]) -> Vec<Entry> {
-    let mut tidied: Vec<Entry> = Vec::with_capacity(entries.len());
+fn tidy<'a>(entries: &[Entry<'a>]) -> Vec<Entry<'a>> {
+    let mut tidied: Vec<Entry<'_>> = Vec::with_capacity(entries.len());
     for &entry in entries {
         let after_gap = tidied.last().is_none_or(|last| *last == Entry::Gap);
         if entry == Entry::Gap && after_gap {
@@ -266,7 +267,7 @@ impl Metrics {
     fn new(
         face: &Face,
         pitch: usize,
-        rolls: &[(&SheetRoll, Vec<Entry>, Vec<Entry>, usize)],
+        rolls: &[(&SheetRoll, Vec<Entry<'_>>, Vec<Entry<'_>>, usize)],
         logo_height: usize,
     ) -> Self {
         let pitch_px = to_f32(pitch);
@@ -305,7 +306,7 @@ impl Metrics {
         }
     }
 
-    fn advance(&self, entry: &Entry) -> usize {
+    fn advance(&self, entry: &Entry<'_>) -> usize {
         match entry {
             Entry::Gap => self.gap,
             Entry::Break => 0,
@@ -316,7 +317,7 @@ impl Metrics {
         }
     }
 
-    fn height(&self, entries: &[Entry]) -> usize {
+    fn height(&self, entries: &[Entry<'_>]) -> usize {
         entries.iter().map(|entry| self.advance(entry)).sum()
     }
 
@@ -325,7 +326,7 @@ impl Metrics {
         &self,
         face: &Face,
         canvas: &mut Rgba,
-        entries: &[Entry],
+        entries: &[Entry<'_>],
         top: usize,
         logo: &Rgba,
         roll: &'static str,
@@ -333,10 +334,13 @@ impl Metrics {
         let mut y = top;
         for entry in entries {
             let baseline = to_f32(y) + self.baseline;
-            let mut text = |text: &'static str, x: f32| -> Result<(), Error> {
+            let mut text = |text: &str, x: f32| -> Result<(), Error> {
                 let width = face.width(text, self.em);
                 if x < MARGIN || x + width > to_f32(SHEET_WIDTH) - MARGIN {
-                    return Err(Error::Overflow { roll, text });
+                    return Err(Error::Overflow {
+                        roll,
+                        text: text.to_owned(),
+                    });
                 }
                 face.draw(canvas, text, x, baseline, self.em);
                 Ok(())
@@ -375,12 +379,12 @@ impl Metrics {
 /// A title card: the role, then one name per line in a second column, as large as fits.
 fn draw_card(
     face: &Face,
-    entries: &[Entry],
+    entries: &[Entry<'_>],
     width: usize,
     height: usize,
     card: &'static str,
 ) -> Result<Rgba, Error> {
-    let lines: Vec<(&'static str, &'static str)> = entries
+    let lines: Vec<(&str, &str)> = entries
         .iter()
         .filter_map(|entry| match entry {
             Entry::Pair {
@@ -393,7 +397,7 @@ fn draw_card(
     let Some(&(role, _)) = lines.first() else {
         return Err(Error::Overflow {
             roll: card,
-            text: "",
+            text: String::new(),
         });
     };
     // Widths grow linearly with the glyph size, so measure at 1 px per em and scale.
@@ -410,7 +414,7 @@ fn draw_card(
     if em < 8.0 || pitch < em {
         return Err(Error::Overflow {
             roll: card,
-            text: role,
+            text: role.to_owned(),
         });
     }
     let baseline = f32::midpoint(pitch, face.cap_height(em)).round();

@@ -23,6 +23,8 @@ pub const IMGCG: &str = "imgcg";
 pub enum Error {
     #[error("credits.txt line {line}: {reason}")]
     Credits { line: usize, reason: &'static str },
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
     #[error("credits.txt has no roll {0}")]
     UnknownRoll(String),
     #[error("the bundled font doesn't load")]
@@ -44,10 +46,7 @@ pub enum Error {
     #[error("the credits don't fit the staff-roll sheets at any line pitch")]
     TooLong,
     #[error("{roll}: {text:?} runs past the edge of its image")]
-    Overflow {
-        roll: &'static str,
-        text: &'static str,
-    },
+    Overflow { roll: &'static str, text: String },
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,

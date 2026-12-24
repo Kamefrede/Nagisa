@@ -18,6 +18,7 @@ use patcher::{
     third_party_licenses, write_patch,
 };
 use tempfile::TempDir;
+use translation::Translation;
 
 const RIF_NAME: &str = "6488b73b912a753a492e2714e9b38bc7.rif";
 
@@ -419,6 +420,7 @@ fn builds_the_whole_patch_from_real_data() {
         &game,
         &steam,
         &license,
+        &Translation::english().unwrap(),
         &OutputDir::new(&out, &vita).unwrap(),
         &temp.path().join("build"),
         &|_: &str| {},
@@ -539,7 +541,8 @@ fn assert_movies_and_staff_rolls(vita_dir: &Path, title: &Path) {
     assert_opening_cards(&title.join("op00.mp4"));
 
     let mut imgcg = tblpak::Archive::open(&title.join("imgcg.tbl")).unwrap();
-    let credits = ending::render_credits(vita_dir).unwrap();
+    let credits =
+        ending::render_credits(vita_dir, &Translation::english().unwrap().credits).unwrap();
     for item in &credits.images {
         assert_eq!(
             imgcg.read(item.id).unwrap(),
@@ -616,7 +619,8 @@ fn assert_fonts_and_rendered_images_survive(vita_dir: &Path, steam_dir: &Path, t
     {
         assert!(imgsys.read(id).unwrap() == bytes, "imgsys font {id:07x}");
     }
-    for rendered in images::render_all(vita_dir, steam_dir).unwrap() {
+    let translation = Translation::english().unwrap();
+    for rendered in images::render_all(vita_dir, steam_dir, &translation).unwrap() {
         match (rendered.spec.target, rendered.output) {
             (images::Target::Archive { archive, id }, images::Output::Archive(image)) => {
                 let mut built =

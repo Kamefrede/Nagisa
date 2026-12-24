@@ -17,6 +17,7 @@ reallive = { path = "../reallive" }
 thiserror = "2"
 
 [dev-dependencies]
+translation = { path = "../translation" }
 native = { path = "../native" }
 png = "0.18.1"
 

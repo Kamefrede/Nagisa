@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError, TryLockError};
 
+use translation::Translation;
+
 use crate::assets::{self, AssetError};
 use crate::{Card, Decrypted, License, Steam, TITLE_ID, Vita};
 
@@ -191,7 +193,7 @@ pub fn third_party_licenses() -> String {
 }
 
 /// Builds the patch from the decrypted `game` into `staging`, then installs it in `out` (see
-/// [`OutputDir::install`]). Returns the `rePatch` folder.
+/// [`OutputDir::install`]). `translation` holds the text the Steam release lacks. Returns the `rePatch` folder.
 ///
 /// The files move into place only when all of them are built, so a failed build leaves any
 /// previous one as it was. So does a failed install.
@@ -203,12 +205,20 @@ pub fn write_patch(
     game: &Decrypted,
     steam: &Steam,
     license: &License,
+    translation: &Translation,
     out: &OutputDir,
     staging: &Path,
     on_step: &(impl Fn(&str) + Sync),
 ) -> Result<PathBuf, OutputError> {
     fs::create_dir_all(staging).map_err(io_error(staging))?;
-    assets::build(game.dir(), steam.dir(), license.path(), staging, on_step)?;
+    assets::build(
+        game.dir(),
+        steam.dir(),
+        license.path(),
+        translation,
+        staging,
+        on_step,
+    )?;
     out.install(staging)
 }
 

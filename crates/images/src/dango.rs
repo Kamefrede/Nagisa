@@ -17,9 +17,11 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use translation::Translation;
+
 use crate::icon::{self, Icon};
 use crate::raster::{Rgba, downscale, to_f64};
-use crate::spec::{Align, TextOptions, styles};
+use crate::spec::{Align, Style, TextOptions, styles, used_styles};
 use crate::text::{self, composite};
 use crate::{Error, load_g00};
 
@@ -76,9 +78,10 @@ pub const CHECKBOX_Y: usize = 506;
 pub const EXIT_X: usize = 870;
 pub const EXIT_Y: usize = 506;
 const HINTS: (i64, i64, usize, usize) = (532, 498, 332, 46);
-/// The in-game button sprites, as the Vita's own button hints show them.
-const HINTS_TEXT: &str =
-    "{@ui-L} {@ui-R} page    {@ui-△} colors    {@ui-□} notices    {@ui-×} back";
+/// The page's texts in `images`, and its button hints. Their icons are the in-game button sprites,
+/// as the Vita's own button hints show them.
+pub const TEXTS: &str = "dangopedia_page";
+pub const HINTS_TEXT: &str = "button_hints";
 const HINT_STYLE: &str = "dango-hint";
 
 /// A part's rectangle in the parts image.
@@ -157,9 +160,9 @@ pub struct Art {
 /// # Errors
 ///
 /// Fails when a g00 or icon image is missing or corrupt, or the button hints don't fit.
-pub fn art(vita_dir: &Path, steam_dir: &Path) -> Result<Art, Error> {
+pub fn art(vita_dir: &Path, steam_dir: &Path, translation: &Translation) -> Result<Art, Error> {
     Ok(Art {
-        page: page(vita_dir, steam_dir)?,
+        page: page(vita_dir, steam_dir, translation)?,
         parts: parts(steam_dir)?,
     })
 }
@@ -174,8 +177,12 @@ const TEMPLATE: u32 = 0x02e5_1eff;
 /// # Errors
 ///
 /// Fails when a file is missing or corrupt, or the button hints don't fit.
-pub fn files(vita_dir: &Path, steam_dir: &Path) -> Result<[(u32, pt2::Image); 2], Error> {
-    let art = art(vita_dir, steam_dir)?;
+pub fn files(
+    vita_dir: &Path,
+    steam_dir: &Path,
+    translation: &Translation,
+) -> Result<[(u32, pt2::Image); 2], Error> {
+    let art = art(vita_dir, steam_dir, translation)?;
     let template = crate::render::read_archive(&mut HashMap::new(), vita_dir, "imgsys", TEMPLATE)?;
     Ok([
         (
@@ -210,7 +217,7 @@ fn image(canvas: &Rgba, template: &pt2::Image) -> pt2::Image {
     }
 }
 
-fn page(vita_dir: &Path, steam_dir: &Path) -> Result<Rgba, Error> {
+fn page(vita_dir: &Path, steam_dir: &Path, translation: &Translation) -> Result<Rgba, Error> {
     let background = load_g00(steam_dir, BACKGROUND)?;
     let scaled = scale(&background, STEAM_SCALE);
     let mut page = Rgba::new(PAGE_WIDTH, PAGE_HEIGHT);
@@ -224,7 +231,7 @@ fn page(vita_dir: &Path, steam_dir: &Path) -> Result<Rgba, Error> {
     }
     let exit = scale(&region(steam_dir, EXIT_ART, 0)?, BAR_SCALE);
     over(&mut page, &exit, EXIT_X, EXIT_Y);
-    hints(&mut page, &icon::load(vita_dir)?)?;
+    hints(&mut page, &icon::load(vita_dir)?, translation)?;
     Ok(page)
 }
 
@@ -288,24 +295,31 @@ fn more_below() -> Rgba {
     arrow
 }
 
-fn hints(page: &mut Rgba, icons: &[Icon]) -> Result<(), Error> {
+fn hints(page: &mut Rgba, icons: &[Icon], translation: &Translation) -> Result<(), Error> {
     let styles = styles()?;
     let layout = |reason| Error::Layout {
         archive: "imgsys",
         id: tblpak::path_id(PAGE_PATH.as_bytes()),
         reason,
     };
-    let style = styles
-        .iter()
-        .find(|style| style.name == HINT_STYLE)
-        .ok_or_else(|| layout("styles.tsv has no dango-hint style"))?;
+    let find = |name: &str| {
+        styles
+            .iter()
+            .find(|style| style.name == name)
+            .ok_or_else(|| layout("styles.tsv has no dango-hint style"))
+    };
+    let texts = translation.image(TEXTS)?;
+    let used: Vec<&Style> = used_styles(HINT_STYLE, texts, HINTS_TEXT, &styles)?
+        .into_iter()
+        .map(find)
+        .collect::<Result<_, _>>()?;
     let options = TextOptions {
         align: Align::Centre,
         wrap: false,
         top: false,
         rotate: 0.0,
     };
-    let layer = text::draw(HINTS_TEXT, &[style], icons, options, HINTS)
+    let layer = text::draw(texts.get(HINTS_TEXT)?, &used, icons, options, HINTS)
         .map_err(|_| layout("the button hints don't fit the bottom bar"))?;
     composite(page, &layer, 0.0, HINTS);
     Ok(())

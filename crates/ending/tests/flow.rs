@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use ending::{CARDS, Movie, Rgba, render_credits};
+use translation::Translation;
 
 fn inputs() -> Option<(PathBuf, PathBuf)> {
     let (Some(vita), Some(steam)) = (
@@ -36,7 +37,7 @@ fn every_staff_roll_image_is_redrawn_in_its_original_format() {
     let Some((vita, _)) = inputs() else {
         return;
     };
-    let credits = render_credits(&vita).unwrap();
+    let credits = render_credits(&vita, &Translation::english().unwrap().credits).unwrap();
     assert_eq!(credits.images.len(), 12 + CARDS.len());
     for item in &credits.images {
         let (original, image) = (&item.original, &item.image);
@@ -62,7 +63,7 @@ fn the_route_rolls_share_one_first_sheet() {
     let Some((vita, _)) = inputs() else {
         return;
     };
-    let credits = render_credits(&vita).unwrap();
+    let credits = render_credits(&vita, &Translation::english().unwrap().credits).unwrap();
     let firsts: Vec<&pt2::Image> = [0x06e_8acd, 0x186_9050, 0x619_8179]
         .iter()
         .map(|id| {
@@ -83,7 +84,7 @@ fn the_english_rolls_end_no_lower_than_the_japanese() {
     let Some((vita, _)) = inputs() else {
         return;
     };
-    let credits = render_credits(&vita).unwrap();
+    let credits = render_credits(&vita, &Translation::english().unwrap().credits).unwrap();
     for tail in [0xad7_3992, 0xb46_c330, 0xaae_d9ad, 0xcd9_d219] {
         let item = credits.images.iter().find(|item| item.id == tail).unwrap();
         assert!(
@@ -98,7 +99,7 @@ fn the_movie_draws_every_frame_the_same_way_twice() {
     let Some((vita, steam)) = inputs() else {
         return;
     };
-    let credits = render_credits(&vita).unwrap();
+    let credits = render_credits(&vita, &Translation::english().unwrap().credits).unwrap();
     let movie = Movie::new(&steam, &credits).unwrap();
     let (width, height) = ending::FRAME_SIZE;
     let len = usize::from(width) * usize::from(height) * 3;

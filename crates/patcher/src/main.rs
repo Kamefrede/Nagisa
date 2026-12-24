@@ -6,6 +6,7 @@ use std::time::Instant;
 use clap::Parser;
 use patcher::{Card, License, OutputDir, Steam, Vita, third_party_licenses, write_patch};
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
+use translation::Translation;
 
 #[derive(Parser)]
 #[command(
@@ -111,6 +112,7 @@ fn run(cli: Cli) -> Result<(), String> {
     };
 
     let started = Instant::now();
+    let translation = Translation::english().map_err(|error| error.to_string())?;
     let work = tempfile::Builder::new()
         .prefix("nagisa-")
         .tempdir()
@@ -134,6 +136,7 @@ fn run(cli: Cli) -> Result<(), String> {
         &game,
         &choices.steam,
         &choices.license,
+        &translation,
         &choices.out,
         &work.path().join("build"),
         &|step: &str| println!("  {step}"),

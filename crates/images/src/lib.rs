@@ -7,8 +7,8 @@
 //! format, filter and tag, so the engine sees the same header semantics.
 //!
 //! [`render_all`] covers the images Steam has no fitting art for, and the manual pages, from
-//! the specs in `render.tsv` and `styles.tsv`: it erases the Japanese and draws English with
-//! the bundled OFL fonts in `fonts/`.
+//! the specs in `render.tsv` and `styles.tsv`: it erases the Japanese and draws the English of
+//! `translation.json` with the bundled OFL fonts in `fonts/`.
 //!
 //! Text can carry the Vita's button icons, which [`icon`] cuts from the game at patch time.
 //!
@@ -40,6 +40,10 @@ pub use text::{blur_mask, to_f32, to_i64};
 /// Errors from building the images.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
+    #[error("translation.json: {text} names {{{name}}}, which is no style or icon")]
+    Markup { text: String, name: String },
     #[error("map.tsv line {line}: {reason}")]
     Table { line: usize, reason: &'static str },
     #[error("{path}: {source}")]

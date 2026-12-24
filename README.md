@@ -67,8 +67,8 @@ To uninstall, delete `ux0:rePatch/PCSG00415/`. Saves from the Japanese game or f
 ## What the patch changes
 
 - Every story message uses the Steam English, matched to the Vita script by voice. Speaker names, save labels, save dates and the engine's prompts are English too.
-- A few messages exist only on the Vita. Claude, an AI model, wrote their English in the Steam translation's style. They sit in [`overrides.tsv`](crates/builder/src/text/overrides.tsv) for review.
-- Images with text use the Steam English art, scaled to the Vita. Images Steam lacks, and all 26 manual pages, are redrawn with English text.
+- A few messages exist only on the Vita. Claude, an AI model, wrote their English in the Steam translation's style. They sit in the `lines` section of [`translation.json`](translation/translation.json) for review.
+- Images with text use the Steam English art, scaled to the Vita. Images Steam lacks, and all 26 manual pages, are redrawn with English text. That text sits in the `images` and `manual` sections of the same file.
 - The opening is the Steam karaoke version, with English lyrics and name cards. The ending movie is rebuilt from the Steam art, with English credits. The in-game staff rolls are English.
 - The text uses a new font, Literata, in all four font slots of the config.
 
@@ -140,7 +140,7 @@ The patcher's code draws on these projects:
 - [FFmpeg](https://ffmpeg.org) and [x264](https://www.videolan.org/developers/x264.html) encode the movies.
 - [Literata](https://github.com/googlefonts/literata), M PLUS 1p, [Crimson Pro](https://github.com/Fonthausen/CrimsonPro) and [Caveat](https://github.com/googlefonts/caveat) set the English text.
 
-The staff roll credits the Vita port's staff too. Claude romanized their names from the Japanese, and [`credits.txt`](crates/ending/src/credits.txt) marks those lines.
+The staff roll credits the Vita port's staff too. Claude romanized their names and translated their roles from the Japanese. [`credits.txt`](crates/ending/src/credits.txt) marks those lines, and the roles sit in the `credits` section of [`translation.json`](translation/translation.json).
 
 ## Licence
 

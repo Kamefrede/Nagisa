@@ -7,12 +7,6 @@
 
 use std::collections::HashMap;
 
-/// Joins the speakers of a line several characters say together, as Steam's own combined names
-/// do.
-///
-/// The engine joins the speakers of a message's parts with it too, once the eboot patch replaces
-/// its Japanese separator (`strings::SYSTEM_STRINGS`).
-pub const JOINED: &str = " & ";
 /// What the Vita writes between combined speakers.
 const SEPARATORS: [char; 2] = ['・', '＆'];
 /// Placeholders the engine fills in at run time.
@@ -21,14 +15,19 @@ const PLACEHOLDERS: [char; 2] = ['＊', '％'];
 #[derive(Debug)]
 pub struct Speakers {
     names: HashMap<String, String>,
+    joiner: String,
 }
 
 impl Speakers {
     /// `names` holds `Gameexe.ini`'s (Japanese, English) pairs, from [`reallive::names`].
+    /// `joiner` goes between the speakers of a line several characters say together. The engine
+    /// joins the speakers of a message's parts with it too, once the eboot patch replaces its
+    /// Japanese separator ([`crate::strings::SPEAKER_JOINER`]).
     #[must_use]
-    pub fn new(names: &[(String, String)]) -> Self {
+    pub fn new(names: &[(String, String)], joiner: &str) -> Self {
         Self {
             names: names.iter().cloned().collect(),
+            joiner: joiner.to_owned(),
         }
     }
 
@@ -52,7 +51,7 @@ impl Speakers {
             return None;
         }
         let english: Option<Vec<String>> = parts.into_iter().map(|part| self.part(part)).collect();
-        Some(english?.join(JOINED))
+        Some(english?.join(&self.joiner))
     }
 
     fn part(&self, part: &str) -> Option<String> {
@@ -90,7 +89,10 @@ mod tests {
             ("＊Ｂ・春原", "＊Ｂ & Sunohara"),
             ("春原", "Sunohara"),
         ];
-        Speakers::new(&pairs.map(|(japanese, english)| (japanese.to_owned(), english.to_owned())))
+        Speakers::new(
+            &pairs.map(|(japanese, english)| (japanese.to_owned(), english.to_owned())),
+            " & ",
+        )
     }
 
     #[test]

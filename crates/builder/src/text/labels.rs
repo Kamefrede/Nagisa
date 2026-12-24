@@ -3,40 +3,19 @@
 //!
 //! The scripts label a save with the day (`４月１４日（月）`), a heroine's route or a chapter.
 //! Steam's scenes set the same labels with `title()`. Steam writes dates in several forms, so
-//! dates are formatted here, as `April 14 (Mon.)`. Every other label takes the string of the
-//! Steam `title()` call that [`TITLES`] names, from the player's `Seen.txt`.
+//! dates are formatted here, as `April 14 (Mon.)`, from the `dates` section of
+//! `translation.json`. Every other label takes the string of the Steam `title()` call that
+//! [`TITLES`] names, from the player's `Seen.txt`.
 
 use std::collections::BTreeMap;
 
 use psb::{Instruction, Script, SjisString, StringError};
 use reallive::Seen;
+use translation::{Dates, Weekdays};
 
 /// Sets the save label to the string pushed before it.
 pub(crate) const SET_LABEL: u8 = 0x01;
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-const WEEKDAYS: [(char, &str); 7] = [
-    ('月', "Mon."),
-    ('火', "Tue."),
-    ('水', "Wed."),
-    ('木', "Thu."),
-    ('金', "Fri."),
-    ('土', "Sat."),
-    ('日', "Sun."),
-];
 const MONTH: char = '月';
 const DAY: char = '日';
 
@@ -123,7 +102,11 @@ pub enum LabelError {
 /// # Errors
 ///
 /// Fails on a label that is neither a date nor in [`TITLES`], or whose Steam title is missing.
-pub fn translate(scripts: &mut [(u32, Script)], titles: &Titles) -> Result<usize, LabelError> {
+pub fn translate(
+    scripts: &mut [(u32, Script)],
+    titles: &Titles,
+    dates: &Dates,
+) -> Result<usize, LabelError> {
     let mut changed = 0;
     for (id, script) in scripts {
         let labels: Vec<usize> = script
@@ -138,7 +121,7 @@ pub fn translate(scripts: &mut [(u32, Script)], titles: &Titles) -> Result<usize
                 continue;
             };
             let japanese = label.decode();
-            let english = english(&japanese, titles).ok_or_else(|| LabelError::Unknown {
+            let english = english(&japanese, titles, dates).ok_or_else(|| LabelError::Unknown {
                 script: *id,
                 label: japanese.clone(),
             })?;
@@ -158,11 +141,11 @@ pub fn translate(scripts: &mut [(u32, Script)], titles: &Titles) -> Result<usize
 
 /// The English for one save label, or `None` when it is unknown.
 #[must_use]
-pub fn english(label: &str, titles: &Titles) -> Option<String> {
+pub fn english(label: &str, titles: &Titles, dates: &Dates) -> Option<String> {
     if label.trim().is_empty() {
         return Some(label.to_owned());
     }
-    if let Some(date) = date(label) {
+    if let Some(date) = date(label, dates) {
         return Some(date);
     }
     let (_, scene, index) = TITLES.iter().find(|(japanese, ..)| *japanese == label)?;
@@ -170,12 +153,12 @@ pub fn english(label: &str, titles: &Titles) -> Option<String> {
 }
 
 /// `４月１４日（月）` as `April 14 (Mon.)`, and a month alone, `５月`, as `May`.
-fn date(label: &str) -> Option<String> {
+fn date(label: &str, dates: &Dates) -> Option<String> {
     let (month, rest) = number(label)?;
     let rest = rest.strip_prefix(MONTH)?;
-    let month_name = MONTHS.get(month.checked_sub(1)?)?;
+    let month_name = dates.months.get(month.checked_sub(1)?)?;
     if rest.is_empty() {
-        return Some((*month_name).to_owned());
+        return Some(month_name.clone());
     }
     let (day, rest) = number(rest)?;
     let weekday = rest
@@ -186,8 +169,21 @@ fn date(label: &str) -> Option<String> {
     let (Some(weekday), None) = (chars.next(), chars.next()) else {
         return None;
     };
-    let (_, weekday) = WEEKDAYS.iter().find(|(kanji, _)| *kanji == weekday)?;
-    Some(format!("{month_name} {day} ({weekday})"))
+    let weekday = weekday_name(weekday, &dates.weekdays)?;
+    Some(dates.label(month_name, day, weekday))
+}
+
+fn weekday_name(kanji: char, weekdays: &Weekdays) -> Option<&str> {
+    Some(match kanji {
+        '月' => &weekdays.monday,
+        '火' => &weekdays.tuesday,
+        '水' => &weekdays.wednesday,
+        '木' => &weekdays.thursday,
+        '金' => &weekdays.friday,
+        '土' => &weekdays.saturday,
+        '日' => &weekdays.sunday,
+        _ => return None,
+    })
 }
 
 /// The full-width number at the start of `text`, and the rest.
@@ -210,7 +206,15 @@ fn number(text: &str) -> Option<(usize, &str)> {
 
 #[cfg(test)]
 mod tests {
+    use translation::Translation;
+
     use super::*;
+
+    fn dates() -> Dates {
+        Translation::english()
+            .expect("the shipped translation")
+            .dates
+    }
 
     /// Puts a made-up title at each scene and index [`TITLES`] names.
     fn titles() -> Titles {
@@ -229,16 +233,16 @@ mod tests {
     fn dates_are_written_in_one_english_form() {
         let titles = titles();
         assert_eq!(
-            english("４月１４日（月）", &titles).as_deref(),
+            english("４月１４日（月）", &titles, &dates()).as_deref(),
             Some("April 14 (Mon.)")
         );
         assert_eq!(
-            english("５月２日（金）", &titles).as_deref(),
+            english("５月２日（金）", &titles, &dates()).as_deref(),
             Some("May 2 (Fri.)")
         );
-        assert_eq!(english("５月", &titles).as_deref(), Some("May"));
-        assert_eq!(english("１３月１日（月）", &titles), None);
-        assert_eq!(english("４月１日（月", &titles), None);
+        assert_eq!(english("５月", &titles, &dates()).as_deref(), Some("May"));
+        assert_eq!(english("１３月１日（月）", &titles, &dates()), None);
+        assert_eq!(english("４月１日（月", &titles, &dates()), None);
     }
 
     #[test]
@@ -246,10 +250,10 @@ mod tests {
         let titles = titles();
         for (japanese, scene, index) in TITLES {
             let expected = format!("Title {scene}/{index}");
-            assert_eq!(english(japanese, &titles), Some(expected));
+            assert_eq!(english(japanese, &titles, &dates()), Some(expected));
         }
-        assert_eq!(english(" ", &titles).as_deref(), Some(" "));
-        assert_eq!(english("謎", &titles), None);
+        assert_eq!(english(" ", &titles, &dates()).as_deref(), Some(" "));
+        assert_eq!(english("謎", &titles, &dates()), None);
     }
 
     #[test]
@@ -257,7 +261,7 @@ mod tests {
         let (japanese, scene, _) = TITLES[0];
         let mut titles = titles();
         titles.scenes.remove(&scene);
-        assert_eq!(english(japanese, &titles), None);
+        assert_eq!(english(japanese, &titles, &dates()), None);
     }
 
     #[test]
@@ -280,7 +284,10 @@ mod tests {
                 ],
             },
         )];
-        assert_eq!(translate(&mut scripts, &titles()).expect("translates"), 1);
+        assert_eq!(
+            translate(&mut scripts, &titles(), &dates()).expect("translates"),
+            1
+        );
         assert_eq!(
             scripts[0].1.instructions[0],
             push(&format!("Title {scene}/{index}"))
@@ -289,7 +296,7 @@ mod tests {
 
         scripts[0].1.instructions[0] = push("謎");
         assert!(matches!(
-            translate(&mut scripts, &titles()),
+            translate(&mut scripts, &titles(), &dates()),
             Err(LabelError::Unknown { script: 0x123, .. })
         ));
     }

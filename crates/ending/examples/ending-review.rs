@@ -26,7 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         PathBuf::from,
     );
-    let credits = ending::render_credits(&vita)?;
+    let credits = ending::render_credits(&vita, &translation::Translation::english()?.credits)?;
     std::fs::create_dir_all(out.join("story"))?;
 
     let card_ids: Vec<u32> = CARDS.iter().map(|(_, id)| *id).collect();

@@ -18,6 +18,32 @@ The Vita game folder holds `eboot.bin`, the game's executable, and archives of s
 
 Addresses in these notes are virtual addresses in the decrypted eboot, whose code segment ("text") loads at `0x81000000`. The engine is the Vita game's own code. The payload is the patch's new code, written in C under `payload/`.
 
+## The translation file
+
+`translation/translation.json` holds the text that Nagisa writes itself, because Steam has no English for it. The patcher embeds the file, and `crates/translation` reads it. Every text has an ID, and the builder's tables name texts by those IDs. A missing text, an unknown field or an unknown token fails the build, and the error names it.
+
+| Section | Contents | Used by |
+|---|---|---|
+| `system` | The eboot's prompts and labels | `crates/builder/src/strings.rs` |
+| `dates` | Month and weekday names, and the form of a save label's date | `crates/builder/src/text/labels.rs` |
+| `lines` | Story lines, by script archive ID in hex and message ID | `crates/builder/src/text/overrides.rs` |
+| `images` | Text of the redrawn images | `crates/images/src/render.tsv` |
+| `manual` | Text of the manual pages | `crates/images/src/render.tsv` |
+| `credits` | Headings, roles and characters of the staff rolls | `crates/ending/src/credits.txt` |
+
+Control codes are written as tokens in braces:
+
+| Token | Where | Meaning |
+|---|---|---|
+| `{break}` | `system`, `lines`, `images`, `manual` | Line break |
+| `{center}` | `system`, `lines` | Centres the line |
+| `{click}` | `lines` | Where a partial reveal pauses |
+| `{size:156}` | `lines` | Text size in percent |
+| `{surname}`, `{given_name}` | `lines` | The player's name |
+| `{month}`, `{day}`, `{weekday}` | `dates.label` | The parts of the date |
+| `{man-em}` | `images`, `manual` | Switches to the style of that name in `styles.tsv`, and `{}` switches back |
+| `{@L}` | `images`, `manual` | The button icon of that name in `icons.tsv` |
+
 ## File formats
 
 The patch reads and rewrites the Vita's own file formats, and reads Steam's.
@@ -266,11 +292,11 @@ The entry data is appended to text after the payload. The word at payload `+44` 
 
 ### Dates and labels
 
-Each save slot shows a label and a time stamp, and both need English. A script sets the save label with a string and opcode `01`. The builder writes dates as `April 14 (Mon.)`, and other labels from the Steam `title()` call that `crates/builder/src/text/labels.rs` names. The slot's time stamp is a `sprintf` with a year-first format at `0x8101afe4`. `format_save_date` takes the same arguments and writes `Dec 9, 2026`.
+Each save slot shows a label and a time stamp, and both need English. A script sets the save label with a string and opcode `01`. The builder writes dates as `April 14 (Mon.)`, from the `dates` section of `translation.json`. Other labels come from the Steam `title()` call that `crates/builder/src/text/labels.rs` names. The slot's time stamp is a `sprintf` with a year-first format at `0x8101afe4`. `format_save_date` takes the same arguments and writes `Dec 9, 2026`.
 
 ### System strings
 
-Menus and prompts draw Japanese strings stored in the eboot, so the patch replaces those too. `crates/builder/src/strings.rs` lists the eboot's player-facing strings by address and room. A scan of text and data for Shift-JIS runs found them, and the relocations gave each run's references. A UTF-8 scan found the three save data titles. English that fits its room is written in place. Longer English moves after the payload, and `retarget` repoints its references.
+Menus and prompts draw Japanese strings stored in the eboot, so the patch replaces those too. `crates/builder/src/strings.rs` lists the eboot's player-facing strings by address and room. Their English is in the `system` section of `translation.json`. A scan of text and data for Shift-JIS runs found them, and the relocations gave each run's references. A UTF-8 scan found the three save data titles. English that fits its room is written in place. Longer English moves after the payload, and `retarget` repoints its references.
 
 These facts make the move safe:
 
@@ -283,7 +309,7 @@ These facts make the move safe:
 
 ### Alignment
 
-Steam and the Vita split the story into different scripts and messages, so the patch must find each message's English. `crates/builder/src/text/align.rs` gives every Vita message Steam's English line for the same moment. 99.7 % of Vita messages get a Steam line. The rest are in developer scripts, or exist only on the Vita and take their English from `overrides.tsv`.
+Steam and the Vita split the story into different scripts and messages, so the patch must find each message's English. `crates/builder/src/text/align.rs` gives every Vita message Steam's English line for the same moment. 99.7 % of Vita messages get a Steam line. The rest are in developer scripts, or exist only on the Vita and take their English from the `lines` section of `translation.json`.
 
 Voices are the anchors. A Vita voice `v/<C><R><sss><kkkk>[A]` plays Steam koe `(R - 'A') * 10^8 + sss * 10^5 + kkkk * 10`, plus 1 for the `A` suffix. About 43,000 messages share a voice with their Steam line.
 
@@ -307,7 +333,9 @@ The conversion rests on these facts:
 - `Seen.txt` is Shift-JIS, so every English character already has a Shift-JIS code. `font::charmap` maps typographic punctuation and accented letters onto codes the new font fills.
 - Steam's `FontSize` switches mark where a size applies, but Steam computes the size at run time. So a message sized throughout takes the Vita's `\s` size, and a part-sized one takes Steam's places with the Vita's sizes.
 - Speakers go through `#NAMAE`. Combined speakers map as a whole first, then part by part.
-- `overrides.tsv` holds English for messages without a Steam line. Most are the extra parts of messages several characters say at once, which Steam narrates instead. A row may also take a Steam line by `@scene:item`, so Steam's text never enters the repo.
+- The `lines` section of `translation.json` holds English for messages without a Steam line. Most are the extra parts of messages several characters say at once, which Steam narrates instead. Others are kicks that Steam plays as an effect, so the alignment pairs them with the narration that follows.
+- Line `f543ae7:1268` is the store error that ends its script. The alignment pairs it with Steam 6800:1269, which the script before it already shows.
+- `crates/builder/src/text/overrides.tsv` names a Steam line, as `@scene:item`, for messages the alignment can't pair or pairs one off. So Steam's text never enters the repo.
 
 ### Split messages
 
@@ -363,7 +391,7 @@ Most image families scale by 0.75, Steam's 1280×960 against the Vita's layouts.
 
 ### Rendered images
 
-`crates/images/src/render.tsv` and `styles.tsv` describe every rendered image and manual page as steps. Erase steps rebuild the background under the Japanese, and text steps lay out the English. A `@seen:<scene>:<item>` text is read from the player's `Seen.txt` at build time, so Steam's text never enters the repo.
+`crates/images/src/render.tsv` and `styles.tsv` describe every rendered image and manual page as steps. Erase steps rebuild the background under the Japanese, and text steps lay out the English that an ID names in `translation.json`. A `@seen:<scene>:<item>` text is read from the player's `Seen.txt` at build time, so Steam's text never enters the repo.
 
 The manual's button icons are cut from the player's own pages at build time, and `icons.tsv` holds only their positions. They join the text's mask, so they take the text's colour. Manual pages are written back as 8-bit PNGs on each page's own palette. rePatch can replace manual pages but not delete them, so all 26 ship.
 
@@ -428,6 +456,8 @@ Steam's lyric overlays are 1280×960, with the romaji and Japanese block in rows
 ### Staff rolls
 
 The staff rolls are images of Japanese credits, so the patch redraws them in English. The three in-engine rolls (event tasks 19 to 21) and the movie use sheets in `imgcg`. A roll is three 800-px-wide textures of 2048, 2048 and 1024 rows. The eboot scrolls the stack over a fixed distance and fades it at a fixed time. The Japanese roll's last line reaches mid-screen as the fade starts, so the English must end no lower. The patcher reads that bound from the player's own tail sheets.
+
+`crates/ending/src/credits.txt` lists the rolls with everyone's names. Its headings, roles and characters are IDs in the `credits` section of `translation.json`.
 
 The English adds Steam's localisation staff, so `crates/ending/src/roll.rs` shrinks the line pitch until every roll fits. The three in-engine rolls share an identical first sheet, and which sheet belongs to which roll is unknown. So all three break to their second sheet at the same entry.
 

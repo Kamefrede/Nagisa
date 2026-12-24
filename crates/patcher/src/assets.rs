@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use builder::archive::{RepackError, repack};
 use images::{Output, Target};
 use native::{MovieError, Recipe};
+use translation::Translation;
 
 /// The opening of `docs/technical.md#the-opening`: Steam's karaoke `op00_kfx.wmv` on the Vita's
 /// timeline and framing ([`opening::FILTERS`]), in the Vita original's x264 shape at 6,000 kbit/s.
@@ -64,6 +65,7 @@ pub enum AssetError {
 
 /// Builds every patched file of `rePatch/PCSG00415` into `out`, an empty folder. `vita` and
 /// `steam` are the verified game folders and `license` the player's `NoNpDrm` license file.
+/// `translation` holds the text the Steam release lacks.
 ///
 /// The opening and ending movies encode on their own threads while the rest builds. `on_step`
 /// gets a short description of each step as it starts.
@@ -75,11 +77,12 @@ pub fn build(
     vita: &Path,
     steam: &Path,
     license: &Path,
+    translation: &Translation,
     out: &Path,
     on_step: &(impl Fn(&str) + Sync),
 ) -> Result<(), AssetError> {
     on_step("Credits");
-    let credits = ending::render_credits(vita)?;
+    let credits = ending::render_credits(vita, &translation.credits)?;
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
             on_step("Opening movie. This is one of the two longest steps.");
@@ -107,7 +110,8 @@ pub fn build(
             on_step("Ending movie done");
             Ok::<(), AssetError>(())
         });
-        let rest = build_text_eboot_and_images(vita, steam, license, &credits, out, on_step);
+        let rest =
+            build_text_eboot_and_images(vita, steam, license, translation, &credits, out, on_step);
         let opening = opening
             .join()
             .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
@@ -165,12 +169,13 @@ fn build_text_eboot_and_images(
     vita: &Path,
     steam: &Path,
     license: &Path,
+    translation: &Translation,
     credits: &ending::Credits,
     out: &Path,
     on_step: &impl Fn(&str),
 ) -> Result<(), AssetError> {
     on_step("Text and game code");
-    let built = builder::build(vita, steam, license, out)?;
+    let built = builder::build(vita, steam, license, translation, out)?;
     let mut archives = built.archives;
 
     on_step("Images");
@@ -180,7 +185,7 @@ fn build_text_eboot_and_images(
     }
     let manual = out.join(MANUAL);
     fs::create_dir_all(&manual).map_err(write_error(&manual))?;
-    for rendered in images::render_all(vita, steam)? {
+    for rendered in images::render_all(vita, steam, translation)? {
         match (rendered.spec.target, &rendered.output) {
             (Target::Archive { archive, id }, Output::Archive(image)) => {
                 replace(&mut archives, archive, id, image)?;
@@ -192,7 +197,7 @@ fn build_text_eboot_and_images(
             _ => unreachable!("render_all outputs each target in its own kind"),
         }
     }
-    for (id, image) in images::dango::files(vita, steam)? {
+    for (id, image) in images::dango::files(vita, steam, translation)? {
         replace(&mut archives, "imgsys", id, &image)?;
     }
     for item in &credits.images {

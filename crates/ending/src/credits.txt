@@ -18,63 +18,67 @@
 #                          because they share their first sheet (see roll.rs).
 #   (blank line)           a gap between blocks
 #
+# {id} in a column stands for the text of that ID in the credits section of
+# translation/translation.json: headings, roles, characters and anything else to translate. The
+# names of people, companies and Japanese songs stay here.
+#
 # The rolls are the Vita's own asset names. sr_als_name is the ending movie's roll and
 # STAFFROLL1. sr_name1, sr_name2 and sr_name3 are the route endings' STAFFROLL0, with the insert
 # song, with the quotation, and with neither. sr_als_1 to sr_als_5 are the title cards.
 
 @ sr_als_1
-Planning | Jun Maeda
+{planning} | Jun Maeda
 
 @ sr_als_2
-Original Picture | Itaru Hinoue
+{original_picture} | Itaru Hinoue
 
 @ sr_als_3
-Scenario | Jun Maeda
+{scenario} | Jun Maeda
 | Kai
 | Yuichi Suzumoto
 
 @ sr_als_4
-Music | Shinji Orito
+{music} | Shinji Orito
 | Magome Togoshi
 | Jun Maeda
 
 @ sr_als_5
-Graphics | Shinori~
+{graphics} | Shinori~
 | Na-Ga
 | Mochisuke
 | Torino
 
 @ sr_als_name
-= CAST
-Nagisa Furukawa | Mai Nakahara
-Sanae Furukawa | Kikuko Inoue
-Akio Furukawa | Ryotaro Okiayu
+= {cast}
+{nagisa_furukawa} | Mai Nakahara
+{sanae_furukawa} | Kikuko Inoue
+{akio_furukawa} | Ryotaro Okiayu
 
-Naoyuki Okazaki | Hiroshi Naka
-Ushio Okazaki | Satomi Korogi  [romanized]
-Shino Okazaki | Miyoko Aso  [romanized]
+{naoyuki_okazaki} | Hiroshi Naka
+{ushio_okazaki} | Satomi Korogi  [romanized]
+{shino_okazaki} | Miyoko Aso  [romanized]
 
-Youhei Sunohara | Daisuke Sakaguchi
-Mei Sunohara | Yukari Tamura
+{youhei_sunohara} | Daisuke Sakaguchi
+{mei_sunohara} | Yukari Tamura
 
-Fuko Ibuki | Ai Nonaka
-Kouko Ibuki | Yuko Minaguchi
-Yusuke Yoshino | Hikaru Midorikawa
+{fuko_ibuki} | Ai Nonaka
+{kouko_ibuki} | Yuko Minaguchi
+{yusuke_yoshino} | Hikaru Midorikawa
 
-Kyou Fujibayashi | Ryo Hirohashi
-Ryou Fujibayashi | Akemi Kanda
-Botan | Machiko Kawana
+{kyou_fujibayashi} | Ryo Hirohashi
+{ryou_fujibayashi} | Akemi Kanda
+{botan} | Machiko Kawana
 
-Kotomi Ichinose | Mamiko Noto
-Tomoyo Sakagami | Hoko Kuwashima
-Yukine Miyazawa | Atsuko Enomoto
-Isamu | Miki Hukui  [romanized]
-Kappei Hiiragi | Ryoko Shiraishi
-Misae Sagara | Satsuki Yukino
-Katsuki Shima | Park Romi  [romanized]
-Saki | Miyuki Kawasho  [romanized]
-Yuki | Yui Kano  [romanized]
-Toshio Koumura | Takeshi Aono
+{kotomi_ichinose} | Mamiko Noto
+{tomoyo_sakagami} | Hoko Kuwashima
+{yukine_miyazawa} | Atsuko Enomoto
+{isamu} | Miki Hukui  [romanized]
+{kappei_hiiragi} | Ryoko Shiraishi
+{misae_sagara} | Satsuki Yukino
+{katsuki_shima} | Park Romi  [romanized]
+{saki} | Miyuki Kawasho  [romanized]
+{yuki} | Yui Kano  [romanized]
+{toshio_koumura} | Takeshi Aono
 
 * Yutaka Aoyama | Asako Shiratsuchi | Mari Yoshikura
 * Chisa Tatsumi | Keisuke Baba | Keiichiro Yamamoto
@@ -86,29 +90,29 @@ Toshio Koumura | Takeshi Aono
 * Kota Nemoto | Hiroshi Okamoto | Kohei Fukuhara  [romanized]
 
 @ sr_name1 sr_name2 sr_name3
-= CAST
-Nagisa Furukawa | Mai Nakahara
-Sanae Furukawa | Kikuko Inoue
-Akio Furukawa | Ryotaro Okiayu
+= {cast}
+{nagisa_furukawa} | Mai Nakahara
+{sanae_furukawa} | Kikuko Inoue
+{akio_furukawa} | Ryotaro Okiayu
 
-Youhei Sunohara | Daisuke Sakaguchi
-Mei Sunohara | Yukari Tamura
+{youhei_sunohara} | Daisuke Sakaguchi
+{mei_sunohara} | Yukari Tamura
 
-Fuko Ibuki | Ai Nonaka
-Kouko Ibuki | Yuko Minaguchi
-Yusuke Yoshino | Hikaru Midorikawa
+{fuko_ibuki} | Ai Nonaka
+{kouko_ibuki} | Yuko Minaguchi
+{yusuke_yoshino} | Hikaru Midorikawa
 
-Kyou Fujibayashi | Ryo Hirohashi
-Ryou Fujibayashi | Akemi Kanda
-Botan | Machiko Kawana
+{kyou_fujibayashi} | Ryo Hirohashi
+{ryou_fujibayashi} | Akemi Kanda
+{botan} | Machiko Kawana
 
-Kotomi Ichinose | Mamiko Noto
-Tomoyo Sakagami | Hoko Kuwashima
-Yukine Miyazawa | Atsuko Enomoto
-Kappei Hiiragi | Ryoko Shiraishi
-Misae Sagara | Satsuki Yukino
-Naoyuki Okazaki | Hiroshi Naka
-Toshio Koumura | Takeshi Aono
+{kotomi_ichinose} | Mamiko Noto
+{tomoyo_sakagami} | Hoko Kuwashima
+{yukine_miyazawa} | Atsuko Enomoto
+{kappei_hiiragi} | Ryoko Shiraishi
+{misae_sagara} | Satsuki Yukino
+{naoyuki_okazaki} | Hiroshi Naka
+{toshio_koumura} | Takeshi Aono
 
 * Yutaka Aoyama | Asako Shiratsuchi | Mari Yoshikura
 * Chisa Tatsumi | Keisuke Baba | Keiichiro Yamamoto
@@ -122,190 +126,190 @@ Toshio Koumura | Takeshi Aono
 * Satomi Korogi | Park Romi | Miyoko Aso
 
 @ sr_als_name sr_name1 sr_name2 sr_name3
-= Original Staff  [romanized]
+= {original_staff}  [romanized]
 
-Development | Key  [romanized]
+{development} | Key  [romanized]
 
-Planning | Jun Maeda
+{planning} | Jun Maeda
 
-Original Picture | Itaru Hinoue
+{original_picture} | Itaru Hinoue
 
-Scenario | Jun Maeda
+{scenario} | Jun Maeda
 | Kai
 | Yuichi Suzumoto
 
-Music | Shinji Orito
+{music} | Shinji Orito
 | Magome Togoshi
 | Jun Maeda
 
-Graphics | Shinori~
+{graphics} | Shinori~
 | Na-Ga
 | Mochisuke
 | Torino
 
-Scenario Assistance | Toya Okano
+{scenario_assistance} | Toya Okano
 | Tomotaka Fujii
 
-Background Art | Torino
+{background_art} | Torino
 
-Program | Namahamu
+{program} | Namahamu
 
-Script, Effects, | Youhei Sueda
-Opening Movie, Location |
+{script_effects_opening_movie_location_1} | Youhei Sueda
+{script_effects_opening_movie_location_2} |
 
-Public Relations | toshi 5
+{public_relations} | toshi 5
 
-Opening Theme | Mag Mell
+{opening_theme} | Mag Mell
 | eufonius
-| Lyrics > riya
-| Composer > eufonius
-| Arrange > kiku
-| Vocal > riya
-| Mix > Sho Okubo
+| {lyrics} > riya
+| {composer} > eufonius
+| {arrange} > kiku
+| {vocal} > riya
+| {mix} > Sho Okubo
 
-Ending Theme | "Two Shadows"
-| Lyrics > Kai
-| Composer > Magome Togoshi
-| Arrange > Magome Togoshi
-| Vocal > riya
+{ending_theme} | {two_shadows}
+| {lyrics} > Kai
+| {composer} > Magome Togoshi
+| {arrange} > Magome Togoshi
+| {vocal} > riya
 
 @ sr_als_name
-Insert Song | Ana
-| Lyrics > Yu Hagihara
-| Composer > traditional
-| Arrange > Magome Togoshi
-| Vocal > Lia
+{insert_song} | Ana
+| {lyrics} > Yu Hagihara
+| {composer} > {traditional}
+| {arrange} > Magome Togoshi
+| {vocal} > Lia
 ---
 
-| Tiny Palms
-| Lyrics > Jun Maeda
-| Composer > Jun Maeda
-| Arrange > Magome Togoshi
-| Vocal > riya
+| {tiny_palms}
+| {lyrics} > Jun Maeda
+| {composer} > Jun Maeda
+| {arrange} > Magome Togoshi
+| {vocal} > riya
 
 @ sr_als_name sr_name1 sr_name2 sr_name3
-Debug | VisualArts All Staff
+{debug} | {visualarts_all_staff}
 
-Project Coordinator | Yoshikuni Toyoizumi
+{project_coordinator} | Yoshikuni Toyoizumi
 
-Special Thanks | Kumiko Murayama (FOL)
+{special_thanks} | Kumiko Murayama (FOL)
 | Kazuki Tominaga (FOL)
 | Matthias Werner
-| All Kickstarter Backers
+| {all_kickstarter_backers}
 
-Executive Producer | Takahiro Baba
+{executive_producer} | Takahiro Baba
 
 @ sr_name1 sr_name2 sr_name3
 ---
 
 @ sr_name1
-Insert Song | Ana
-| Lyrics > Yu Hagihara
-| Composer > traditional
-| Arrange > Magome Togoshi
-| Vocal > Lia
+{insert_song} | Ana
+| {lyrics} > Yu Hagihara
+| {composer} > {traditional}
+| {arrange} > Magome Togoshi
+| {vocal} > Lia
 
 @ sr_name2
-Quoted from "The Dandelion Girl" | by Robert F. Young
+{quoted_from_the_dandelion_girl} | {by_robert_f_young}
 
 @ sr_als_name sr_name1 sr_name2 sr_name3
-= Console Version Staff  [romanized]
+= {console_version_staff}  [romanized]
 
-Production | Prototype Co., Ltd.  [romanized]
+{production} | Prototype Co., Ltd.  [romanized]
 
-Program | Ken Hashimoto  [romanized]
+{program} | Ken Hashimoto  [romanized]
 
-Program Supervisor | Toshiyuki Komiya  [romanized]
+{program_supervisor} | Toshiyuki Komiya  [romanized]
 
-System CG | Hiroo Sugimoto  [romanized]
+{system_cg} | Hiroo Sugimoto  [romanized]
 | Masayuki Taenaka  [romanized]
 
-Quality Assurance | Takeyuki Oda  [romanized]
+{quality_assurance} | Takeyuki Oda  [romanized]
 | Nao Kuniyoshi  [romanized]
 | Kanako Tabata  [romanized]
 | Yukino Tobe  [romanized]
 
-Voice Production Support | T's Music Co., Ltd.  [romanized]
+{voice_production_support} | T's Music Co., Ltd.  [romanized]
 | Aoni Production Co., Ltd.  [romanized]
 | 5pb. Inc.  [romanized]
 | Sunrise Music Co., Ltd.  [romanized]
 
-Voice Production Producers | Tomoyuki Hamada  [romanized]
+{voice_production_producers} | Tomoyuki Hamada  [romanized]
 | Yusuke Jobo  [romanized]
 
-Voice Recording Directors | Kotaro Muroi  [romanized]
+{voice_recording_directors} | Kotaro Muroi  [romanized]
 | Toshio Tabeta  [romanized]
 
-Sound Engineer | Takahiro Suzuki  [romanized]
+{sound_engineer} | Takahiro Suzuki  [romanized]
 
-System Sound Effects | imoimoX
+{system_sound_effects} | imoimoX
 | Sylvan Ltd.  [romanized]
 
-Sales Promotion Support | SEGA Corporation  [romanized]
+{sales_promotion_support} | SEGA Corporation  [romanized]
 | JC Two Co., Ltd.  [romanized]
 
-Public Relations, | Haruka Kawamoto  [romanized]
-Sales Promotion |  [romanized]
+{public_relations_sales_promotion_1} | Haruka Kawamoto  [romanized]
+{public_relations_sales_promotion_2} |  [romanized]
 
-Font Support | Fontworks Inc.  [romanized]
+{font_support} | Fontworks Inc.  [romanized]
 
-Producers | Yasumasa Tsuchida  [romanized]
+{producers} | Yasumasa Tsuchida  [romanized]
 | Toshio Tabeta  [romanized]
 
-Executive Producer | Takahiro Baba
+{executive_producer} | Takahiro Baba
 
 = Sekai Project
-CEO | Raymond Qian
-Licensing Executive | Christopher Ling
-Project Director | Yui-Man Mak
-PR Manager | David Bruno
+{ceo} | Raymond Qian
+{licensing_executive} | Christopher Ling
+{project_director} | Yui-Man Mak
+{pr_manager} | David Bruno
 
-= CLANNAD Localization Team
-Executive Producer | Yui-Man Mak
-Production Assistant | Bradly Hale
-Lead Editor | Bradly Hale
-Lead Translator | Alex Ko Ransom
+= {localization_team}
+{executive_producer} | Yui-Man Mak
+{production_assistant} | Bradly Hale
+{lead_editor} | Bradly Hale
+{lead_translator} | Alex Ko Ransom
 
-= Nagisa, Main, After Story Routes
-Translator | Alex Ko Ransom
-Editor | Bradly Hale
+= {nagisa_main_after_story_routes}
+{translator} | Alex Ko Ransom
+{editor} | Bradly Hale
 
-= Fuko, Yukine, Mei Routes
-Translator | Minh Hieu Nguyen
-Editor | Kara Dennison
+= {fuko_yukine_mei_routes}
+{translator} | Minh Hieu Nguyen
+{editor} | Kara Dennison
 
-= Tomoyo, Supporting Characters Routes
-Editor | Kara Dennison
+= {tomoyo_supporting_characters_routes}
+{editor} | Kara Dennison
 
-= Kotomi Route
-Translator | Eugene Chen
-Editor | Brian Rogovitz
+= {kotomi_route}
+{translator} | Eugene Chen
+{editor} | Brian Rogovitz
 
-= Kyou, Kappei Routes
+= {kyou_kappei_routes}
 = Interweave Productions LLC
-Translator | Leslie Tang
-Editor | Evan Get
+{translator} | Leslie Tang
+{editor} | Evan Get
 
-= Opening Video Production
+= {opening_video_production}
 = Doki
-Translator | Uzuki
-Editing | Delwack
-Typesetting | Jocko
-Encoding | Holo
+{translator} | Uzuki
+{editing} | Delwack
+{typesetting} | Jocko
+{encoding} | Holo
 
-Programmer, | Nhat Nguyen
-Information Technology |
+{programmer_information_technology_1} | Nhat Nguyen
+{programmer_information_technology_2} |
 
-Dangopedia, Steam Integration | Interweave Productions LLC
+{dangopedia_steam_integration} | Interweave Productions LLC
 | Leslie Tang
 
-Image Editor | Pekka "Vodoka" Luhtala
+{image_editor} | Pekka "Vodoka" Luhtala
 
-= QA
+= {qa}
 * Quinn Allison | Warton Chan | Andrew Encarnacion
 * Andrew Smith | Gwenllian Young | Kevin Ross
 * Luke R. | Nerem | Steven Markley
 
-Production | [logo]
+{production_companies} | [logo]
 | VisualArts Co., Ltd.  [romanized]
 | Prototype Co., Ltd.  [romanized]

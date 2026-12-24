@@ -1,11 +1,12 @@
 //! The build-time check that every speaker plate is English and fits the plate's tab.
 //!
 //! A message several characters say at once has a speaker per part. The engine joins them into
-//! one plate, with the eboot's separator between them, which the patch makes [`JOINED`]
-//! (`strings::SYSTEM_STRINGS`). It joins them before the names are expanded, into stack buffers
-//! of 40 bytes at `0x8102ce0c` and `0x8102d6b8`, so a plate holds at most [`PLATE_BYTES_MAX`]
-//! bytes. The payload then expands the names and shrinks a plate wider than [`PLATE_WIDTH`]
-//! with `\s`, in steps of [`PERCENT_STEP`] down to [`PERCENT_MIN`] (`payload/wrap.c`).
+//! one plate, with the eboot's separator between them, which the patch replaces with
+//! [`SPEAKER_JOINER`](crate::strings::SPEAKER_JOINER)'s text. It joins them before the names are
+//! expanded, into stack buffers of 40 bytes at `0x8102ce0c` and `0x8102d6b8`, so a plate holds at
+//! most [`PLATE_BYTES_MAX`] bytes. The payload then expands the names and shrinks a plate wider
+//! than [`PLATE_WIDTH`] with `\s`, in steps of [`PERCENT_STEP`] down to [`PERCENT_MIN`]
+//! (`payload/wrap.c`).
 //!
 //! The save and load screens show the same speakers as a `【plate】` row above a slot's
 //! preview, at [`PREVIEW_SIZE`] px from x = [`ROW_LEFT`]. The slot's route label ends at x =
@@ -21,7 +22,6 @@ use super::{
 use crate::text::align::TEST_SCRIPTS;
 use crate::text::insert::extra_parts;
 use crate::text::labels::SET_LABEL;
-use crate::text::speakers::JOINED;
 
 /// The widest a plate's text may be, in pixels: the 284 px tab less a margin on each side.
 pub const PLATE_WIDTH: i32 = 270;
@@ -185,10 +185,10 @@ pub fn check_labels(scripts: &[(u32, Script)], pro: &Pro) -> Result<i32, PlateEr
     Ok(widest)
 }
 
-/// Every speaker plate of `scripts`, joined as the engine joins a message's parts. Narration,
-/// which has no plate, and the developer test scripts are skipped.
+/// Every speaker plate of `scripts`, joined with `joiner` as the engine joins a message's parts.
+/// Narration, which has no plate, and the developer test scripts are skipped.
 #[must_use]
-pub fn plates(scripts: &[(u32, Script)]) -> Vec<Plate> {
+pub fn plates(scripts: &[(u32, Script)], joiner: &str) -> Vec<Plate> {
     let mut found = Vec::new();
     for (id, script) in scripts {
         if TEST_SCRIPTS.contains(id) {
@@ -209,7 +209,7 @@ pub fn plates(scripts: &[(u32, Script)]) -> Vec<Plate> {
                     _ => None,
                 })
                 .collect();
-            let Some(plate) = join(&speakers) else {
+            let Some(plate) = join(&speakers, joiner) else {
                 continue;
             };
             found.push(Plate {
@@ -227,12 +227,12 @@ pub fn plates(scripts: &[(u32, Script)]) -> Vec<Plate> {
 }
 
 /// The engine's join: the first part's speaker, then each later part's non-empty speaker after
-/// the separator. `None` when no part has a speaker.
-fn join(speakers: &[&[u8]]) -> Option<Vec<u8>> {
+/// `joiner`. `None` when no part has a speaker.
+fn join(speakers: &[&[u8]], joiner: &str) -> Option<Vec<u8>> {
     let (first, rest) = speakers.split_first()?;
     let mut plate = first.to_vec();
     for speaker in rest.iter().filter(|speaker| !speaker.is_empty()) {
-        plate.extend_from_slice(JOINED.as_bytes());
+        plate.extend_from_slice(joiner.as_bytes());
         plate.extend_from_slice(speaker);
     }
     (!plate.is_empty()).then_some(plate)
@@ -350,7 +350,7 @@ mod tests {
     }
 
     fn plate_of(speakers: &[&str]) -> super::Plate {
-        let found = plates(&[(1, message(speakers))]);
+        let found = plates(&[(1, message(speakers))], " & ");
         assert_eq!(found.len(), 1);
         found.into_iter().next().expect("one plate")
     }
@@ -366,7 +366,7 @@ mod tests {
         );
         assert_eq!(plate.speakers, 3);
         assert_eq!(plate.check(&pro(), NAMES), Ok(()));
-        assert_eq!(plates(&[(1, message(&["", ""]))]), []);
+        assert_eq!(plates(&[(1, message(&["", ""]))], " & "), []);
     }
 
     #[test]
@@ -461,7 +461,10 @@ mod golden {
     use std::env;
     use std::path::PathBuf;
 
+    use translation::Translation;
+
     use super::plates;
+    use crate::strings::SPEAKER_JOINER;
     use crate::text::english;
     use crate::wrap::{widest_letter, widest_names};
     use crate::{NAME_MAX, fonts};
@@ -478,10 +481,12 @@ mod golden {
         let metrics = fonts::build(&vita, fonts::SHADOW)
             .expect("English font")
             .merged;
-        let (scripts, _) = english(&vita, &steam, &metrics).expect("English scripts");
+        let translation = Translation::english().expect("the shipped translation");
+        let separator = translation.system.get(SPEAKER_JOINER).expect("a joiner");
+        let (scripts, _) = english(&vita, &steam, &metrics, &translation).expect("English scripts");
         let longest = vec![widest_letter(&metrics); NAME_MAX];
         let names = widest_names(&longest, &metrics);
-        let found = plates(&scripts);
+        let found = plates(&scripts, separator);
         let joined: Vec<_> = found.iter().filter(|plate| plate.speakers > 1).collect();
         let widest_label = super::check_labels(&scripts, &metrics).expect("labels leave the row");
         let smallest_row = found

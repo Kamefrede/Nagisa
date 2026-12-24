@@ -21,8 +21,10 @@ use fonts::FontError;
 use names::ClashError;
 use reallive::Seen;
 use split::{Split, SplitError};
+use strings::SPEAKER_JOINER;
 use text::TextError;
 use text::insert::Report;
+use translation::Translation;
 use wrap::choice::ChoiceError;
 use wrap::plate::PlateError;
 
@@ -34,6 +36,8 @@ pub const NAME_MAX: usize = 16;
 
 #[derive(Debug, thiserror::Error)]
 pub enum BuildError {
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
     #[error(transparent)]
     Text(#[from] TextError),
     #[error(transparent)]
@@ -72,8 +76,9 @@ pub struct Built {
 /// Builds the English text, fonts and game code, writing `eboot.bin` into `out`.
 ///
 /// The inputs are the decrypted Vita game `vita`, the Steam CLANNAD folder `steam` and the
-/// player's `NoNpDrm` license (`work.bin` or `.rif`). `out` is the rePatch folder's
-/// `PCSG00415`. The archive contents come back in [`Built::archives`].
+/// player's `NoNpDrm` license (`work.bin` or `.rif`). `translation` holds the text Steam lacks.
+/// `out` is the rePatch folder's `PCSG00415`. The archive contents come back in
+/// [`Built::archives`].
 ///
 /// # Errors
 ///
@@ -81,17 +86,24 @@ pub struct Built {
 /// does not split into boxes that fit the message window, a choice does not fit the screen
 /// (`wrap::choice`), a speaker plate keeps Japanese or does not fit its tab or the save preview (`wrap::plate`), or
 /// an output does not write.
-pub fn build(vita: &Path, steam: &Path, license: &Path, out: &Path) -> Result<Built, BuildError> {
+pub fn build(
+    vita: &Path,
+    steam: &Path,
+    license: &Path,
+    translation: &Translation,
+    out: &Path,
+) -> Result<Built, BuildError> {
     let read = |path: PathBuf| fs::read(&path).map_err(|source| BuildError::Read { path, source });
     let fonts = fonts::build(vita, fonts::SHADOW)?;
-    let (mut scripts, text) = text::english(vita, steam, &fonts.merged)?;
+    let (mut scripts, text) = text::english(vita, steam, &fonts.merged, translation)?;
     let splits = split::split(&mut scripts, &fonts.merged)?;
     let longest = vec![wrap::widest_letter(&fonts.merged); NAME_MAX];
     let longest_names = wrap::widest_names(&longest, &fonts.merged);
     for choice in wrap::choice::choices(&scripts, &fonts.merged, longest_names) {
         choice.check()?;
     }
-    for plate in wrap::plate::plates(&scripts) {
+    let joiner = translation.system.get(SPEAKER_JOINER)?;
+    for plate in wrap::plate::plates(&scripts, joiner) {
         plate.check(&fonts.merged, longest_names)?;
     }
     wrap::plate::check_labels(&scripts, &fonts.merged)?;
@@ -107,6 +119,7 @@ pub fn build(vita: &Path, steam: &Path, license: &Path, out: &Path) -> Result<Bu
         &read(license.to_owned())?,
         &clashes,
         &dangopedia,
+        &translation.system,
     )?;
     let eboot_path = out.join("eboot.bin");
     fs::write(&eboot_path, signed).map_err(|source| BuildError::Write {

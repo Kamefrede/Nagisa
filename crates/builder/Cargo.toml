@@ -17,6 +17,7 @@ psb = { path = "../psb" }
 reallive = { path = "../reallive" }
 tblpak = { path = "../tblpak" }
 thiserror = "2"
+translation = { path = "../translation" }
 
 [dev-dependencies]
 eboot = { path = "../eboot" }
