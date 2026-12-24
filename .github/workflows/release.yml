@@ -84,7 +84,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex
+            libclang-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex zip
 
       # rust-toolchain.toml names the toolchain and its components.
       - name: Install Rust
@@ -137,23 +137,33 @@ jobs:
       - name: Build the Linux patcher
         run: cargo build --locked --release -p patcher
 
-      - name: Smoke-test the Linux patcher
+      - name: Package the Linux patcher
         run: |
-          printed=$(target/release/nagisa --version)
+          mkdir dist
+          release/package.sh target/release/nagisa "dist/nagisa-$VERSION-linux-x64.zip"
+
+      # Without game folders, the patcher loads the translation next to it and then stops.
+      - name: Smoke-test the Linux patcher from its zip
+        run: |
+          unzip -q "dist/nagisa-$VERSION-linux-x64.zip" -d "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP/unpacked/Nagisa"
+          ls README.txt TRANSLATING.md translation/translation.json
+          printed=$(./nagisa --version)
           if [[ $printed != "nagisa $VERSION" ]]; then
             echo "::error::--version printed '$printed', not 'nagisa $VERSION'."
             exit 1
           fi
-          licenses=$(target/release/nagisa --licenses)
+          licenses=$(./nagisa --licenses)
           if [[ $licenses != *FFmpeg* ]]; then
             echo "::error::--licenses printed no FFmpeg notice."
             exit 1
           fi
-
-      - name: Name the release files
-        run: |
-          mkdir dist
-          cp target/release/nagisa "dist/nagisa-$VERSION-linux-x64"
+          sed -i '0,/"English"/s//"Smoke test"/' translation/translation.json
+          loaded=$(./nagisa --vita . --steam . --out . 2>&1 || true)
+          if [[ $loaded != *'Language: Smoke test'* ]]; then
+            echo "::error::The patcher didn't load the translation next to it. It printed: $loaded"
+            exit 1
+          fi
 
       # The patchers link FFmpeg and x264 statically, under the GPL, so each release carries their
       # source. vcpkg's SPDX file names the upstream archive it built from, with its SHA-512, and
@@ -241,7 +251,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             libclang-21-dev nasm pkg-config autoconf autoconf-archive automake libtool bison flex \
-            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 zip
 
       - name: Install Rust
         run: |
@@ -296,10 +306,11 @@ jobs:
             exit 1
           fi
 
-      - name: Name the release file
+      - name: Package the Windows patcher
         run: |
           mkdir dist
-          cp target/x86_64-pc-windows-gnu/release/nagisa.exe "dist/nagisa-$VERSION-windows-x64.exe"
+          release/package.sh target/x86_64-pc-windows-gnu/release/nagisa.exe \
+            "dist/nagisa-$VERSION-windows-x64.zip"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -318,10 +329,14 @@ jobs:
           name: windows-files
           path: dist
 
-      - name: Run the Windows patcher
+      # Without game folders, the patcher loads the translation next to it and then stops.
+      - name: Run the Windows patcher from its zip
         shell: pwsh
         run: |
-          $exe = "dist/nagisa-$env:VERSION-windows-x64.exe"
+          Expand-Archive "dist/nagisa-$env:VERSION-windows-x64.zip" unpacked
+          Set-Location unpacked/Nagisa
+          Get-Item README.txt, TRANSLATING.md, translation/translation.json -ErrorAction Stop
+          $exe = "./nagisa.exe"
           $printed = & $exe --version
           if ($LASTEXITCODE -ne 0 -or $printed -ne "nagisa $env:VERSION") {
             Write-Output "::error::--version printed '$printed', not 'nagisa $env:VERSION'."
@@ -332,6 +347,15 @@ jobs:
             Write-Output "::error::--licenses failed or printed no FFmpeg notice."
             exit 1
           }
+          $json = Get-Content translation/translation.json -Raw -Encoding utf8
+          $json = $json -replace '"language": "English"', '"language": "Smoke test"'
+          Set-Content translation/translation.json $json -Encoding utf8
+          $loaded = & $exe --vita . --steam . --out . 2>&1 | Out-String
+          if ($loaded -notmatch 'Language: Smoke test') {
+            Write-Output "::error::The patcher didn't load the translation next to it. It printed: $loaded"
+            exit 1
+          }
+          exit 0
 
   release:
     name: Tag and release
@@ -361,4 +385,4 @@ jobs:
           fi
           gh release create "v$VERSION" dist/* --verify-tag "${prerelease[@]}" \
             --title "Nagisa $VERSION" --generate-notes \
-            --notes "Download the patcher for your system below. The FFmpeg and x264 archives hold the source of the GPL libraries inside the patchers. The README explains how to use the patcher: https://github.com/$GH_REPO#readme"
+            --notes "Download the zip for your system below and unpack it. Keep its files together, then follow the README.txt inside. TRANSLATING.md explains how to translate the patch into another language. The FFmpeg and x264 archives hold the source of the GPL libraries inside the patchers. The README on GitHub has the full instructions: https://github.com/$GH_REPO#readme"

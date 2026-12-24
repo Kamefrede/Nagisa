@@ -29,7 +29,11 @@ On your PC:
 
 ## Getting the patcher
 
-Download the file for your system from the [Releases page](https://github.com/Kamefrede/Nagisa/releases). It's a single file with nothing to install. On Linux, make it executable with `chmod +x`.
+1. Download the zip for your system from the [Releases page](https://github.com/Kamefrede/Nagisa/releases).
+2. Unpack it. There is nothing to install.
+3. Keep the files of the `Nagisa` folder together. The patcher takes its texts from the `translation` folder next to it.
+
+The executable is `nagisa.exe` on Windows and `nagisa` on Linux. When Linux doesn't start it, your unpacker dropped its permission: run `chmod +x nagisa`.
 
 ## Patching over USB
 
@@ -89,13 +93,17 @@ The English also needed new game code:
 
 ## Other languages
 
-The patcher can build the patch in another language. It reads a folder called `translation` next to the executable, with any of these:
+The patcher can build the patch in another language, from the `translation` folder next to it.
 
-- `translation.json` translates the menus, images, manual, credits and names. Its `lines` section can also replace any story message. Copy the repo's [`translation.json`](translation/translation.json) and change its texts. What you leave blank stays in English.
-- `Seen.txt` is the story script of a fan translation for the Steam release. You still need your unmodified Steam copy.
-- `overrides/` holds your own versions of Steam's pictures, and of the opening and ending movies.
+To use a translation:
 
-[The technical notes](docs/technical.md#the-translation-folder) describe them.
+1. Delete the contents of the `translation` folder.
+2. Put the translation's files there.
+3. Run the patcher as usual. It prints the language that it builds.
+
+You still need your unmodified Steam copy, whatever the language.
+
+To make a translation, follow [the translators' guide](docs/translating.md). The download holds it as `TRANSLATING.md`. A translation can replace the menus, images, manual, credits, names and story, and take the story from a fan translation of the Steam release. The patcher checks all of it before it builds, and lists every text that doesn't fit.
 
 ## Known limitations
 
@@ -108,7 +116,8 @@ The patcher can build the patch in another language. It reads a folder called `t
 The repo pins its toolchain in `rust-toolchain.toml`, and rustup picks it up. You also need a C compiler and libclang (`libclang-dev` on Debian and Ubuntu).
 
 1. Build the static FFmpeg and x264 as [`crates/native/README.md`](crates/native/README.md) describes. It also covers the Windows cross build.
-2. Run `cargo build --release`. The patcher lands at `target/release/nagisa`.
+2. Run `cargo build --release`. The patcher lands at `target/release/nagisa`. Without a `translation` folder next to it, it builds the English patch.
+3. To pack the zip that players download, run `release/package.sh target/release/nagisa nagisa.zip`.
 
 The C code the patch adds to the game lives in [`payload/`](payload). Its build, `payload/payload.bin`, is committed, so you need VitaSDK only to change it. [`payload/Makefile`](payload/Makefile) explains the rebuild. [`docs/technical.md`](docs/technical.md) explains how the patch works.
 
@@ -132,7 +141,7 @@ The Release workflow builds and publishes a release. Only a maintainer can start
 2. Run `cargo check` to update `Cargo.lock`, then commit and push both files.
 3. Start the workflow with `gh workflow run release.yml --ref main -f version=1.0.0`, or from Actions on GitHub.
 
-The workflow runs the lints and tests, builds and smoke-tests both patchers, then tags the commit `v<version>` and publishes the release. When a step before the tag fails, fix the cause and run it again. When the release step fails, delete the new tag first. The first run builds FFmpeg twice and takes about 30 minutes. Later runs reuse that build from the cache.
+The workflow runs the lints and tests, builds both patchers, smoke-tests them from their unpacked zips, then tags the commit `v<version>` and publishes the release. When a step before the tag fails, fix the cause and run it again. When the release step fails, delete the new tag first. The first run builds FFmpeg twice and takes about 30 minutes. Later runs reuse that build from the cache.
 
 ## Credits
 
