@@ -284,3 +284,29 @@ impl Movie {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::steam_pictures;
+
+    #[test]
+    fn the_translators_guide_lists_every_picture_once_and_no_other() {
+        let guide = include_str!("../../../docs/translating.md");
+        let (_, rest) = guide
+            .split_once("These pictures can be replaced:")
+            .expect("the list's introduction");
+        let (list, _) = rest
+            .split_once("### What shows of a picture")
+            .expect("the section after the list");
+        let listed: Vec<&str> = list
+            .lines()
+            .filter_map(|line| line.strip_prefix("- "))
+            .flat_map(|line| line.split('`').skip(1).step_by(2))
+            .collect();
+        let once: BTreeSet<&str> = listed.iter().copied().collect();
+        assert_eq!(once.len(), listed.len(), "a picture is listed twice");
+        assert_eq!(once, steam_pictures().collect());
+    }
+}

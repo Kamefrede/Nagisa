@@ -727,4 +727,22 @@ mod tests {
              the quotation marks, commas and braces there and just before."
         );
     }
+
+    #[test]
+    fn the_examples_of_the_translators_guide_are_right() {
+        let guide = include_str!("../../../docs/translating.md");
+        let examples: Vec<&str> = guide
+            .split("```json\n")
+            .skip(1)
+            .filter_map(|rest| Some(rest.split_once("```")?.0))
+            .collect();
+        assert_eq!(examples.len(), 11);
+        for example in examples {
+            let mut problems = Translation::parse(&format!("{{{example}}}"))
+                .expect(example)
+                .problems;
+            problems.retain(|problem| problem.place.entry != "language");
+            assert_eq!(problems, [], "{example}");
+        }
+    }
 }
