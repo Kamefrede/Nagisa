@@ -17,7 +17,7 @@
 //! together, and the rest are sorted into the [`Unmatched`] categories, using which Steam lines
 //! no script took. `docs/technical.md#alignment` has the method.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use psb::{Instruction, Script};
@@ -25,6 +25,7 @@ use reallive::{Item, Segment};
 
 use super::cues::{self, Cues};
 use super::labels::Titles;
+use super::seen::SeenText;
 use super::translated::{self, StructureError};
 
 /// Ends a choice: `F1[id] 'option' #n ... #count #1 #var 1F`.
@@ -73,16 +74,14 @@ pub struct SteamRef {
     pub item: usize,
 }
 
-/// The Steam release's lines and choices, indexed by voice, and its `title()` calls.
+/// The Steam release's script, with its lines and choices indexed by voice.
 ///
 /// Everything is matched on Steam's own English, which the cues are tuned to. The text to show
 /// may come from a translated copy of the script, where it sits in the same place.
 #[derive(Debug)]
 pub struct Steam {
-    scenes: BTreeMap<u16, Vec<Item>>,
-    /// The scenes of the translated script.
-    translated: Option<BTreeMap<u16, Vec<Item>>>,
-    titles: Titles,
+    original: SeenText,
+    translated: Option<SeenText>,
     voices: HashMap<u32, Vec<SteamRef>>,
     /// Speaker names as (Japanese, English), without one-character Japanese names, which occur
     /// inside other words.
@@ -90,17 +89,13 @@ pub struct Steam {
 }
 
 impl Steam {
-    /// Indexes the scenes and titles of Steam's `Seen.txt`. `names` holds `Gameexe.ini`'s
-    /// (Japanese, English) speaker names, from [`reallive::names`].
+    /// Indexes the scenes of Steam's `Seen.txt`. `names` holds `Gameexe.ini`'s (Japanese, English)
+    /// speaker names, from [`reallive::names`].
     #[must_use]
-    pub fn new(
-        scenes: BTreeMap<u16, Vec<Item>>,
-        titles: Titles,
-        mut names: Vec<(String, String)>,
-    ) -> Self {
+    pub fn new(original: SeenText, mut names: Vec<(String, String)>) -> Self {
         names.retain(|(japanese, _)| japanese.chars().nth(1).is_some());
         let mut voices: HashMap<u32, Vec<SteamRef>> = HashMap::new();
-        for (&scene, items) in &scenes {
+        for (&scene, items) in &original.scenes {
             for (item, line) in items.iter().enumerate() {
                 if let Item::Line(reallive::Line { koe: Some(koe), .. }) = line {
                     let at = SteamRef { scene, item };
@@ -109,50 +104,70 @@ impl Steam {
             }
         }
         Self {
-            scenes,
+            original,
             translated: None,
-            titles,
             voices,
             names,
         }
     }
 
-    /// Shows the text and titles of a translated copy of the script.
+    /// Shows the text of a translated copy of the script.
     ///
     /// # Errors
     ///
     /// Fails when the copy has other lines than Steam's script.
-    pub fn translate(
-        &mut self,
-        scenes: BTreeMap<u16, Vec<Item>>,
-        titles: Titles,
-    ) -> Result<(), StructureError> {
-        translated::check((&self.scenes, &self.titles), (&scenes, &titles))?;
-        self.translated = Some(scenes);
-        self.titles = titles;
+    pub fn translate(&mut self, translated: SeenText) -> Result<(), StructureError> {
+        translated::check(&self.original, &translated)?;
+        self.translated = Some(translated);
         Ok(())
     }
 
+    /// The script whose text shows: the translated one when there is one.
+    fn shown_script(&self) -> &SeenText {
+        self.translated.as_ref().unwrap_or(&self.original)
+    }
+
     #[must_use]
-    pub const fn titles(&self) -> &Titles {
-        &self.titles
+    pub fn titles(&self) -> &Titles {
+        &self.shown_script().titles
+    }
+
+    /// The name a scene's `SetLocalName` call at `index` sets.
+    #[must_use]
+    pub fn local_name(&self, scene: u16, index: usize) -> Option<&str> {
+        let names = self.shown_script().local_names.get(&scene)?;
+        names.get(index).map(String::as_str)
+    }
+
+    /// The translated script's term and description of the Dangopedia entry that Steam calls
+    /// `term`: those in the place where Steam's own script defines `term`.
+    #[must_use]
+    pub fn translated_entry(&self, term: &str) -> Option<&(String, String)> {
+        let translated = self.translated.as_ref()?;
+        self.original
+            .definitions
+            .iter()
+            .find_map(|(scene, definitions)| {
+                let at = definitions.iter().position(|(steams, _)| steams == term)?;
+                translated.definitions.get(scene)?.get(at)
+            })
     }
 
     /// The item a reference points at, in Steam's own English.
     #[must_use]
     pub fn item(&self, at: SteamRef) -> Option<&Item> {
-        self.scenes.get(&at.scene)?.get(at.item)
+        self.original.scenes.get(&at.scene)?.get(at.item)
     }
 
     /// The item to show for a reference: the translated one when there is one.
     #[must_use]
     pub fn shown(&self, at: SteamRef) -> Option<&Item> {
-        let scenes = self.translated.as_ref().unwrap_or(&self.scenes);
-        scenes.get(&at.scene)?.get(at.item)
+        self.shown_script().scenes.get(&at.scene)?.get(at.item)
     }
 
     pub fn scenes(&self) -> impl Iterator<Item = (u16, &[Item])> {
-        self.scenes
+        self.original
+            .scenes
             .iter()
             .map(|(&number, items)| (number, items.as_slice()))
     }
@@ -661,7 +676,7 @@ fn candidate_scenes(vita: &Vita, steam: &Steam) -> Vec<(u16, Range<usize>)> {
     }
     order
         .into_iter()
-        .map(|scene| (scene, 0..steam.scenes[&scene].len()))
+        .map(|scene| (scene, 0..steam.original.scenes[&scene].len()))
         .collect()
 }
 
@@ -909,6 +924,8 @@ fn pair_score(vita: &Unit, steam: &Unit) -> i32 {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
 
     #[test]
@@ -1020,6 +1037,10 @@ mod tests {
             ]
             .concat(),
         };
+        let seen = |scenes: &BTreeMap<u16, Vec<Item>>| SeenText {
+            scenes: scenes.clone(),
+            ..SeenText::default()
+        };
         let scene = |texts: [&str; 5]| -> BTreeMap<u16, Vec<Item>> {
             let voices = [Some(100_010), None, None, None, Some(100_020)];
             let items = texts.into_iter().zip(voices).map(|(text, koe)| {
@@ -1058,10 +1079,8 @@ mod tests {
                 })
                 .collect()
         };
-        let mut steam = Steam::new(english, Titles::default(), Vec::new());
-        steam
-            .translate(spanish.clone(), Titles::default())
-            .expect("the same structure");
+        let mut steam = Steam::new(seen(&english), Vec::new());
+        steam.translate(seen(&spanish)).expect("the same structure");
         let right = [
             "El inicio.",
             "¡No me digas que es así!",
@@ -1070,7 +1089,7 @@ mod tests {
         ];
         assert_eq!(shown(&steam), right);
         assert_ne!(
-            shown(&Steam::new(spanish, Titles::default(), Vec::new())),
+            shown(&Steam::new(seen(&spanish), Vec::new())),
             right,
             "the translation alone would align the same, so this test proves nothing"
         );

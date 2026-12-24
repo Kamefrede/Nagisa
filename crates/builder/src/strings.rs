@@ -160,7 +160,8 @@ pub const SYSTEM_STRINGS: &[SystemString] = &[
     sjis(0x810b_ce7c, 8, "name_entry_given_name"),
 ];
 
-/// The honorifics Steam adds to the protagonist's names at run time ([`crate::text::english`]).
+/// The honorifics Steam adds to the protagonist's names at run time ([`crate::text::english`] and
+/// [`crate::payload`]).
 pub const HONORIFICS: [&str; 2] = ["honorific_san", "honorific_kun"];
 
 #[derive(Debug, thiserror::Error)]
@@ -219,7 +220,11 @@ mod tests {
         let english = Translation::english().expect("the shipped translation");
         let used: BTreeSet<&str> = SYSTEM_STRINGS.iter().map(|string| string.id).collect();
         assert_eq!(used.len(), SYSTEM_STRINGS.len(), "two strings share an ID");
-        let used: BTreeSet<&str> = used.into_iter().chain(HONORIFICS).collect();
+        let used: BTreeSet<&str> = used
+            .into_iter()
+            .chain(HONORIFICS)
+            .chain(crate::payload::ids())
+            .collect();
         assert_eq!(used, english.system.ids().collect());
     }
 

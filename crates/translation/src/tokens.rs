@@ -64,6 +64,17 @@ pub fn date(token: &str) -> Option<String> {
     matches!(token, "month" | "day" | "weekday").then(|| format!("{{{token}}}"))
 }
 
+/// Codes of the payload's save slot date (`payload/date.c`).
+pub fn save_slot(token: &str) -> Option<String> {
+    let code = match token {
+        "month" => "\u{1}",
+        "day" => "\u{2}",
+        "year" => "\u{3}",
+        _ => return None,
+    };
+    Some(code.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::story;

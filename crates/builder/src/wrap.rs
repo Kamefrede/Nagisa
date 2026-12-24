@@ -39,14 +39,9 @@ const FULL_WIDTH_A: u16 = 0x8260;
 const FULL_WIDTH_B: u16 = 0x8261;
 const FULL_WIDTH_D: u16 = 0x8263;
 
-/// The values `％Ａ` to `％Ｄ` take: the English names the payload's `substitute`
-/// (`payload/names.c`) picks by the script variables 900 to 903.
-pub const FIXED_NAMES: [&[&str]; 4] = [
-    &["Girl", "Furukawa", "Nagisa"],
-    &["Man", "Akio"],
-    &["Furukawa", "Nagisa"],
-    &["Ibuki-san", "Ibuki-sensei"],
-];
+/// The values `％Ａ` to `％Ｄ` take, in the game's codes. The payload's `substitute`
+/// (`payload/names.c`) picks one by the script variables 900 to 903.
+pub type FixedNames = [Vec<Vec<u8>>; 4];
 
 /// The text the run-time name placeholders expand to. `％Ｅ` and `％Ｆ` stay as they are: no
 /// English message uses them.
@@ -56,7 +51,7 @@ pub struct Names<'a> {
     pub surname: &'a [u8],
     /// `＊Ｂ`
     pub given: &'a [u8],
-    /// `％Ａ` to `％Ｄ`, one of [`FIXED_NAMES`] each.
+    /// `％Ａ` to `％Ｄ`, one of the [`FixedNames`] each.
     pub fixed: [&'a [u8]; 4],
 }
 
@@ -106,24 +101,19 @@ pub fn placeholder_at(text: &[u8], at: usize) -> Option<Placeholder> {
     }
 }
 
-/// Both names `name`, and the widest value of each of `％Ａ` to `％Ｄ` in `pro`: the worst case
+/// Both names `name`, and the widest value of each of the `fixed` names in `pro`: the worst case
 /// for a text laid out once.
 #[must_use]
-pub fn widest_names<'a>(name: &'a [u8], pro: &Pro) -> Names<'a> {
-    let text_width = |text: &str| -> i32 {
-        layout(text.as_bytes(), pro)
-            .iter()
-            .map(|line| line.width)
-            .sum()
-    };
+pub fn widest_names<'a>(name: &'a [u8], fixed: &'a FixedNames, pro: &Pro) -> Names<'a> {
+    let text_width = |text: &[u8]| -> i32 { layout(text, pro).iter().map(|line| line.width).sum() };
     Names {
         surname: name,
         given: name,
-        fixed: FIXED_NAMES.map(|values| {
+        fixed: fixed.each_ref().map(|values| {
             values
                 .iter()
                 .max_by_key(|value| text_width(value))
-                .map_or(&b""[..], |value| value.as_bytes())
+                .map_or(&b""[..], Vec::as_slice)
         }),
     }
 }

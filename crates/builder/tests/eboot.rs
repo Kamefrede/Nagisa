@@ -9,6 +9,8 @@ use std::{env, fs};
 use builder::charset::Charset;
 use builder::eboot::{EbootError, PAYLOAD, patch};
 use builder::names::clashes;
+use builder::payload::PayloadTexts;
+use builder::text::read_steam;
 use builder::{DANGOPEDIA, dango, fonts, strings};
 use reallive::Seen;
 use translation::Translation;
@@ -53,32 +55,42 @@ fn patches_the_retail_eboot() {
         );
         return;
     };
-    let seen = Seen::new(fs::read(PathBuf::from(&steam).join("Seen.txt")).expect("Seen.txt"))
-        .expect("reads Seen.txt");
+    let steam = PathBuf::from(steam);
+    let seen =
+        Seen::new(fs::read(steam.join("Seen.txt")).expect("Seen.txt")).expect("reads Seen.txt");
     let clashes = clashes(&seen).expect("reads the clash lists");
     assert_eq!((clashes.major.len(), clashes.minor.len()), (32, 39));
-    assert!(
-        clashes
-            .major
-            .iter()
-            .chain(&clashes.minor)
-            .all(|clash| !clash.surname.is_empty() && !clash.given.is_empty())
-    );
+    let mut all = clashes.major.iter().chain(&clashes.minor);
+    assert!(all.all(|clash| !clash.surname.is_empty() && !clash.given.is_empty()));
 
     let vita = PathBuf::from(vita);
-    let dbs = fs::read(PathBuf::from(&steam).join(DANGOPEDIA)).expect("dangopedia.dbs");
+    let dbs = fs::read(steam.join(DANGOPEDIA)).expect("dangopedia.dbs");
     let entries = reallive::dangopedia(&dbs).expect("reads dangopedia.dbs");
     let translation = Translation::english().expect("the shipped translation");
     let mut charset = Charset::default();
     let strings = strings::encode(&translation.system, &mut charset).expect("encodes the strings");
-    let entries = dango::encode(&entries, &translation, &mut charset).expect("encodes the entries");
+    let (script, _) = read_steam(&steam, &translation).expect("reads the scenes");
+    let entries =
+        dango::encode(&entries, &script, &translation, &mut charset).expect("encodes the entries");
+    let texts = PayloadTexts::encode(&translation, &script, &mut charset)
+        .expect("encodes the payload's texts");
     let fonts = fonts::build(&vita, fonts::SHADOW, &charset).expect("builds the fonts");
     let unlocks = BTreeMap::from([(0, BTreeSet::from([1]))]);
     let dangopedia = dango::data(&entries, &unlocks, &fonts.merged).expect("builds the data");
+    texts.check(&fonts.merged).expect("the texts fit");
+    let texts = texts.data().expect("builds the texts");
 
     let self_file = fs::read(vita.join("eboot.bin")).expect("eboot.bin");
     let license = fs::read(license).expect("license");
-    let signed = patch(&self_file, &license, &clashes, &dangopedia, &strings).expect("patches");
+    let signed = patch(
+        &self_file,
+        &license,
+        &clashes,
+        &dangopedia,
+        &texts,
+        &strings,
+    )
+    .expect("patches");
 
     let elf = eboot::decrypt(&signed, &[]).expect("a plain SELF needs no license");
     let original = eboot::decrypt(&self_file, &license).expect("decrypts");
@@ -102,14 +114,13 @@ fn patches_the_retail_eboot() {
     assert!(moved > 0x810c_7000);
     let english = b"Not available in the trial version.\0";
     assert_eq!(parsed.read(moved, english.len()).expect("reads"), english);
-    // The payload finds the Dangopedia data from the word at payload base + 44.
-    let slot = 0x810c_7000 + 44;
-    let offset = parsed.read(slot, 4).expect("reads");
-    let data = slot + u32::from_le_bytes(offset.try_into().expect("4 bytes"));
-    assert_eq!(
-        parsed.read(data, dangopedia.len()).expect("reads"),
-        dangopedia
-    );
+    // The payload finds the Dangopedia data from the word at payload base + 44, and its own texts
+    // from the one at + 52.
+    for (slot, expected) in [(0x810c_7000 + 44, &dangopedia), (0x810c_7000 + 52, &texts)] {
+        let offset = parsed.read(slot, 4).expect("reads");
+        let data = slot + u32::from_le_bytes(offset.try_into().expect("4 bytes"));
+        assert_eq!(parsed.read(data, expected.len()).expect("reads"), expected);
+    }
     // The save screens' time stamp goes to the payload's English date at payload base + 48:
     // redirecting the call succeeds only when it already calls that entry.
     let date_entry = 0x810c_7000 + 48;
@@ -138,7 +149,7 @@ fn patches_the_retail_eboot() {
         }
     }
     assert!(matches!(
-        patch(&signed, &[], &clashes, &dangopedia, &strings),
+        patch(&signed, &[], &clashes, &dangopedia, &texts, &strings),
         Err(EbootError::PayloadBase(_))
     ));
     if let Some(out) = env::var_os("CLANNADVITA_EBOOT_OUT").map(PathBuf::from) {

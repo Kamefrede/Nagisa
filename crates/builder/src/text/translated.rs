@@ -3,12 +3,11 @@
 //! Messages are matched to Steam's own English, and a translated line is then taken from the
 //! same place in the translated script. So that place must hold the same line.
 
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use reallive::Item;
 
-use super::labels::Titles;
+use super::seen::SeenText;
 
 /// How many differing scenes the error describes.
 const DESCRIBED_MAX: usize = 5;
@@ -21,29 +20,31 @@ const DESCRIBED_MAX: usize = 5;
 pub struct StructureError(String);
 
 /// Checks that `translated` has the scenes of `original`, each with the same lines, choices,
-/// voices, option counts and titles.
+/// voices, option counts, titles, names and glossary entries.
 ///
 /// # Errors
 ///
 /// Fails with the first difference in each of the first scenes that differ.
-pub fn check(
-    (original, original_titles): (&BTreeMap<u16, Vec<Item>>, &Titles),
-    (translated, translated_titles): (&BTreeMap<u16, Vec<Item>>, &Titles),
-) -> Result<(), StructureError> {
-    let missing = original.iter().filter_map(|(&scene, items)| {
-        let Some(other) = translated.get(&scene) else {
+pub fn check(original: &SeenText, translated: &SeenText) -> Result<(), StructureError> {
+    let missing = original.scenes.iter().filter_map(|(&scene, items)| {
+        let Some(other) = translated.scenes.get(&scene) else {
             return Some((scene, "is missing".to_owned()));
         };
-        let titles = (original_titles.count(scene), translated_titles.count(scene));
+        let counts = counts(original, scene)
+            .into_iter()
+            .zip(counts(translated, scene));
         let what = difference(items, other).or_else(|| {
-            (titles.0 != titles.1)
-                .then(|| format!("sets {} titles instead of {}", titles.1, titles.0))
+            let ((what, count), (_, other)) = counts
+                .into_iter()
+                .find(|((_, count), (_, other))| count != other)?;
+            Some(format!("sets {other} {what} instead of {count}"))
         })?;
         Some((scene, what))
     });
     let added = translated
+        .scenes
         .keys()
-        .filter(|scene| !original.contains_key(scene))
+        .filter(|scene| !original.scenes.contains_key(scene))
         .map(|&scene| (scene, "isn't in Steam's file".to_owned()));
     let differing: Vec<(u16, String)> = missing.chain(added).collect();
     if differing.is_empty() {
@@ -61,6 +62,17 @@ pub fn check(
         );
     }
     Err(StructureError(message))
+}
+
+/// How many of each kind of text a scene has outside its lines.
+fn counts(text: &SeenText, scene: u16) -> [(&'static str, usize); 3] {
+    let names = text.local_names.get(&scene).map_or(0, Vec::len);
+    let definitions = text.definitions.get(&scene).map_or(0, Vec::len);
+    [
+        ("titles", text.titles.count(scene)),
+        ("character names", names),
+        ("glossary entries", definitions),
+    ]
 }
 
 /// The first difference between a scene's items and their translation.
@@ -101,6 +113,8 @@ fn difference(original: &[Item], translated: &[Item]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use reallive::{Choice, Line, Segment};
 
     use super::*;
@@ -121,17 +135,27 @@ mod tests {
 
     #[test]
     fn a_script_with_other_lines_names_the_scenes_that_differ() {
-        let titles = Titles::default();
         let scene =
             |yes: &str, no: &str| vec![line(Some(5), yes), line(None, no), choice(&[yes, no])];
         let original: BTreeMap<u16, Vec<Item>> =
             (1..=7).map(|number| (number, scene("Yes", "No"))).collect();
         let mut translated: BTreeMap<u16, Vec<Item>> =
             (1..=7).map(|number| (number, scene("Sí", "No"))).collect();
-        let check = |translated: &BTreeMap<u16, Vec<Item>>| {
-            check((&original, &titles), (translated, &titles)).map_err(|error| error.to_string())
+        let script = |scenes: &BTreeMap<u16, Vec<Item>>, names: &[&str]| SeenText {
+            scenes: scenes.clone(),
+            local_names: BTreeMap::from([(7, names.iter().map(ToString::to_string).collect())]),
+            ..SeenText::default()
         };
-        assert_eq!(check(&translated), Ok(()));
+        let check = |translated: &BTreeMap<u16, Vec<Item>>, names: &[&str]| {
+            check(&script(&original, &["Girl"]), &script(translated, names))
+                .map_err(|error| error.to_string())
+        };
+        assert_eq!(check(&translated, &["Chica"]), Ok(()));
+        assert!(
+            check(&translated, &[])
+                .expect_err("differs")
+                .ends_with("\n  Scene 7 sets 0 character names instead of 1.")
+        );
 
         let edit = |items: Option<&mut Vec<Item>>, at: usize, item| {
             items.expect("a scene")[at] = item;
@@ -143,7 +167,7 @@ mod tests {
         translated.remove(&5);
         translated.remove(&6);
         translated.insert(9, Vec::new());
-        let message = check(&translated).expect_err("differs");
+        let message = check(&translated, &["Chica"]).expect_err("differs");
         let details: Vec<&str> = message.lines().skip(1).collect();
         assert_eq!(
             details,

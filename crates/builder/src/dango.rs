@@ -1,5 +1,5 @@
 //! The Dangopedia data the payload's page shows (`payload/page.c`), built from the player's
-//! `dangopedia.dbs` and the `glossary` section of `translation.json`.
+//! `dangopedia.dbs`, a translated `Seen.txt` and the `glossary` section of `translation.json`.
 //!
 //! Each entry carries its title in lines that fit the entry panel, its list row, its body in
 //! lines that fit the entry panel, and its read flags: the entry is unlocked once any of them is
@@ -17,6 +17,7 @@ use reallive::Entry;
 use translation::Translation;
 
 use crate::charset::{Charset, CharsetError};
+use crate::text::align::Steam;
 
 /// The term marks carry an entry ID in a byte (`payload/dango.c`).
 const ENTRIES_MAX: usize = 256;
@@ -69,13 +70,15 @@ pub struct Encoded {
     pub text: Vec<u8>,
 }
 
-/// Encodes Steam's `entries`, each with the term and text `translation` gives it, if any.
+/// Encodes Steam's `entries`, each with the term and text `translation` or else the translated
+/// script of `steam` gives it, if any.
 ///
 /// # Errors
 ///
 /// Fails when `translation` has no place for an entry, or a text does not encode.
 pub fn encode(
     entries: &[Entry],
+    steam: &Steam,
     translation: &Translation,
     charset: &mut Charset,
 ) -> Result<Vec<Encoded>, DangoError> {
@@ -83,16 +86,22 @@ pub fn encode(
         .iter()
         .map(|entry| {
             let own = translation.glossary_entry(entry.id + 1)?;
-            let mut encode = |id: &str, steam: &str| {
-                let text = own.own(id).unwrap_or(steam);
+            let (term, text) = steam.translated_entry(&entry.term).map_or(
+                (entry.term.as_str(), entry.description.as_str()),
+                |(term, text)| (term, text),
+            );
+            let mut encode = |id: &str, steams: &str| {
+                let name = own.name(id);
+                let steams = || (steams, format!("Seen.txt ({name})"));
+                let (text, place) = own.own(id).map_or_else(steams, |own| (own, name.clone()));
                 charset
-                    .encode(text, &own.name(id))
+                    .encode(text, &place)
                     .map(|encoded| encoded.as_bytes().to_vec())
             };
             Ok(Encoded {
                 id: entry.id,
-                term: encode("term", &entry.term)?,
-                text: encode("text", &entry.description)?,
+                term: encode("term", term)?,
+                text: encode("text", text)?,
             })
         })
         .collect()
@@ -307,6 +316,8 @@ mod tests {
         TITLE_PERCENT, data, encode, width,
     };
     use crate::charset::Charset;
+    use crate::text::align::Steam;
+    use crate::text::seen::SeenText;
 
     const SLOTS: u32 = 8064;
 
@@ -427,8 +438,10 @@ mod tests {
         assert_eq!(second.flags, [7, 300_000]);
     }
 
+    /// Steam's own script defines a term `dangopedia.dbs` lacks, so an entry's place in it isn't
+    /// its ID.
     #[test]
-    fn a_translation_replaces_what_it_fills_in_of_steams_entries() {
+    fn an_entry_takes_its_text_from_the_file_then_the_translated_script_then_steam() {
         let translation = Translation::parse(
             r#"{"language": "Test", "glossary": {
                 "1": {"term": "Uno"},
@@ -446,12 +459,52 @@ mod tests {
         let entries = [
             steam(0, "One", "The first."),
             steam(1, "Two", "The second."),
+            steam(2, "Three", "The third."),
         ];
+        let script = |definitions: &[[&str; 2]]| {
+            let definitions = definitions
+                .iter()
+                .map(|&[term, text]| (term.to_owned(), text.to_owned()));
+            SeenText {
+                scenes: BTreeMap::from([(9820, Vec::new())]),
+                definitions: BTreeMap::from([(9820, definitions.collect())]),
+                ..SeenText::default()
+            }
+        };
+        let mut steam = Steam::new(
+            script(&[
+                ["One", "First."],
+                ["Extra", "No entry."],
+                ["Two", "Second."],
+                ["Three", "Third."],
+            ]),
+            Vec::new(),
+        );
+        let encode = |steam: &Steam| {
+            encode(&entries, steam, &translation, &mut Charset::default()).expect("encodes")
+        };
         assert_eq!(
-            encode(&entries, &translation, &mut Charset::default()).expect("encodes"),
+            encode(&steam),
             [
                 entry(0, "Uno", "The first."),
-                entry(1, "Two", "El segundo.")
+                entry(1, "Two", "El segundo."),
+                entry(2, "Three", "The third."),
+            ]
+        );
+        steam
+            .translate(script(&[
+                ["One", "Es el primero."],
+                ["Sobra", "Ninguna."],
+                ["Dos", "Es el segundo."],
+                ["Tres", "Es el tercero."],
+            ]))
+            .expect("the same structure");
+        assert_eq!(
+            encode(&steam),
+            [
+                entry(0, "Uno", "Es el primero."),
+                entry(1, "Dos", "El segundo."),
+                entry(2, "Tres", "Es el tercero."),
             ]
         );
     }

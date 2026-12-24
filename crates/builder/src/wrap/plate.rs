@@ -303,7 +303,7 @@ fn fit(text: &[u8], pro: &Pro, fit: &Fit) -> Option<i32> {
 }
 
 /// The widest line of `text` laid out at `size` and `line` px wide.
-fn widest_line(text: &[u8], pro: &Pro, size: i32, line: i32) -> i32 {
+pub(crate) fn widest_line(text: &[u8], pro: &Pro, size: i32, line: i32) -> i32 {
     wrapped_lines(text, pro, size, |_| line)
         .iter()
         .map(|line| line.width)
@@ -508,7 +508,7 @@ mod golden {
         let written = write_text(&vita, &steam, &translation).expect("English text");
         let (scripts, metrics) = (written.text.scripts, written.fonts.merged);
         let longest = vec![widest_letter(&metrics); NAME_MAX];
-        let names = widest_names(&longest, &metrics);
+        let names = widest_names(&longest, &written.payload.names, &metrics);
         let found = plates(&scripts, &written.joiner);
         let joined: Vec<_> = found.iter().filter(|plate| plate.speakers > 1).collect();
         let widest_label = super::check_labels(&scripts, &metrics, &written.charset)

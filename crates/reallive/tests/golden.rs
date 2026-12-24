@@ -99,4 +99,18 @@ fn dangopedia_has_every_entry() {
     assert!(entries.iter().all(|entry| !entry.term.is_empty()));
     let described = entries.iter().filter(|entry| !entry.description.is_empty());
     assert_eq!(described.count(), ENTRY_COUNT);
+
+    // Scene 9820 defines the same terms once each in the same order. It adds one the database
+    // lacks in the middle, and one for unknown IDs at the end.
+    let seen = Seen::new(fs::read(dir.join("Seen.txt")).expect("Seen.txt")).unwrap();
+    let scene = seen.scene(9820).unwrap().expect("the Dangopedia's scene");
+    let definitions = scene.definitions().unwrap();
+    assert_eq!(definitions.len(), ENTRY_COUNT + 2);
+    let defined: Vec<&String> = definitions
+        .iter()
+        .map(|(term, _)| term)
+        .filter(|term| entries.iter().any(|entry| entry.term == **term))
+        .collect();
+    let terms: Vec<&String> = entries.iter().map(|entry| &entry.term).collect();
+    assert_eq!(defined, terms);
 }

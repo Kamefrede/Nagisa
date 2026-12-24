@@ -369,7 +369,7 @@ mod golden {
         let written = write_text(&vita, &steam, &translation).expect("English text");
         let (scripts, metrics) = (written.text.scripts, written.fonts.merged);
         let longest = vec![widest_letter(&metrics); NAME_MAX];
-        let names = widest_names(&longest, &metrics);
+        let names = widest_names(&longest, &written.payload.names, &metrics);
         let layouts = choices(&scripts, &metrics, names);
 
         let mut tsv = String::from(

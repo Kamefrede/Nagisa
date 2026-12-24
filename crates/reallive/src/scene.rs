@@ -20,6 +20,12 @@ const FONT_SIZE: u16 = 101;
 const SCENE_END: &str = "ＳｅｅｎＥｎｄ";
 /// `title(str)` sets the window subtitle, which the save menu shows as the slot's label.
 const TITLE: u16 = 0;
+/// `strcpy(strS[n], str)` sets a string variable of the scene.
+const COPY_STRING: u16 = 0;
+/// The bank of the variables `strS[n]`.
+const STRING_BANK: u8 = 0x12;
+/// `SetLocalName(index, str)` sets what a name placeholder such as `％Ａ` shows.
+const SET_LOCAL_NAME: u16 = 1311;
 
 /// A text line or a choice, in code order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,12 +88,7 @@ impl Item {
     /// its language doesn't use, and its Steam font draws those as the letters. The speaker tag
     /// stays as it is.
     pub fn replace_characters(&mut self, characters: &BTreeMap<char, char>) {
-        let replace = |text: &mut String| {
-            *text = text
-                .chars()
-                .map(|ch| characters.get(&ch).copied().unwrap_or(ch))
-                .collect();
-        };
+        let replace = |text: &mut String| replace_characters(text, characters);
         match self {
             Self::Choice(choice) => choice.options.iter_mut().for_each(replace),
             Self::Line(line) => {
@@ -107,6 +108,14 @@ impl Item {
             }
         }
     }
+}
+
+/// Replaces each character of `text` that stands for another in `characters`.
+pub fn replace_characters(text: &mut String, characters: &BTreeMap<char, char>) {
+    *text = text
+        .chars()
+        .map(|ch| characters.get(&ch).copied().unwrap_or(ch))
+        .collect();
 }
 
 impl Line {
@@ -265,6 +274,53 @@ impl Scene {
         Ok(titles)
     }
 
+    /// The terms and descriptions the scene defines: each string it copies into `strS[0]`
+    /// directly before one it copies into `strS[1]`, in code order.
+    ///
+    /// Scene 9820 defines the Dangopedia's entries this way, for the notice of an unlocked entry.
+    /// They are not numbered as in `dangopedia.dbs`, whose IDs the lines use: one entry in the
+    /// middle is missing there, and one for unknown IDs comes last.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the bytecode does not walk.
+    pub fn definitions(&self) -> Result<Vec<(String, String)>, Error> {
+        let commands: Vec<Element<'_>> = self
+            .elements()?
+            .into_iter()
+            .map(|(_, element)| element)
+            .filter(|element| *element != Element::Other)
+            .collect();
+        let definitions = commands
+            .windows(2)
+            .filter_map(|pair| {
+                let term = copied_string(&pair[0], 0)?;
+                Some((term, copied_string(&pair[1], 1)?))
+            })
+            .collect();
+        Ok(definitions)
+    }
+
+    /// The name of every `SetLocalName` call, in code order.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the bytecode does not walk.
+    pub fn local_names(&self) -> Result<Vec<String>, Error> {
+        let names = self
+            .elements()?
+            .into_iter()
+            .filter_map(|(_, element)| match element {
+                Element::Command(command, params) if command.is(1, 4, SET_LOCAL_NAME) => {
+                    let name = params.last()?;
+                    Some(unquote(name.strip_prefix(b",").unwrap_or(name)))
+                }
+                _ => None,
+            })
+            .collect();
+        Ok(names)
+    }
+
     fn elements(&self) -> Result<Vec<(usize, Element<'_>)>, Error> {
         bytecode::elements(&self.bytecode).map_err(|offset| {
             self.bytecode
@@ -278,6 +334,19 @@ impl Scene {
                 })
         })
     }
+}
+
+/// The string constant an element copies into `strS[index]`.
+fn copied_string(element: &Element<'_>, index: u8) -> Option<String> {
+    let Element::Command(command, params) = element else {
+        return None;
+    };
+    let [target, text] = params.as_slice() else {
+        return None;
+    };
+    let variable = [b'$', STRING_BANK, b'[', b'$', 0xFF, index, 0, 0, 0, b']'];
+    let copies = command.is(1, 10, COPY_STRING) && *target == variable && text.starts_with(b"\"");
+    copies.then(|| unquote(text))
 }
 
 /// Whether the jump at `index` is a `goto` that only skips forward over elements that show
@@ -511,6 +580,54 @@ mod tests {
             bytecode: code,
         };
         assert_eq!(scene.titles().unwrap(), ["First title", "Capítulo"]);
+    }
+
+    #[test]
+    fn reads_definitions_and_local_names_in_code_order() {
+        // strcpy(strS[index], text)
+        let copy = |index: i32, text: &str| {
+            let mut code = b"#\x01\x0a\x00\x00\x02\x00\x00($\x12[".to_vec();
+            code.extend(int_bytes(index));
+            code.push(b']');
+            code.extend(sjis(text));
+            code.push(b')');
+            code
+        };
+        let name = |index: i32, name: &str| {
+            let mut code = b"#\x01\x04\x1f\x05\x02\x00\x00(".to_vec();
+            code.extend(int_bytes(index));
+            code.push(b',');
+            code.extend(sjis(name));
+            code.push(b')');
+            code
+        };
+        let goto = b"#\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+        let line = b"\n\x01\x00";
+        let code = [
+            copy(2, "\"An achievement\""),
+            copy(0, "\"Tea\""),
+            line.to_vec(),
+            copy(1, "\"A ｢ drink, hot.\""),
+            goto.to_vec(),
+            name(0, "\"Girl\""),
+            copy(0, "\"Alone\""),
+            goto.to_vec(),
+            copy(1, "\"Alone too\""),
+            copy(0, "\"Bun\""),
+            copy(1, "\"Sweet.\""),
+            name(1, "\"Man\""),
+        ]
+        .concat();
+        let scene = Scene {
+            number: 9820,
+            bytecode: code,
+        };
+        let pair = |term: &str, text: &str| (term.to_owned(), text.to_owned());
+        assert_eq!(
+            scene.definitions().unwrap(),
+            [pair("Tea", "A ｢ drink, hot."), pair("Bun", "Sweet.")]
+        );
+        assert_eq!(scene.local_names().unwrap(), ["Girl", "Man"]);
     }
 
     #[test]

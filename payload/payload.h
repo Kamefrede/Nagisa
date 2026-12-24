@@ -32,6 +32,38 @@ static inline int length(const char *text)
     return n;
 }
 
+/* Copies text into dst from `at` on, keeping room for the NUL. Returns the new end. */
+static inline int append(char *dst, int size, int at, const char *text)
+{
+    while (*text && at < size - 1)
+        dst[at++] = *text++;
+    return at;
+}
+
+#define MONTHS 12
+/* The names ％Ａ–％Ｄ, and the most values one takes. */
+#define FIXED_NAMES 4
+#define FIXED_NAME_VALUES 3
+
+/*
+ * The texts the payload shows by itself. The builder writes them, so that a translation can
+ * change them (crates/builder/src/payload.rs). Each is an offset from the start of the texts,
+ * for text_of.
+ */
+struct texts {
+    /* The save slot's date, with the bytes DATE_MONTH, DATE_DAY and DATE_YEAR for its parts. */
+    unsigned save_date;
+    unsigned short_months[MONTHS];
+    /* The Dangopedia's unlock notice. */
+    unsigned notice;
+    /* By name, then by the value of its variable. */
+    unsigned fixed_names[FIXED_NAMES][FIXED_NAME_VALUES];
+    unsigned san, kun;
+};
+
+const struct texts *texts(void);
+const char *text_of(unsigned offset);
+
 #define TEXT_MAX 1024
 #define GLYPHS_MAX 512
 

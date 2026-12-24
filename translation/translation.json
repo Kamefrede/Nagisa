@@ -93,7 +93,15 @@
     "name_entry_surname": "Surname",
     "name_entry_given_name": "Name",
     "honorific_san": "-san",
-    "honorific_kun": "-kun"
+    "honorific_kun": "-kun",
+    "glossary_notice": "",
+    "name_girl": "",
+    "name_furukawa": "",
+    "name_nagisa": "",
+    "name_man": "",
+    "name_akio": "",
+    "name_ibuki_san": "",
+    "name_ibuki_sensei": ""
   },
   "dates": {
     "months": [
@@ -119,7 +127,22 @@
       "saturday": "Sat.",
       "sunday": "Sun."
     },
-    "label": "{month} {day} ({weekday})"
+    "label": "{month} {day} ({weekday})",
+    "short_months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "save_slot": "{month} {day}, {year}"
   },
   "save_labels": {
     "prologue": "",

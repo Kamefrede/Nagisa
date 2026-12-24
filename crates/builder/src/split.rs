@@ -44,7 +44,7 @@ use psb::{Instruction, Script, SjisString};
 use crate::NAME_MAX;
 use crate::text::align::TEST_SCRIPTS;
 use crate::text::reveal;
-use crate::wrap::{self, BOX_WIDTH, FIXED_NAMES, Names, Placeholder};
+use crate::wrap::{self, BOX_WIDTH, FixedNames, Names, Placeholder};
 
 /// The most boxes a message splits into.
 pub const BOXES_MAX: usize = 4;
@@ -203,7 +203,7 @@ pub enum SplitError {
 }
 
 /// Splits every story message of `scripts` that doesn't fit one box with some names, measured
-/// with the metrics `pro`. Returns the split messages.
+/// with the metrics `pro` and the values `names` of `％Ａ` to `％Ｄ`. Returns the split messages.
 ///
 /// The developer test scripts keep their Japanese and are left alone.
 ///
@@ -211,8 +211,12 @@ pub enum SplitError {
 ///
 /// Fails when a box of a message doesn't fit with some names, a message that needs a split shows
 /// in partial reveals, or a script runs out of read flags.
-pub fn split(scripts: &mut [(u32, Script)], pro: &Pro) -> Result<Vec<Split>, SplitError> {
-    let fit = Fit::new(pro);
+pub fn split(
+    scripts: &mut [(u32, Script)],
+    pro: &Pro,
+    names: &FixedNames,
+) -> Result<Vec<Split>, SplitError> {
+    let fit = Fit::new(pro, names);
     let bases: BTreeSet<u32> = scripts
         .iter()
         .map(|(_, script)| script.read_flag_base)
@@ -292,6 +296,7 @@ pub fn split(scripts: &mut [(u32, Script)], pro: &Pro) -> Result<Vec<Split>, Spl
 /// The names a text is measured with, for the metrics `pro`.
 pub struct Fit<'a> {
     pro: &'a Pro,
+    names: &'a FixedNames,
     widest: u8,
     narrowest: u8,
 }
@@ -307,9 +312,10 @@ struct Measure {
 
 impl<'a> Fit<'a> {
     #[must_use]
-    pub fn new(pro: &'a Pro) -> Self {
+    pub fn new(pro: &'a Pro, names: &'a FixedNames) -> Self {
         Self {
             pro,
+            names,
             widest: wrap::widest_letter(pro),
             narrowest: wrap::narrowest_letter(pro),
         }
@@ -330,14 +336,16 @@ impl<'a> Fit<'a> {
         let name = [self.widest; NAME_MAX];
         lengths(Placeholder::Surname).all(|surname| {
             lengths(Placeholder::Given).all(|given| {
-                fixed_names(&placeholders).into_iter().all(|fixed| {
-                    let names = Names {
-                        surname: &name[..surname],
-                        given: &name[..given],
-                        fixed,
-                    };
-                    wrap::fits_box(&wrap::expand(text, names), self.pro)
-                })
+                fixed_names(self.names, &placeholders)
+                    .into_iter()
+                    .all(|fixed| {
+                        let names = Names {
+                            surname: &name[..surname],
+                            given: &name[..given],
+                            fixed,
+                        };
+                        wrap::fits_box(&wrap::expand(text, names), self.pro)
+                    })
             })
         })
     }
@@ -345,7 +353,7 @@ impl<'a> Fit<'a> {
     /// Whether `text` fits a box with the longest names of the widest letter.
     fn fits_longest(&self, text: &[u8]) -> bool {
         let name = [self.widest; NAME_MAX];
-        fixed_names(&wrap::placeholders(text))
+        fixed_names(self.names, &wrap::placeholders(text))
             .into_iter()
             .all(|fixed| {
                 let names = Names {
@@ -364,7 +372,7 @@ impl<'a> Fit<'a> {
             fill_min: f64::MAX,
             fill_max: 0.0,
         };
-        for fixed in fixed_names(&wrap::placeholders(text)) {
+        for fixed in fixed_names(self.names, &wrap::placeholders(text)) {
             let names = Names {
                 surname: name,
                 given: name,
@@ -389,11 +397,11 @@ impl<'a> Fit<'a> {
     }
 }
 
-/// Every choice of values for the `％Ａ` to `％Ｄ` among `placeholders`. A placeholder that
+/// Every choice of `names` for the `％Ａ` to `％Ｄ` among `placeholders`. A placeholder that
 /// appears twice reads the same variable, so it takes the same value.
-fn fixed_names(placeholders: &[Placeholder]) -> Vec<[&'static [u8]; 4]> {
+fn fixed_names<'a>(names: &'a FixedNames, placeholders: &[Placeholder]) -> Vec<[&'a [u8]; 4]> {
     let mut choices = vec![[&b""[..]; 4]];
-    for (token, values) in FIXED_NAMES.iter().enumerate() {
+    for (token, values) in names.iter().enumerate() {
         if !placeholders.contains(&Placeholder::Fixed(token)) {
             continue;
         }
@@ -402,7 +410,7 @@ fn fixed_names(placeholders: &[Placeholder]) -> Vec<[&'static [u8]; 4]> {
             .flat_map(|choice| {
                 values.iter().map(move |value| {
                     let mut choice = choice;
-                    choice[token] = value.as_bytes();
+                    choice[token] = value;
                     choice
                 })
             })
@@ -857,6 +865,16 @@ mod tests {
         pro
     }
 
+    /// Every value of `％Ａ` to `％Ｄ` that the tests' messages use.
+    fn names() -> FixedNames {
+        [
+            vec![b"Girl".to_vec(), b"Furukawa".to_vec()],
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        ]
+    }
+
     fn string(text: &str) -> Instruction {
         Instruction::Str(SjisString::encode(text).expect("encodes"))
     }
@@ -896,7 +914,7 @@ mod tests {
     /// The boxes the message `text` shows in, as texts.
     fn boxes_of(text: &str) -> Vec<String> {
         let mut scripts = vec![(0x10, script(0, 1, &[message(0, text)]))];
-        split(&mut scripts, &pro()).expect("splits");
+        split(&mut scripts, &pro(), &names()).expect("splits");
         scripts[0]
             .1
             .messages()
@@ -925,7 +943,7 @@ mod tests {
             ),
             (0x20, script(128, 1, &[message(0, "Other script.")])),
         ];
-        let splits = split(&mut scripts, &pro()).expect("splits");
+        let splits = split(&mut scripts, &pro(), &names()).expect("splits");
         assert_eq!(splits.len(), 1);
         assert_eq!((splits[0].script, splits[0].message), (0x10, 1));
         assert_eq!(splits[0].cuts[0].kind, Kind::Sentence);
@@ -1050,7 +1068,7 @@ mod tests {
         let mut messages = vec![message(0, &long), message(1, &long), message(4, &long)];
         messages.extend((5..126).map(|id| message(id, "x")));
         let mut scripts = vec![(0x10, script(0, 126, &messages))];
-        let splits = split(&mut scripts, &pro()).expect("splits");
+        let splits = split(&mut scripts, &pro(), &names()).expect("splits");
         assert_eq!(splits.len(), 3);
         let ids: Vec<u32> = scripts[0]
             .1
@@ -1065,7 +1083,7 @@ mod tests {
         let crowded: Vec<_> = (0..128).map(|id| message(id, &long)).collect();
         let mut scripts = vec![(0x10, script(0, 128, &crowded))];
         assert!(matches!(
-            split(&mut scripts, &pro()),
+            split(&mut scripts, &pro(), &names()),
             Err(SplitError::ReadFlags { .. })
         ));
     }
@@ -1083,7 +1101,7 @@ mod tests {
             ],
         );
         let mut scripts = vec![(0x10, script(0, 1, &[revealed.clone()]))];
-        split(&mut scripts, &pro()).expect("splits");
+        split(&mut scripts, &pro(), &names()).expect("splits");
         let split_script = &scripts[0].1;
         assert_eq!(split_script.instructions[6], Instruction::Int(WHOLE_TEXT));
         let second = split_script.messages()[1].at;
@@ -1102,7 +1120,7 @@ mod tests {
         );
         let mut scripts = vec![(0x10, script(0, 1, &[revealed]))];
         assert!(matches!(
-            split(&mut scripts, &pro()),
+            split(&mut scripts, &pro(), &names()),
             Err(SplitError::PartialReveal { reveals: 2, .. })
         ));
     }
@@ -1111,7 +1129,7 @@ mod tests {
     fn a_word_too_big_for_a_box_fails() {
         let mut scripts = vec![(0x10, script(0, 1, &[message(0, &"a".repeat(170))]))];
         assert!(matches!(
-            split(&mut scripts, &pro()),
+            split(&mut scripts, &pro(), &names()),
             Err(SplitError::TooLong { .. })
         ));
     }
@@ -1120,7 +1138,7 @@ mod tests {
     fn test_scripts_are_left_alone() {
         let long = words(70);
         let mut scripts = vec![(TEST_SCRIPTS[0], script(0, 1, &[message(0, &long)]))];
-        assert_eq!(split(&mut scripts, &pro()).expect("splits"), []);
+        assert_eq!(split(&mut scripts, &pro(), &names()).expect("splits"), []);
     }
 }
 
@@ -1139,7 +1157,7 @@ mod golden {
 
     use super::{CHOSEN, Kind, split};
     use crate::text::align::TEST_SCRIPTS;
-    use crate::wrap::{self, FIXED_NAMES, Names};
+    use crate::wrap::{self, Names};
     use crate::{NAME_MAX, write_text};
 
     /// The longest the message window's 256-byte buffer holds, and the backlog's.
@@ -1157,7 +1175,7 @@ mod golden {
         let translation = Translation::english().expect("the shipped translation");
         let written = write_text(&vita, &steam, &translation).expect("English text");
         let (mut scripts, metrics) = (written.text.scripts, written.fonts.merged);
-        let splits = split(&mut scripts, &metrics).expect("splits");
+        let splits = split(&mut scripts, &metrics, &written.payload.names).expect("splits");
 
         // 37 messages need a 4th line with two 16-letter names, and 2 large-print ones are too
         // tall (docs/technical.md#split-messages). None needs a 3rd box.
@@ -1194,16 +1212,16 @@ mod golden {
 
         // No box, with the longest names, outgrows the 256-byte buffers that expand them.
         let name = [b'W'; NAME_MAX];
-        let longest = |values: &[&'static str]| {
+        let longest = written.payload.names.each_ref().map(|values| {
             values
                 .iter()
                 .max_by_key(|value| value.len())
-                .map_or(&b""[..], |value| value.as_bytes())
-        };
+                .map_or(&b""[..], Vec::as_slice)
+        });
         let names = Names {
             surname: &name,
             given: &name,
-            fixed: FIXED_NAMES.map(longest),
+            fixed: longest,
         };
         let (bytes, script, message) = scripts
             .iter()

@@ -27,14 +27,16 @@ The patcher reads its text from a folder called `translation` next to the execut
 
 A text comes from `translation.json` first, then from the translated `Seen.txt`, then from Steam's English or Nagisa's own. The player's original Steam folder is always needed.
 
-The repo's `translation/translation.json` is Nagisa's own English, and the patcher embeds it. It also defines the IDs, by which the builder's tables name texts. A translator's file may leave an entry out or blank, and that entry stays in English. The patcher prints how many do. An unknown ID or token, a backslash or a control character fails the build, and the error names the entry.
+The repo's `translation/translation.json` is Nagisa's own English, and the patcher embeds it. It also defines the IDs, by which the builder's tables name texts. A translator's file may leave an entry out or blank, and that entry stays in English. The patcher prints how many do, unless the file is the repo's own. An unknown ID or token, a backslash or a control character fails the build, and the error names the entry.
 
 | Section | Contents | Used by |
 |---|---|---|
 | `language` | The name the patcher prints | `crates/patcher/src/main.rs` |
 | `characters` | What the characters of the translated `Seen.txt` stand for | `reallive::Item::replace_characters` |
 | `system` | The eboot's prompts and labels, and the honorifics added to the player's name | `crates/builder/src/strings.rs` |
+| `system.glossary_notice`, `system.name_...` | The notice of a new Dangopedia entry, and the names that `％Ａ` to `％Ｄ` show | `crates/builder/src/payload.rs` |
 | `dates` | Month and weekday names, and the form of a save label's date | `crates/builder/src/text/labels.rs` |
+| `dates.short_months`, `dates.save_slot` | The month names and the form of a save slot's date | `crates/builder/src/payload.rs` |
 | `save_labels` | Save labels that are no date | `crates/builder/src/text/labels.rs` |
 | `speakers` | Speaker names, by the English name Steam shows | `crates/builder/src/text/speakers.rs` |
 | `lines` | Story lines, by script archive ID in hex and message ID | `crates/builder/src/text/overrides.rs` |
@@ -44,7 +46,9 @@ The repo's `translation/translation.json` is Nagisa's own English, and the patch
 | `manual` | Text of the manual pages | `crates/images/src/render.tsv` |
 | `credits` | Headings, roles and characters of the staff rolls | `crates/ending/src/credits.txt` |
 
-The repo's file leaves `save_labels`, `speakers`, `glossary` and `opening_cards` blank. They are Steam's text, which never enters the repo.
+The repo's file leaves `save_labels`, `speakers`, `glossary`, `opening_cards`, the notice and the names in `system` blank. They are Steam's text, which never enters the repo.
+
+`lines` may replace any story message, not only those the repo's file lists. An ID that names no story message fails the build. The text can't mark a Dangopedia term, so a term in it doesn't show in red. Reading the message still unlocks the term's entry.
 
 Control codes are written as tokens in braces:
 
@@ -56,16 +60,19 @@ Control codes are written as tokens in braces:
 | `{size:156}` | `lines` | Text size in percent |
 | `{surname}`, `{given_name}` | `lines` | The player's name |
 | `{month}`, `{day}`, `{weekday}` | `dates.label` | The parts of the date |
+| `{month}`, `{day}`, `{year}` | `dates.save_slot` | The parts of the date, with the month from `dates.short_months` |
 | `{man-em}` | `images`, `manual` | Switches to the style of that name in `styles.tsv`, and `{}` switches back |
 | `{@L}` | `images`, `manual` | The button icon of that name in `icons.tsv` |
 
 ### The translated script
 
-Fan translations of the Steam release replace its `Seen.txt`. The patch uses such a file only as a source of text. Every message is still matched on Steam's own English, because the [alignment](#alignment)'s cues are tuned to English. Matching a Spanish script directly left 5 messages without a line. The translated line then comes from the same scene and place. So the translated file must keep every scene, line, choice and voice of the original. `crates/builder/src/text/translated.rs` checks that, and describes the first scenes that differ. Speaker tags may differ, since the patch reads the original's.
+Fan translations of the Steam release replace its `Seen.txt`. The patch uses such a file only as a source of text. Every message is still matched on Steam's own English, because the [alignment](#alignment)'s cues are tuned to English. Matching a Spanish script directly left 5 messages without a line. The translated line then comes from the same scene and place. So the translated file must keep every scene, line, choice and voice of the original, and as many titles, character names and glossary entries in each scene. `crates/builder/src/text/translated.rs` checks that, and describes the first scenes that differ. Speaker tags may differ, since the patch reads the original's.
 
 `Seen.txt` is Shift-JIS, which has no accented letters. A fan translation stores them as half-width katakana, and replaces Steam's font with one that draws those as the letters. The `characters` section of `translation.json` undoes this, such as `"｢": "é"`. It applies to `Seen.txt` alone. Every other text is plain Unicode.
 
-The save labels are the exception. Steam also shows a `title()` string in the title bar of its window, so fan translations write it as Windows-1252. The patch always reads titles that way, and Steam's English titles are ASCII.
+The translated file also gives the Dangopedia's entries, its notice and the names that `％Ａ` to `％Ｄ` show. Steam's page reads `dangopedia.dbs`, but scene 9820 defines every entry again, for the notice. Those definitions aren't numbered like the database: they hold one more entry in the middle, and one for unknown IDs at the end. So the patch finds each database term in the original scene, and takes the text at the same place of the translated scene. The names come from the `SetLocalName` calls that `crates/builder/src/payload.rs` lists.
+
+The save labels are the exception to `characters`. Steam also shows a `title()` string in the title bar of its window, so fan translations write it as Windows-1252. The patch always reads titles that way, and Steam's English titles are ASCII.
 
 ## File formats
 
@@ -185,7 +192,7 @@ The patch grows text and moves data:
 1. `payload/payload.bin`, linked for `0x810c7000`, goes at the text end rounded up to 16.
 2. Data moves up to the next page above the new text end, and its relocations follow it. 4 KiB of BSS (zero-filled memory) for the payload's state is appended to data at offset `0x1e0d0`.
 3. Call sites become Thumb BLs into the payload. BL is the ARM call instruction, and Thumb is the compact instruction encoding the engine uses. The patch first checks that each site still calls the expected function.
-4. Later appends to text hold the moved strings and the Dangopedia data.
+4. Later appends to text hold the moved strings, the Dangopedia data and the payload's own texts.
 
 Engine and payload share one segment, so their calls are plain PC-relative branches. A new LOAD segment would need a relocation for every branch across segments. A Thumb BL reaches only ±16 MiB, and nothing guarantees that distance between segments. Vita3K also ignores `R_ARM_THM_JUMP24`, and the branch relocations of a new segment need the -4 PC bias in their addends.
 
@@ -229,7 +236,8 @@ A hook is an engine call site the patch redirects into the payload. The Entry co
 | +36 | `0x8105cf50`, the window's set-message call | Term colour |
 | +40 | `0x81029f7c`, the message-wait input poll | The Dangopedia page |
 | +44 | | A word holding the Dangopedia data's offset from itself |
-| +48 | `0x8101afe4`, the save slot's `sprintf` | The English time stamp |
+| +48 | `0x8101afe4`, the save slot's `sprintf` | The time stamp |
+| +52 | | A word holding the offset of the payload's own texts from itself |
 | +56 | A B.W detour at the start of opcode 14 (`0x8102df42`) | Split messages' voice carry |
 | +60 | `0x8102cf84`, opcode 11's voice check | No voice replay on a later box |
 | +64 | `0x8105cf42`, the window's name expansion | A 1 KiB buffer instead of 256 bytes |
@@ -280,7 +288,13 @@ The player names the protagonist, and the patch lets that name be English and up
 
 The engine stores 8 bytes per name in variables 3000 to 3003. The payload's setters and getters add bytes 8 to 15 in 3004 to 3007. The engine's reset and default checks still touch only the first 8 bytes, which stays correct because the English defaults end inside them.
 
-The engine's name expansion `0x8108fd24` has an overflow bug. After each bounded copy, it advances by the source's `strlen`, not by what it copied. Once a name is cut short, the remaining room wraps to about 65,000, and later copies smash the stack. Japanese names never reach it. The payload's `substitute` replaces the function. It also fills `％Ａ` to `％Ｆ`, which the engine builds in Japanese from `mov` immediates, with the English values Steam sets through `SetLocalName`.
+The engine's name expansion `0x8108fd24` has an overflow bug. After each bounded copy, it advances by the source's `strlen`, not by what it copied. Once a name is cut short, the remaining room wraps to about 65,000, and later copies smash the stack. Japanese names never reach it. The payload's `substitute` replaces the function. It also fills `％Ａ` to `％Ｆ`, which the engine builds in Japanese from `mov` immediates, with the values Steam sets through `SetLocalName`.
+
+The builder supplies those values, the honorifics, the save slot's date and the Dangopedia's notice as data after the payload (`struct texts` in `payload/payload.h`). The payload cuts a text that outgrows its buffer, so the build fails first:
+
+- A name may take 31 bytes, because some callers of `substitute` have a 32-byte buffer. An honorific may take 15, after a 16-letter name.
+- The date may be 182 px wide, because the message preview starts right of it. Its buffer holds 128 bytes on the stack of `0x8101ad9a`.
+- The notice may be 794 px wide, which ends it before the screen's edge.
 
 Other name facts:
 
@@ -315,7 +329,7 @@ The entry data is appended to text after the payload. The word at payload `+44` 
 
 ### Dates and labels
 
-Each save slot shows a label and a time stamp, and both need English. A script sets the save label with a string and opcode `01`. The builder writes dates as `April 14 (Mon.)`, from the `dates` section of `translation.json`. Other labels come from its `save_labels` section, or else from the Steam `title()` call that `crates/builder/src/text/labels.rs` names. A label may be at most 215 px wide, because the speaker row starts left of it. The slot's time stamp is a `sprintf` with a year-first format at `0x8101afe4`. `format_save_date` takes the same arguments and writes `Dec 9, 2026`.
+Each save slot shows a label and a time stamp, and both need English. A script sets the save label with a string and opcode `01`. The builder writes dates as `April 14 (Mon.)`, from the `dates` section of `translation.json`. Other labels come from its `save_labels` section, or else from the Steam `title()` call that `crates/builder/src/text/labels.rs` names. A label may be at most 215 px wide, because the speaker row starts left of it. The slot's time stamp is a `sprintf` with a year-first format at `0x8101afe4`. `format_save_date` takes the same arguments and writes `Dec 9, 2026`, in the form that `dates.save_slot` gives.
 
 ### System strings
 
@@ -356,7 +370,7 @@ The conversion rests on these facts:
 - Text stays Unicode until `crates/builder/src/charset.rs` encodes it, which is the one place that picks codes (see [Letters Shift-JIS lacks](#letters-shift-jis-lacks)).
 - Steam's `FontSize` switches mark where a size applies, but Steam computes the size at run time. So a message sized throughout takes the Vita's `\s` size, and a part-sized one takes Steam's places with the Vita's sizes.
 - Speakers go through `#NAMAE`, then through the `speakers` section of `translation.json`. Combined speakers map as a whole first, then part by part.
-- The `lines` section of `translation.json` holds English for messages without a Steam line. Most are the extra parts of messages several characters say at once, which Steam narrates instead. Others are kicks that Steam plays as an effect, so the alignment pairs them with the narration that follows.
+- The `lines` section of the repo's `translation.json` holds English for messages without a Steam line. Most are the extra parts of messages several characters say at once, which Steam narrates instead. Others are kicks that Steam plays as an effect, so the alignment pairs them with the narration that follows.
 - Line `f543ae7:1268` is the store error that ends its script. The alignment pairs it with Steam 6800:1269, which the script before it already shows.
 - `crates/builder/src/text/overrides.tsv` names a Steam line, as `@scene:item`, for messages the alignment can't pair or pairs one off. So Steam's text never enters the repo.
 

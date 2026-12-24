@@ -13,7 +13,7 @@ CFLAGS := -std=c11 -Os -mthumb -march=armv7-a -mfpu=neon -mfloat-abi=hard -fPIC 
 	-ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns -ffunction-sections \
 	-fno-asynchronous-unwind-tables -fno-stack-protector -Wall -Wextra -Werror
 
-OBJS := $(OUT)/entry.o $(OUT)/engine.o $(OUT)/wrap.o $(OUT)/names.o $(OUT)/dango.o $(OUT)/page.o $(OUT)/config.o $(OUT)/date.o $(OUT)/split.o $(OUT)/choice.o
+OBJS := $(OUT)/entry.o $(OUT)/engine.o $(OUT)/wrap.o $(OUT)/names.o $(OUT)/dango.o $(OUT)/page.o $(OUT)/config.o $(OUT)/date.o $(OUT)/split.o $(OUT)/choice.o $(OUT)/texts.o
 
 $(OUT)/payload.bin: $(OUT)/payload.elf
 	$(PREFIX)objcopy -O binary -j .text $< $@

@@ -3,7 +3,8 @@
 //! [`Seen`] reads the `Seen.txt` archive and decompresses its scenes. [`Scene::items`] walks a
 //! scene's bytecode and returns its text lines and choices in code order, with each line's voice,
 //! speaker tag and inline calls. [`Scene::titles`] returns its `title()` strings, which label
-//! save slots. [`names`] reads the speaker name table of `Gameexe.ini`, and
+//! save slots, [`Scene::definitions`] the Dangopedia's entries and [`Scene::local_names`] the names
+//! it gives to characters. [`names`] reads the speaker name table of `Gameexe.ini`, and
 //! [`dangopedia`] the Dangopedia's entries from `dat/dangopedia.dbs`.
 //!
 //! The bytecode walker and the decompression key follow libreallive, part of rlvm, by Peter
@@ -18,7 +19,7 @@ mod seen;
 
 pub use dbs::{Entry, dangopedia};
 pub use gameexe::names;
-pub use scene::{Arg, Choice, Item, Line, Segment};
+pub use scene::{Arg, Choice, Item, Line, Segment, replace_characters};
 pub use seen::{Scene, Seen};
 
 /// Errors from reading `Seen.txt`, walking a scene or reading `dangopedia.dbs`.

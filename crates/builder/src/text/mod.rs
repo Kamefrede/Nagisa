@@ -14,6 +14,7 @@ pub mod insert;
 pub mod labels;
 pub mod overrides;
 pub mod reveal;
+pub mod seen;
 pub mod speakers;
 pub mod translated;
 
@@ -24,20 +25,22 @@ use std::path::{Path, PathBuf};
 
 use font::Pro;
 use psb::Script;
-use reallive::{Item, Seen};
+use reallive::Seen;
 use translation::Translation;
 
 use align::{Steam, TEST_SCRIPTS, align_all};
 use english::Honorifics;
 use insert::{InsertError, Report, Sources};
-use labels::{LabelError, Titles};
+use labels::LabelError;
 use overrides::OverrideError;
+use seen::SeenText;
 use speakers::Speakers;
 use translated::StructureError;
 
 use crate::charset::Charset;
 use crate::split::Fit;
 use crate::strings::{HONORIFICS, SPEAKER_JOINER};
+use crate::wrap::FixedNames;
 
 /// The script archive, as `imgscr.tbl` with its one data file `imgscr00.pak`.
 pub const SCRIPTS: &str = "imgscr";
@@ -114,28 +117,15 @@ pub fn read_steam(
     let read = |path: PathBuf| fs::read(&path).map_err(|source| TextError::Read { path, source });
     let seen = Seen::new(read(steam.join("Seen.txt"))?)?;
     let names = reallive::names(&read(steam.join("Gameexe.ini"))?);
-    let mut steam = Steam::new(scenes(&seen)?, Titles::new(&seen)?, names.clone());
+    let mut steam = Steam::new(SeenText::new(&seen)?, names.clone());
     if let Some(path) = &translation.seen {
-        let read_translated = |seen: Seen| Ok((scenes(&seen)?, Titles::new(&seen)?));
-        let (mut scenes, titles) = Seen::new(read(path.clone())?)
-            .and_then(read_translated)
+        let mut translated = Seen::new(read(path.clone())?)
+            .and_then(|seen| SeenText::new(&seen))
             .map_err(TextError::TranslatedSeen)?;
-        for item in scenes.values_mut().flatten() {
-            item.replace_characters(&translation.characters);
-        }
-        steam.translate(scenes, titles)?;
+        translated.replace_characters(&translation.characters);
+        steam.translate(translated)?;
     }
     Ok((steam, names))
-}
-
-fn scenes(seen: &Seen) -> Result<BTreeMap<u16, Vec<Item>>, reallive::Error> {
-    let mut scenes = BTreeMap::new();
-    for number in seen.scene_numbers() {
-        if let Some(scene) = seen.scene(number)? {
-            scenes.insert(number, scene.items()?);
-        }
-    }
-    Ok(scenes)
 }
 
 /// The Vita scripts with their new text.
@@ -144,6 +134,8 @@ pub struct Inserted {
     /// Every script by archive ID.
     pub scripts: Vec<(u32, Script)>,
     pub report: Report,
+    /// The script the text came from.
+    pub steam: Steam,
     /// The scripts before the text went in.
     japanese: Vec<(u32, Script)>,
 }
@@ -181,19 +173,20 @@ pub fn insert_all(
     Ok(Inserted {
         scripts,
         report,
+        steam,
         japanese,
     })
 }
 
 impl Inserted {
     /// Fits every partial reveal to its new text. `pro` measures which messages split into
-    /// boxes, which show their whole text.
+    /// boxes, which show their whole text, with the values `names` of `％Ａ` to `％Ｄ`.
     ///
     /// # Errors
     ///
     /// Fails when a text with its new pauses is too long for a string literal.
-    pub fn fit_reveals(&mut self, pro: &Pro) -> Result<(), TextError> {
-        let boxes = Fit::new(pro);
+    pub fn fit_reveals(&mut self, pro: &Pro, names: &FixedNames) -> Result<(), TextError> {
+        let boxes = Fit::new(pro, names);
         for ((id, script), (_, japanese)) in self.scripts.iter_mut().zip(&self.japanese) {
             if TEST_SCRIPTS.contains(id) {
                 continue;

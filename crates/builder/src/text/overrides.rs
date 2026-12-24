@@ -1,7 +1,7 @@
 //! English for messages the alignment gives no Steam line, or the wrong one.
 //!
 //! The `lines` section of `translation.json` holds English of our own, for messages Steam has no
-//! line for. `overrides.tsv` names Steam lines instead, for messages the alignment pairs one line
+//! line for. A translation may put any other story message there too. `overrides.tsv` names Steam lines instead, for messages the alignment pairs one line
 //! off, and for name variants whose Steam line the alignment cannot find. Each row is
 //! `script<TAB>message<TAB>@scene:item`: the script's archive ID in hex, the message ID in
 //! decimal, and the Steam line. Lines starting with `#` are comments. Neither file ever holds the
@@ -103,6 +103,18 @@ mod tests {
             overrides.len(),
             translation.lines.len() + steam_lines.len(),
             "a message has both our English and a Steam line"
+        );
+    }
+
+    #[test]
+    fn a_line_of_the_translation_wins_over_a_steam_line() {
+        let (&(script, message), _) = parse(OVERRIDES).unwrap().first_key_value().unwrap();
+        let json =
+            format!(r#"{{"language": "Test", "lines": {{"{script:x}:{message}": "Ours."}}}}"#);
+        let overrides = overrides(&Translation::parse(&json).unwrap()).unwrap();
+        assert_eq!(
+            overrides[&(script, message)],
+            Override::Own("Ours.".to_owned())
         );
     }
 

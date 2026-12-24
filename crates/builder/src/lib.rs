@@ -6,6 +6,7 @@ pub mod dango;
 pub mod eboot;
 pub mod fonts;
 pub mod names;
+pub mod payload;
 pub mod split;
 pub mod strings;
 pub mod text;
@@ -21,6 +22,7 @@ use dango::DangoError;
 use eboot::EbootError;
 use fonts::{FontError, Fonts};
 use names::ClashError;
+use payload::{PayloadError, PayloadTexts};
 use reallive::Seen;
 use split::{Split, SplitError};
 use strings::{SPEAKER_JOINER, StringsError};
@@ -46,6 +48,8 @@ pub enum BuildError {
     Eboot(#[from] EbootError),
     #[error(transparent)]
     Strings(#[from] StringsError),
+    #[error(transparent)]
+    Payload(#[from] PayloadError),
     #[error(transparent)]
     Font(#[from] FontError),
     #[error(transparent)]
@@ -88,6 +92,7 @@ struct Written {
     /// The bytes of each of [`strings::SYSTEM_STRINGS`].
     strings: Vec<Vec<u8>>,
     dangopedia: Vec<dango::Encoded>,
+    payload: PayloadTexts,
     /// What the engine joins the speakers of a message with.
     joiner: Vec<u8>,
     charset: Charset,
@@ -101,18 +106,21 @@ fn write_text(vita: &Path, steam: &Path, translation: &Translation) -> Result<Wr
     let strings = strings::encode(&translation.system, &mut charset)?;
     let entries =
         reallive::dangopedia(&read(steam.join(DANGOPEDIA))?).map_err(BuildError::Dangopedia)?;
-    let dangopedia = dango::encode(&entries, translation, &mut charset)?;
+    let dangopedia = dango::encode(&entries, &text.steam, translation, &mut charset)?;
+    let payload = PayloadTexts::encode(translation, &text.steam, &mut charset)?;
     let joiner = charset
         .encode(translation.system.get(SPEAKER_JOINER)?, &SPEAKER_JOINER)
         .map_err(StringsError::from)?
         .as_bytes()
         .to_vec();
     let fonts = fonts::build(vita, fonts::SHADOW, &charset)?;
-    text.fit_reveals(&fonts.merged)?;
+    payload.check(&fonts.merged)?;
+    text.fit_reveals(&fonts.merged, &payload.names)?;
     Ok(Written {
         text,
         strings,
         dangopedia,
+        payload,
         joiner,
         charset,
         fonts,
@@ -136,7 +144,8 @@ fn read(path: PathBuf) -> Result<Vec<u8>, BuildError> {
 /// Fails when an input does not read, the license does not decrypt the eboot, the font can't draw
 /// a text's characters, a story message does not split into boxes that fit the message window, a
 /// choice does not fit the screen (`wrap::choice`), a speaker plate keeps Japanese or does not fit
-/// its tab or the save preview (`wrap::plate`), or an output does not write.
+/// its tab or the save preview (`wrap::plate`), a text of the payload does not fit (`payload`), or
+/// an output does not write.
 pub fn build(
     vita: &Path,
     steam: &Path,
@@ -152,13 +161,14 @@ pub fn build(
         },
         strings,
         dangopedia,
+        payload,
         joiner,
         charset,
         fonts,
     } = write_text(vita, steam, translation)?;
-    let splits = split::split(&mut scripts, &fonts.merged)?;
+    let splits = split::split(&mut scripts, &fonts.merged, &payload.names)?;
     let longest = vec![wrap::widest_letter(&fonts.merged); NAME_MAX];
-    let longest_names = wrap::widest_names(&longest, &fonts.merged);
+    let longest_names = wrap::widest_names(&longest, &payload.names, &fonts.merged);
     for choice in wrap::choice::choices(&scripts, &fonts.merged, longest_names) {
         choice.check()?;
     }
@@ -181,6 +191,7 @@ pub fn build(
         &read(license.to_owned())?,
         &clashes,
         &dangopedia,
+        &payload.data()?,
         &strings,
     )?;
     let eboot_path = out.join("eboot.bin");

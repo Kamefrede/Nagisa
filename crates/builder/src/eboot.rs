@@ -30,7 +30,8 @@ const ADV_INPUT_HOOK: u32 = PAYLOAD_BASE + 40;
 /// The word `payload/entry.S` keeps for the Dangopedia data's offset from the word itself.
 const DANGO_DATA_SLOT: u32 = PAYLOAD_BASE + 44;
 const SAVE_DATE_HOOK: u32 = PAYLOAD_BASE + 48;
-// PAYLOAD_BASE + 52 is free.
+/// The same for the offset of the payload's own texts.
+const TEXTS_SLOT: u32 = PAYLOAD_BASE + 52;
 const END_MESSAGE_HOOK: u32 = PAYLOAD_BASE + 56;
 const VOICE_IDLE_HOOK: u32 = PAYLOAD_BASE + 60;
 const WINDOW_MESSAGE_HOOK: u32 = PAYLOAD_BASE + 64;
@@ -236,7 +237,8 @@ pub enum EbootError {
 ///
 /// Decrypts the player's NPDRM `eboot.bin` with their `NoNpDrm` license, adds the payload and
 /// sets up English name entry, with `clashes` as the names it warns about, replaces the eboot's
-/// own strings with `strings` (`strings::encode`), and adds the Dangopedia data (`dango::data`).
+/// own strings with `strings` (`strings::encode`), and adds the Dangopedia data (`dango::data`) and
+/// the payload's own `texts` (`payload::PayloadTexts::data`).
 ///
 /// # Errors
 ///
@@ -247,6 +249,7 @@ pub fn patch(
     license: &[u8],
     clashes: &Clashes,
     dangopedia: &[u8],
+    texts: &[u8],
     strings: &[Vec<u8>],
 ) -> Result<Vec<u8>, EbootError> {
     let mut elf = Elf::parse(&eboot::decrypt(self_file, license)?)?;
@@ -328,13 +331,10 @@ pub fn patch(
         MINOR_SLOTS,
     )?;
     replace_strings(&mut elf, strings)?;
-    let data = elf.append_to_text(dangopedia)?;
-    replace(
-        &mut elf,
-        DANGO_DATA_SLOT,
-        &[0; 4],
-        &(data - DANGO_DATA_SLOT).to_le_bytes(),
-    )?;
+    for (slot, data) in [(DANGO_DATA_SLOT, dangopedia), (TEXTS_SLOT, texts)] {
+        let at = elf.append_to_text(data)?;
+        replace(&mut elf, slot, &[0; 4], &(at - slot).to_le_bytes())?;
+    }
     Ok(elf.to_fself())
 }
 

@@ -19,8 +19,8 @@
  * The page takes the place of the message-wait input poll, so the message neither advances nor
  * reacts while the page shows. The page draws over the message window, which stays as it was.
  *
- * When an entry unlocks, the notice "Dangopedia term added:" and the entry's title show at the
- * top left for a few seconds, as on Steam, unless the player turned notices off.
+ * When an entry unlocks, a notice and the entry's title show at the top left for a few seconds,
+ * as on Steam, unless the player turned notices off.
  *
  * The art is two images the patch adds to imgsys (crates/images/src/dango.rs). The text is
  * engine text sprites of the page's own, one per line. The builder breaks the lines
@@ -197,8 +197,6 @@ static const char TITLE_SIZE[] = "\\s88";
 static const char BODY_SIZE[] = "\\s70";
 static const char NOTICE_SIZE[] = "\\s70";
 static const char NOTICE_TERM_SIZE[] = "\\s84";
-/* Steam's unlock notice, scene 9820. */
-static const char NOTICE[] = "Dangopedia term added:";
 /* A wrap width past any line, so the engine never breaks one. */
 #define NO_WRAP 940
 #define LINE_MAX 256
@@ -270,10 +268,9 @@ static void set_bit(unsigned *bits, int id, int on)
         bits[id >> 5] &= ~(1u << (id & 31));
 }
 
-static int append(char *to, int at, const char *text)
+static int append_line(char *to, int at, const char *text)
 {
-    while (*text && at < LINE_MAX - 1)
-        to[at++] = *text++;
+    at = append(to, LINE_MAX, at, text);
     to[at] = 0;
     return at;
 }
@@ -392,11 +389,11 @@ static void set_line(const struct state *s, const struct line *line, const char 
                      const char *text, float x, float y)
 {
     char sized[LINE_MAX];
-    int n = append(sized, 0, size);
+    int n = append_line(sized, 0, size);
     /* The size escape's digits would run into a digit that follows. */
     if (*text >= '0' && *text <= '9')
-        n = append(sized, n, " ");
-    append(sized, n, text);
+        n = append_line(sized, n, " ");
+    append_line(sized, n, text);
     text_sprite(renderer_of(s), line->fill, line->shadow, 0, 0, NO_WRAP, sized, -1, -1, 0);
     for (int i = 0; i < 2; i++) {
         void *sprite = i ? line->shadow : line->fill;
@@ -806,14 +803,14 @@ static void notify(struct state *s, struct page *p, int id)
         p->notice_built = 1;
     }
     char term[LINE_MAX];
-    int n = append(term, 0, "\"");
+    int n = append_line(term, 0, "\"");
     for (int i = 0; i < entry->title_lines; i++) {
         if (i)
-            n = append(term, n, " ");
-        n = append(term, n, line_of(entry->title, i));
+            n = append_line(term, n, " ");
+        n = append_line(term, n, line_of(entry->title, i));
     }
-    append(term, n, "\"");
-    set_line(s, &p->notice, NOTICE_SIZE, NOTICE, NOTICE_X, NOTICE_Y);
+    append_line(term, n, "\"");
+    set_line(s, &p->notice, NOTICE_SIZE, text_of(texts()->notice), NOTICE_X, NOTICE_Y);
     set_line(s, &p->notice_term, NOTICE_TERM_SIZE, term, NOTICE_X, NOTICE_TERM_Y);
     colour_line(&p->notice_term, TERM_RED, TERM_GREEN, TERM_BLUE);
     text_flush(renderer_of(s));

@@ -52,14 +52,6 @@ static void store(const short *variables, const char *name, void *context)
     }
 }
 
-/* Copies text into dst from `at` on, keeping room for the NUL. Returns the new end. */
-static int append(char *dst, int size, int at, const char *text)
-{
-    while (*text && at < size - 1)
-        dst[at++] = *text++;
-    return at;
-}
-
 /* Reads a name into dst, NUL-terminated within size, or the default when it is empty. */
 static void load(const short *variables, const char *fallback, char *dst, int size, void *context)
 {
@@ -112,18 +104,9 @@ int check_name(void *task, const char *name)
 /* ％Ａ–％Ｄ: the names Steam sets with SetLocalName at the same story points. */
 static const char *fixed_name(int token, int selector)
 {
-    switch (token) {
-    case 0:
-        return selector == 0 ? "Girl" : selector == 1 ? "Furukawa" : selector == 2 ? "Nagisa" : "";
-    case 1:
-        return selector == 0 ? "Man" : selector == 1 ? "Akio" : "";
-    case 2:
-        return selector == 0 ? "Furukawa" : selector == 1 ? "Nagisa" : "";
-    case 3:
-        return selector == 0 ? "Ibuki-san" : selector == 1 ? "Ibuki-sensei" : "";
-    default:
-        return "";
-    }
+    return selector >= 0 && selector < FIXED_NAME_VALUES
+        ? text_of(texts()->fixed_names[token][selector])
+        : "";
 }
 
 /*
@@ -157,13 +140,13 @@ int substitute(char *dst, int size, const char *src, int expand, void *context)
             out = append(dst, size, out, surname);
         } else if (in[1] == SJIS_ASTERISK_TRAIL && expand && token == 1) {
             out = append(dst, size, out, given);
-        } else if (in[1] == SJIS_PERCENT_TRAIL && token >= 0 && token <= 3) {
+        } else if (in[1] == SJIS_PERCENT_TRAIL && token >= 0 && token < FIXED_NAMES) {
             out = append(dst, size, out, fixed_name(token, selectors[token]));
-        } else if (in[1] == SJIS_PERCENT_TRAIL && token >= 4) {
+        } else if (in[1] == SJIS_PERCENT_TRAIL && token >= FIXED_NAMES) {
             /* ％Ｅ: Nagisa's form of address for the protagonist, ％Ｆ: Sanae's. */
             int by_given = selectors[token] == 1;
             out = append(dst, size, out, by_given ? given : surname);
-            out = append(dst, size, out, by_given && token == 4 ? "-kun" : "-san");
+            out = append(dst, size, out, text_of(by_given && token == 4 ? texts()->kun : texts()->san));
         } else {
             int bytes = is_lead_byte(in[0]) && in[1] ? 2 : 1;
             if (out + bytes >= size)

@@ -29,10 +29,15 @@ fn the_folder_may_hold_either_file_or_none() {
     assert_eq!(both.language, "Test");
     assert_eq!(both.system.get("yes").unwrap(), "Oui");
     assert!(both.untranslated.contains(&"speakers.Nagisa".to_owned()));
-    assert!(
-        !both
-            .untranslated
-            .contains(&"save_labels.prologue".to_owned()),
-        "the labels come from the translated Seen.txt"
-    );
+    assert!(both.untranslated.contains(&"system.no".to_owned()));
+    for entry in [
+        "save_labels.prologue",
+        "glossary.1.term",
+        "system.name_girl",
+    ] {
+        assert!(
+            !both.untranslated.contains(&entry.to_owned()),
+            "the translated Seen.txt has {entry}"
+        );
+    }
 }

@@ -44,8 +44,11 @@ dango_data_offset:              @ payload base + 44
     .global entry_save_date
 entry_save_date:                @ payload base + 48
     b.w format_save_date
-@ Free.
-    .word 0                     @ payload base + 52
+@ The offset of the payload's own texts from this word, also from the builder.
+    .global texts_offset
+    .hidden texts_offset
+texts_offset:                   @ payload base + 52
+    .word 0
 @ For split messages, a detour from the start of opcode 14's method and opcode 11's voice check.
 @ Then the window's name expansion, which takes the longest messages.
     .global entry_end_message

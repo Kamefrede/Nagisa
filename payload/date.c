@@ -1,22 +1,29 @@
 /*
- * The save slot's time stamp in English. The save and load screens print it with
+ * The save slot's time stamp. The save and load screens print it with
  * sprintf(dst, "%04d/%2d/%2d\\n  %02d:%02d:%02d", ...) at 0x8101afe4. That call comes here
- * instead, with the same arguments, and writes "Dec 9, 2026\\n  15:43:26". The text sprite
- * reads the two characters \n as a line break.
+ * instead, with the same arguments, and writes the builder's form of the date, as in
+ * "Dec 9, 2026\\n  15:43:26". The text sprite reads the two characters \n as a line break.
  */
 
 #include "payload.h"
 
-static const char MONTHS[12][4] = {
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-};
+/* The caller's stack buffer, from sp + 40 to the next one at sp + 168. */
+#define STAMP_MAX 128
+#define NUMBER_MAX 5
+
+/* The parts of the date in texts.save_date. */
+#define DATE_MONTH 1
+#define DATE_DAY 2
+#define DATE_YEAR 3
 
 /*
- * Writes value, 0-9999, in decimal with at least digits digits. Returns the new end. Repeated
- * subtraction, because the payload has no division routine.
+ * Appends value, 0-9999, to the stamp in decimal with at least digits digits. Returns the new
+ * end. Repeated subtraction, because the payload has no division routine.
  */
-static char *number(char *out, int value, int digits)
+static int append_number(char *dst, int at, int value, int digits)
 {
+    char number[NUMBER_MAX];
+    int n = 0;
     static const int POWERS[4] = {1000, 100, 10, 1};
     int started = 0;
     for (int i = 0; i < 4; i++) {
@@ -27,33 +34,40 @@ static char *number(char *out, int value, int digits)
         }
         started = started || digit != '0' || 4 - i <= digits;
         if (started)
-            *out++ = digit;
+            number[n++] = digit;
     }
-    return out;
+    number[n] = 0;
+    return append(dst, STAMP_MAX, at, number);
 }
 
 int format_save_date(char *dst, const char *format, int year, int month, int day, int hour,
                      int minute, int second)
 {
     (void)format;
-    char *out = dst;
-    const char *name = month >= 1 && month <= 12 ? MONTHS[month - 1] : "???";
-    while (*name)
-        *out++ = *name++;
-    *out++ = ' ';
-    out = number(out, day, 1);
-    *out++ = ',';
-    *out++ = ' ';
-    out = number(out, year, 4);
-    *out++ = '\\';
-    *out++ = 'n';
-    *out++ = ' ';
-    *out++ = ' ';
-    out = number(out, hour, 2);
-    *out++ = ':';
-    out = number(out, minute, 2);
-    *out++ = ':';
-    out = number(out, second, 2);
-    *out = 0;
-    return (int)(out - dst);
+    const struct texts *t = texts();
+    int n = 0;
+    for (const char *date = text_of(t->save_date); *date; date++) {
+        switch (*date) {
+        case DATE_MONTH:
+            n = append(dst, STAMP_MAX, n,
+                       month >= 1 && month <= MONTHS ? text_of(t->short_months[month - 1]) : "???");
+            break;
+        case DATE_DAY:
+            n = append_number(dst, n, day, 1);
+            break;
+        case DATE_YEAR:
+            n = append_number(dst, n, year, 4);
+            break;
+        default:
+            n = append(dst, STAMP_MAX, n, (const char[]){*date, 0});
+        }
+    }
+    n = append(dst, STAMP_MAX, n, "\\n  ");
+    n = append_number(dst, n, hour, 2);
+    n = append(dst, STAMP_MAX, n, ":");
+    n = append_number(dst, n, minute, 2);
+    n = append(dst, STAMP_MAX, n, ":");
+    n = append_number(dst, n, second, 2);
+    dst[n] = 0;
+    return n;
 }
