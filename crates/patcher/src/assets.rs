@@ -9,6 +9,8 @@ use images::{Output, Target};
 use native::{MovieError, Recipe};
 use translation::{Texts, Translation};
 
+use crate::{Movie, Steam};
+
 /// The opening of `docs/technical.md#the-opening`: Steam's karaoke `op00_kfx.wmv` on the Vita's
 /// timeline and framing ([`opening::FILTERS`]), in the Vita original's x264 shape at 6,000 kbit/s.
 pub const OPENING: Recipe<'static> = Recipe {
@@ -63,8 +65,9 @@ pub enum AssetError {
     Write { path: PathBuf, source: io::Error },
 }
 
-/// Builds every patched file of `rePatch/PCSG00415` into `out`, an empty folder. `vita` and
-/// `steam` are the verified game folders and `license` the player's `NoNpDrm` license file.
+/// Builds every patched file of `rePatch/PCSG00415` into `out`, an empty folder. `vita` is the
+/// verified game folder, `steam` the verified Steam folder with the translator's pictures and movies,
+/// and `license` the player's `NoNpDrm` license file.
 /// `translation` holds the text that isn't the Steam release's.
 ///
 /// The opening and ending movies encode on their own threads while the rest builds. `on_step`
@@ -75,7 +78,7 @@ pub enum AssetError {
 /// When any part fails to build or write.
 pub fn build(
     vita: &Path,
-    steam: &Path,
+    steam: &Steam,
     license: &Path,
     translation: &Translation,
     out: &Path,
@@ -86,27 +89,21 @@ pub fn build(
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
             on_step("Opening movie. This is one of the two longest steps.");
-            build_opening(vita, steam, &translation.opening_cards, out)?;
+            match &steam.overrides().opening {
+                Some(movie) => replace_movie(movie, opening::FRAME_COUNT, vita, "op00.mp4", out)
+                    .map_err(AssetError::Opening)?,
+                None => build_opening(vita, steam.dir(), &translation.opening_cards, out)?,
+            }
             on_step("Opening movie done");
             Ok::<(), AssetError>(())
         });
         let ending = scope.spawn(|| {
             on_step("Ending movie. This is one of the two longest steps.");
-            let movie = ending::Movie::new(steam, &credits)?;
-            let frames = native::Frames {
-                width: ending::FRAME_SIZE.0,
-                height: ending::FRAME_SIZE.1,
-                frame_duration: ending::FRAME_DURATION,
-                count: ending::FRAME_COUNT,
-                draw: &|index, rgb| movie.draw(index, rgb),
-            };
-            native::encode_frames(
-                &frames,
-                &vita.join("ed00.mp4"),
-                &out.join("ed00.mp4"),
-                &ENDING,
-            )
-            .map_err(AssetError::EndingMovie)?;
+            match &steam.overrides().ending {
+                Some(movie) => replace_movie(movie, ending::FRAME_COUNT, vita, "ed00.mp4", out)
+                    .map_err(AssetError::EndingMovie)?,
+                None => build_ending(vita, steam, &credits, out)?,
+            }
             on_step("Ending movie done");
             Ok::<(), AssetError>(())
         });
@@ -120,6 +117,52 @@ pub fn build(
             .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
         rest.and(opening).and(ending)
     })
+}
+
+/// Encodes the translator's `movie` as the game's `name`, `frames` frames long, with the game's
+/// own sound.
+fn replace_movie(
+    movie: &Movie,
+    frames: usize,
+    vita: &Path,
+    name: &str,
+    out: &Path,
+) -> Result<(), MovieError> {
+    let recipe = Recipe {
+        filters: &movie.filters(frames),
+        ..OPENING
+    };
+    native::encode_movie(
+        &movie.path,
+        &vita.join(name),
+        &out.join(name),
+        &recipe,
+        &|_, _| {},
+    )
+}
+
+/// Encodes `ed00.mp4` from the frames the `ending` crate draws.
+fn build_ending(
+    vita: &Path,
+    steam: &Steam,
+    credits: &ending::Credits,
+    out: &Path,
+) -> Result<(), AssetError> {
+    let movie = ending::Movie::new(&steam.art(), credits)?;
+    let frames = native::Frames {
+        width: ending::FRAME_SIZE.0,
+        height: ending::FRAME_SIZE.1,
+        frame_duration: ending::FRAME_DURATION,
+        count: ending::FRAME_COUNT,
+        draw: &|index, rgb| movie.draw(index, rgb),
+    };
+    native::encode_frames(
+        &frames,
+        &vita.join("ed00.mp4"),
+        &out.join("ed00.mp4"),
+        &ENDING,
+    )
+    .map_err(AssetError::EndingMovie)
 }
 
 /// Encodes `op00.mp4` with new name cards: one pass over the movie rebuilds the band
@@ -167,7 +210,7 @@ const _: () = assert!(builder::wrap::choice::CHOICE_LINES_MAX == images::choice:
 
 fn build_text_eboot_and_images(
     vita: &Path,
-    steam: &Path,
+    steam: &Steam,
     license: &Path,
     translation: &Translation,
     credits: &ending::Credits,
@@ -175,17 +218,18 @@ fn build_text_eboot_and_images(
     on_step: &impl Fn(&str),
 ) -> Result<(), AssetError> {
     on_step("Text and game code");
-    let built = builder::build(vita, steam, license, translation, out)?;
+    let built = builder::build(vita, steam.dir(), license, translation, out)?;
     let mut archives = built.archives;
 
     on_step("Images");
-    for converted in images::convert_all(vita, steam)? {
+    let art = steam.art();
+    for converted in images::convert_all(vita, &art)? {
         let plan = &converted.plan;
         replace(&mut archives, plan.archive, plan.id, &converted.image)?;
     }
     let manual = out.join(MANUAL);
     fs::create_dir_all(&manual).map_err(write_error(&manual))?;
-    for rendered in images::render_all(vita, steam, translation)? {
+    for rendered in images::render_all(vita, steam.dir(), translation)? {
         match (rendered.spec.target, &rendered.output) {
             (Target::Archive { archive, id }, Output::Archive(image)) => {
                 replace(&mut archives, archive, id, image)?;
@@ -197,7 +241,7 @@ fn build_text_eboot_and_images(
             _ => unreachable!("render_all outputs each target in its own kind"),
         }
     }
-    for (id, image) in images::dango::files(vita, steam, translation)? {
+    for (id, image) in images::dango::files(vita, &art, translation)? {
         replace(&mut archives, "imgsys", id, &image)?;
     }
     for item in &credits.images {

@@ -214,7 +214,7 @@ pub fn write_patch(
     fs::create_dir_all(staging).map_err(io_error(staging))?;
     assets::build(
         game.dir(),
-        steam.dir(),
+        steam,
         license.path(),
         translation,
         staging,

@@ -12,8 +12,11 @@
 //!
 //! Text can carry the Vita's button icons, which [`icon`] cuts from the game at patch time.
 //!
+//! [`SteamArt`] hands out Steam's pictures, or the translator's that replace them.
+//!
 //! [`dango::art`] builds the Dangopedia page, which has no Vita original, from Steam's page art.
 
+mod art;
 pub mod choice;
 pub mod dango;
 mod erase;
@@ -28,7 +31,8 @@ mod text;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub use map::{Action, Plan, Region, SourceRect, plans};
+pub use art::{OverrideError, SteamArt};
+pub use map::{Action, CutPicture, Plan, Region, SourceRect, cut_pictures, plans};
 pub use raster::{Rgba, downscale, to_f64, to_u8};
 pub use render::{Output, Rendered, render, render_all, render_specs};
 pub use spec::{
@@ -73,6 +77,12 @@ pub enum Error {
         #[source]
         source: g00::Error,
     },
+    #[error("{}: {source}", path.display())]
+    Png {
+        path: PathBuf,
+        #[source]
+        source: png::DecodingError,
+    },
     #[error("{table} line {line}: {reason}")]
     Spec {
         table: &'static str,
@@ -107,12 +117,12 @@ pub struct Converted {
 
 /// Converts every `scale` image of the table.
 ///
-/// `vita_dir` is the decrypted `PCSG00415` folder and `steam_dir` the Steam `CLANNAD` folder.
+/// `vita_dir` is the decrypted `PCSG00415` folder and `art` holds the Steam pictures.
 ///
 /// # Errors
 ///
 /// Fails when a file is missing or corrupt, or the table doesn't fit an image.
-pub fn convert_all(vita_dir: &Path, steam_dir: &Path) -> Result<Vec<Converted>, Error> {
+pub fn convert_all(vita_dir: &Path, art: &SteamArt) -> Result<Vec<Converted>, Error> {
     let mut archives: HashMap<&'static str, tblpak::Archive> = HashMap::new();
     let mut sources: HashMap<&'static str, Rgba> = HashMap::new();
     let mut converted = Vec::new();
@@ -142,7 +152,7 @@ pub fn convert_all(vita_dir: &Path, steam_dir: &Path) -> Result<Vec<Converted>, 
         })?;
         for region in &plan.regions {
             if !sources.contains_key(region.g00) {
-                sources.insert(region.g00, load_g00(steam_dir, region.g00)?);
+                sources.insert(region.g00, art.load(region.g00)?);
             }
         }
         let image = convert(&plan, &original, &sources)?;
@@ -153,17 +163,6 @@ pub fn convert_all(vita_dir: &Path, steam_dir: &Path) -> Result<Vec<Converted>, 
         });
     }
     Ok(converted)
-}
-
-fn load_g00(steam_dir: &Path, name: &'static str) -> Result<Rgba, Error> {
-    let path = steam_dir.join("g00").join(format!("{name}.g00"));
-    let bytes = std::fs::read(&path).map_err(|source| Error::Io { path, source })?;
-    let image = g00::G00::decode(&bytes).map_err(|source| Error::G00 { name, source })?;
-    Ok(Rgba::from_bytes(
-        usize::from(image.width),
-        usize::from(image.height),
-        &image.rgba,
-    ))
 }
 
 /// Builds the new image for one `scale` plan from the original and the decoded g00 canvases.

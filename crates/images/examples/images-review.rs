@@ -5,12 +5,13 @@
 //! Each pair shows the original Vita image on the left and the new one on the right, over a
 //! blue-grey backdrop. `index.md` lists every sheet and whether it is free of story content.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
-use images::{Converted, Rgba, downscale};
+use images::{Converted, Rgba, SteamArt, downscale};
 
 const BACKDROP: [u8; 4] = [90, 90, 130, 255];
 const SEPARATOR: [u8; 4] = [20, 20, 20, 255];
@@ -34,7 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         PathBuf::from,
     );
-    let converted = images::convert_all(&vita, &steam)?;
+    let converted = images::convert_all(&vita, &SteamArt::new(&steam, BTreeMap::new()))?;
 
     let mut families: Vec<&str> = converted.iter().map(|item| item.plan.family).collect();
     families.dedup();

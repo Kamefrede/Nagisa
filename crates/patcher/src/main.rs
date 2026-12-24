@@ -106,11 +106,13 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<(), String> {
-    let translation = load_translation()?;
-    let Some(choices) = choose(cli)? else {
+    let folder = translation_folder()?;
+    let translation = load_translation(&folder)?;
+    let Some(mut choices) = choose(cli)? else {
         println!("Cancelled. Nothing was written.");
         return Ok(());
     };
+    choices.steam = load_overrides(choices.steam, &folder)?;
 
     let started = Instant::now();
     let work = tempfile::Builder::new()
@@ -189,12 +191,16 @@ fn find_license(vita: &Vita, given: Option<PathBuf>) -> Result<Option<License>, 
         .map_err(|error| error.to_string())
 }
 
-/// The text of the `translation` folder next to the patcher, or the English in the patcher.
-fn load_translation() -> Result<Translation, String> {
+/// The `translation` folder next to the patcher, which may be missing.
+fn translation_folder() -> Result<PathBuf, String> {
     let patcher = std::env::current_exe()
         .map_err(|error| format!("Couldn't find the patcher's own folder: {error}."))?;
-    let folder = patcher.with_file_name("translation");
-    let translation = Translation::load(&folder).map_err(|error| error.to_string())?;
+    Ok(patcher.with_file_name("translation"))
+}
+
+/// The text of the translation in `folder`, or the English in the patcher.
+fn load_translation(folder: &Path) -> Result<Translation, String> {
+    let translation = Translation::load(folder).map_err(|error| error.to_string())?;
     println!("Language: {}", translation.language);
     if let Some(seen) = &translation.seen {
         println!("Story text: {}", seen.display());
@@ -203,6 +209,27 @@ fn load_translation() -> Result<Translation, String> {
         println!("{notice}");
     }
     Ok(translation)
+}
+
+/// Adds the translation's own pictures and movies to `steam`, and says which there are.
+fn load_overrides(steam: Steam, translation: &Path) -> Result<Steam, String> {
+    let steam = steam
+        .with_overrides(&translation.join("overrides"))
+        .map_err(|problems| {
+            let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
+            lines.join("\n")
+        })?;
+    let pictures = steam.overrides().pictures.len();
+    if pictures > 0 {
+        println!("The translation's own pictures: {pictures}");
+    }
+    for movie in steam.overrides().movies() {
+        println!("The translation's own movie: {}", movie.path.display());
+        if movie.has_audio {
+            println!("  Its sound is ignored. The patch keeps the game's own.");
+        }
+    }
+    Ok(steam)
 }
 
 /// Says how many texts stay in English, with a few of them.

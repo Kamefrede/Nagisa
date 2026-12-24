@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use images::{Action, Operation, Output, Rect, Step, Target, plans};
+use images::{Action, Operation, Output, Rect, SteamArt, Step, Target, plans};
 use translation::Translation;
 
 const INVENTORY: &str = include_str!("../../../research/image-inventory.tsv");
@@ -102,7 +102,7 @@ fn every_mapped_image_converts_and_round_trips() {
         eprintln!("skipped: CLANNADVITA_VITA_DIR or CLANNADVITA_STEAM_DIR is not set");
         return;
     };
-    let converted = images::convert_all(&vita, &steam).unwrap();
+    let converted = images::convert_all(&vita, &SteamArt::new(&steam, BTreeMap::new())).unwrap();
     assert_eq!(converted.len(), 170);
     for item in &converted {
         let (plan, original, image) = (&item.plan, &item.original, &item.image);
@@ -340,8 +340,12 @@ fn the_dangopedia_art_builds_from_steam_art() {
         eprintln!("skipped: CLANNADVITA_VITA_DIR or CLANNADVITA_STEAM_DIR is not set");
         return;
     };
-    let [(page_id, page), (parts_id, parts)] =
-        images::dango::files(&vita, &steam, &Translation::english().unwrap()).unwrap();
+    let [(page_id, page), (parts_id, parts)] = images::dango::files(
+        &vita,
+        &SteamArt::new(&steam, BTreeMap::new()),
+        &Translation::english().unwrap(),
+    )
+    .unwrap();
     assert_eq!(
         page_id,
         tblpak::path_id(images::dango::PAGE_PATH.as_bytes())

@@ -89,12 +89,13 @@ The English also needed new game code:
 
 ## Other languages
 
-The patcher can build the patch in another language. It reads a folder called `translation` next to the executable, with either or both of these files:
+The patcher can build the patch in another language. It reads a folder called `translation` next to the executable, with any of these:
 
 - `translation.json` translates the menus, images, manual, credits and names. Its `lines` section can also replace any story message. Copy the repo's [`translation.json`](translation/translation.json) and change its texts. What you leave blank stays in English.
 - `Seen.txt` is the story script of a fan translation for the Steam release. You still need your unmodified Steam copy.
+- `overrides/` holds your own versions of Steam's pictures, and of the opening and ending movies.
 
-[The technical notes](docs/technical.md#the-translation-folder) describe both files.
+[The technical notes](docs/technical.md#the-translation-folder) describe them.
 
 ## Known limitations
 

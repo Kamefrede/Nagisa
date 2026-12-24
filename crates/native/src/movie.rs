@@ -10,6 +10,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::ptr;
+use std::time::Duration;
 
 use ffmpeg_sys_next as ff;
 
@@ -377,6 +378,108 @@ pub fn probe(path: &Path) -> Result<Vec<StreamInfo>, MovieError> {
     Ok(streams)
 }
 
+/// What [`inspect`] finds in a movie file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MovieInfo {
+    /// The picture's width and height in pixels.
+    pub size: (i32, i32),
+    /// The width over the height the picture shows at, which differs from the pixels' when they
+    /// aren't square.
+    pub aspect: f64,
+    pub duration: Duration,
+    /// Whether the file says which YUV matrix, such as BT.709's, its colours use.
+    pub has_matrix: bool,
+    pub has_audio: bool,
+}
+
+/// Reads the shape of the movie at `path`, and decodes its first frame to prove that it can be.
+///
+/// # Errors
+///
+/// Fails when the path can't be passed to ffmpeg, the file has no video stream, or its first frame
+/// doesn't decode.
+pub fn inspect(path: &Path) -> Result<MovieInfo, MovieError> {
+    // The error says what is wrong, so ffmpeg needn't.
+    // SAFETY: sets a global integer that ffmpeg reads before each message.
+    unsafe { ff::av_log_set_level(ff::AV_LOG_QUIET) };
+    let (input, stream_index, decoder) = open_decoder(path)?;
+    let source = stream(&input, usize::try_from(stream_index).unwrap_or_default());
+    let mut frame = Frame::new()?;
+    decode_first(&input, stream_index, &decoder, &mut frame)?;
+    // SAFETY: the frame is filled, and the stream belongs to the open input. These fields are
+    // plain data.
+    let (size, aspect, has_matrix) = unsafe {
+        let raw = frame.as_ptr();
+        let pixel = ff::av_guess_sample_aspect_ratio(input.as_ptr(), source, raw);
+        let pixel_aspect = if pixel.num > 0 && pixel.den > 0 {
+            f64::from(pixel.num) / f64::from(pixel.den)
+        } else {
+            1.0
+        };
+        let size = ((*raw).width, (*raw).height);
+        (
+            size,
+            f64::from(size.0) * pixel_aspect / f64::from(size.1),
+            (*raw).colorspace != ff::AVColorSpace::AVCOL_SPC_UNSPECIFIED,
+        )
+    };
+    // SAFETY: the stream and the input are open, and the rest is arithmetic.
+    let microseconds = unsafe {
+        if (*source).duration == ff::AV_NOPTS_VALUE {
+            (*input.as_ptr()).duration
+        } else {
+            ff::av_rescale_q((*source).duration, (*source).time_base, ff::AV_TIME_BASE_Q)
+        }
+    };
+    let has_audio = (0..stream_count(&input)).any(|index| {
+        // SAFETY: `index` is below the stream count, and the parameters are plain data.
+        let kind = unsafe { (*(*stream(&input, index)).codecpar).codec_type };
+        kind == ff::AVMediaType::AVMEDIA_TYPE_AUDIO
+    });
+    Ok(MovieInfo {
+        size,
+        aspect,
+        duration: Duration::from_micros(u64::try_from(microseconds).unwrap_or_default()),
+        has_matrix,
+        has_audio,
+    })
+}
+
+/// Decodes the first frame of stream `stream_index` into `frame`.
+fn decode_first(
+    input: &InputFormat,
+    stream_index: c_int,
+    decoder: &CodecContext,
+    frame: &mut Frame,
+) -> Result<(), MovieError> {
+    let mut packet = Packet::new()?;
+    loop {
+        let more = read_packet(input, &mut packet)?;
+        // SAFETY: the packet is empty, or `av_read_frame` filled it.
+        if more && unsafe { (*packet.as_ptr()).stream_index } != stream_index {
+            packet.unref();
+            continue;
+        }
+        let sent = if more {
+            packet.as_ptr().cast_const()
+        } else {
+            ptr::null()
+        };
+        // SAFETY: the decoder is open; a null packet starts draining it.
+        check(
+            unsafe { ff::avcodec_send_packet(decoder.as_ptr(), sent) },
+            "avcodec_send_packet",
+        )?;
+        packet.unref();
+        // SAFETY: the decoder is open and the frame is owned.
+        let received = unsafe { ff::avcodec_receive_frame(decoder.as_ptr(), frame.as_ptr()) };
+        if !(more && received == ff::AVERROR(ff::EAGAIN)) {
+            check(received, "avcodec_receive_frame")?;
+            return Ok(());
+        }
+    }
+}
+
 fn stream_count(input: &InputFormat) -> usize {
     // SAFETY: the format context is open; the field is plain data.
     usize::try_from(unsafe { (*input.as_ptr()).nb_streams }).unwrap_or_default()
@@ -427,6 +530,24 @@ fn open_stream(
     Ok((input, index, codec))
 }
 
+/// Opens `video` and a decoder for its best video stream, returning the stream's index too.
+fn open_decoder(video: &Path) -> Result<(InputFormat, c_int, CodecContext), MovieError> {
+    let (input, stream_index, codec) = open_stream(video, StreamKind::Video)?;
+    let source = stream(&input, usize::try_from(stream_index).unwrap_or_default());
+    let decoder = CodecContext::new(codec)?;
+    // SAFETY: the context is unopened and the parameters belong to the open input.
+    check(
+        unsafe { ff::avcodec_parameters_to_context(decoder.as_ptr(), (*source).codecpar) },
+        "avcodec_parameters_to_context",
+    )?;
+    // SAFETY: the context was allocated for `codec`, and no options are passed.
+    check(
+        unsafe { ff::avcodec_open2(decoder.as_ptr(), codec, ptr::null_mut()) },
+        "avcodec_open2 (video decoder)",
+    )?;
+    Ok((input, stream_index, decoder))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Pass {
     First,
@@ -464,19 +585,8 @@ fn encode_pass(
     muxer: Option<&mut Muxer>,
     edit: &mut dyn FnMut(usize, &mut Yuv420),
 ) -> Result<(), MovieError> {
-    let (input, stream_index, codec) = open_stream(video, StreamKind::Video)?;
+    let (input, stream_index, decoder) = open_decoder(video)?;
     let source = stream(&input, usize::try_from(stream_index).unwrap_or_default());
-    let decoder = CodecContext::new(codec)?;
-    // SAFETY: the context is unopened and the parameters belong to the open input.
-    check(
-        unsafe { ff::avcodec_parameters_to_context(decoder.as_ptr(), (*source).codecpar) },
-        "avcodec_parameters_to_context",
-    )?;
-    // SAFETY: the context was allocated for `codec`, and no options are passed.
-    check(
-        unsafe { ff::avcodec_open2(decoder.as_ptr(), codec, ptr::null_mut()) },
-        "avcodec_open2 (video decoder)",
-    )?;
     // SAFETY: the stream and the format context are open; these fields are plain data.
     let (time_base, start) = unsafe {
         let time_base = (*source).time_base;

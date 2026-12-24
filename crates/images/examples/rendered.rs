@@ -8,12 +8,13 @@
 //! `index.md` lists every pair. The sheets also show the six cramped Steam lines of `map.tsv`
 //! that are now laid out on two or more lines.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
-use images::{Rgba, Target};
+use images::{Rgba, SteamArt, Target};
 
 const DARK: [u8; 3] = [40, 40, 56];
 const LIGHT: [u8; 3] = [236, 236, 242];
@@ -70,7 +71,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         write_png(&dir.join(&file), &stacked(&item.original, &item.image))?;
         writeln!(listing, "- `{folder}/{file}`: {}", item.spec.note)?;
     }
-    let converted = images::convert_all(&vita, &steam)?;
+    let converted = images::convert_all(&vita, &SteamArt::new(&steam, BTreeMap::new()))?;
     for item in converted
         .iter()
         .filter(|item| item.plan.archive == "imgcg" && REFLOWED.contains(&item.plan.id))

@@ -414,7 +414,6 @@ name = "ending"
 version = "1.0.1"
 dependencies = [
  "ab_glyph",
- "g00",
  "images",
  "num-traits",
  "png",

@@ -23,7 +23,7 @@ use crate::icon::{self, Icon};
 use crate::raster::{Rgba, downscale, to_f64};
 use crate::spec::{Align, Style, TextOptions, styles, used_styles};
 use crate::text::{self, composite};
-use crate::{Error, load_g00};
+use crate::{Error, SteamArt};
 
 pub const PAGE_PATH: &str = "SYSCGVITA/dango_page.pt2";
 pub const PARTS_PATH: &str = "SYSCGVITA/dango_parts.pt2";
@@ -132,6 +132,9 @@ const TICKED: usize = 9;
 const TAB_PLAIN: usize = 0;
 const TAB_CURRENT: usize = 2;
 
+/// The sheets whose states all sit in the same place, of which the page uses two.
+pub(crate) const CHECKBOXES: [&str; 2] = [HIGHLIGHT, NOTIFY];
+
 /// Every Steam g00 the page is built from, for the patcher's checksums.
 pub const STEAM_ART: [&str; 11] = [
     BACKGROUND,
@@ -154,16 +157,16 @@ pub struct Art {
     pub parts: Rgba,
 }
 
-/// Builds the page's art from the Steam `CLANNAD` folder `steam_dir`, with the button icons of
-/// the decrypted `PCSG00415` folder `vita_dir`.
+/// Builds the page's art from the pictures of `steam`, with the button icons of the decrypted
+/// `PCSG00415` folder `vita_dir`.
 ///
 /// # Errors
 ///
 /// Fails when a g00 or icon image is missing or corrupt, or the button hints don't fit.
-pub fn art(vita_dir: &Path, steam_dir: &Path, translation: &Translation) -> Result<Art, Error> {
+pub fn art(vita_dir: &Path, steam: &SteamArt, translation: &Translation) -> Result<Art, Error> {
     Ok(Art {
-        page: page(vita_dir, steam_dir, translation)?,
-        parts: parts(steam_dir)?,
+        page: page(vita_dir, steam, translation)?,
+        parts: parts(steam)?,
     })
 }
 
@@ -172,17 +175,17 @@ pub fn art(vita_dir: &Path, steam_dir: &Path, translation: &Translation) -> Resu
 const TEMPLATE: u32 = 0x02e5_1eff;
 
 /// Builds the page's two images as `imgsys` files, by archive ID, from the decrypted
-/// `PCSG00415` folder `vita_dir` and the Steam `CLANNAD` folder `steam_dir`.
+/// `PCSG00415` folder `vita_dir` and the pictures of `steam`.
 ///
 /// # Errors
 ///
 /// Fails when a file is missing or corrupt, or the button hints don't fit.
 pub fn files(
     vita_dir: &Path,
-    steam_dir: &Path,
+    steam: &SteamArt,
     translation: &Translation,
 ) -> Result<[(u32, pt2::Image); 2], Error> {
-    let art = art(vita_dir, steam_dir, translation)?;
+    let art = art(vita_dir, steam, translation)?;
     let template = crate::render::read_archive(&mut HashMap::new(), vita_dir, "imgsys", TEMPLATE)?;
     Ok([
         (
@@ -217,8 +220,8 @@ fn image(canvas: &Rgba, template: &pt2::Image) -> pt2::Image {
     }
 }
 
-fn page(vita_dir: &Path, steam_dir: &Path, translation: &Translation) -> Result<Rgba, Error> {
-    let background = load_g00(steam_dir, BACKGROUND)?;
+fn page(vita_dir: &Path, steam: &SteamArt, translation: &Translation) -> Result<Rgba, Error> {
+    let background = steam.load(BACKGROUND)?;
     let scaled = scale(&background, STEAM_SCALE);
     let mut page = Rgba::new(PAGE_WIDTH, PAGE_HEIGHT);
     for band in [HEADER, PANELS, FOOTER] {
@@ -226,16 +229,16 @@ fn page(vita_dir: &Path, steam_dir: &Path, translation: &Translation) -> Result<
         page.paste(&downscale(&rows, PAGE_WIDTH, band.height), 0, band.at);
     }
     for (name, x) in [(HIGHLIGHT, HIGHLIGHT_X), (NOTIFY, NOTIFY_X)] {
-        let checkbox = scale(&region(steam_dir, name, UNTICKED)?, BAR_SCALE);
+        let checkbox = scale(&steam.region(name, UNTICKED)?, BAR_SCALE);
         over(&mut page, &checkbox, x, CHECKBOX_Y);
     }
-    let exit = scale(&region(steam_dir, EXIT_ART, 0)?, BAR_SCALE);
+    let exit = scale(&steam.region(EXIT_ART, 0)?, BAR_SCALE);
     over(&mut page, &exit, EXIT_X, EXIT_Y);
     hints(&mut page, &icon::load(vita_dir)?, translation)?;
     Ok(page)
 }
 
-fn parts(steam_dir: &Path) -> Result<Rgba, Error> {
+fn parts(steam: &SteamArt) -> Result<Rgba, Error> {
     let mut parts = Rgba::new(PARTS_WIDTH, PARTS_HEIGHT);
     for (index, name) in TAB_ART.into_iter().enumerate() {
         for (state, first) in [(TAB_PLAIN, TAB), (TAB_CURRENT, CURRENT_TAB)] {
@@ -243,25 +246,25 @@ fn parts(steam_dir: &Path) -> Result<Rgba, Error> {
                 x: first.x + TAB_STEP * index,
                 ..first
             };
-            let tab = region(steam_dir, name, state)?;
+            let tab = steam.region(name, state)?;
             put(&mut parts, &downscale(&tab, cell.width, cell.height), cell);
         }
     }
     for (name, cell) in [(HIGHLIGHT, HIGHLIGHT_TICK), (NOTIFY, NOTIFY_TICK)] {
-        let ticked = scale(&region(steam_dir, name, TICKED)?, BAR_SCALE);
+        let ticked = scale(&steam.region(name, TICKED)?, BAR_SCALE);
         put(
             &mut parts,
             &ticked.crop_padded(0, 0, cell.width, cell.height),
             cell,
         );
     }
-    let badge = region(steam_dir, NEW_ART, 0)?;
+    let badge = steam.region(NEW_ART, 0)?;
     put(
         &mut parts,
         &downscale(&badge, NEW_BADGE.width, NEW_BADGE.height),
         NEW_BADGE,
     );
-    let underline = region(steam_dir, UNDERLINE_ART, 0)?;
+    let underline = steam.region(UNDERLINE_ART, 0)?;
     put(
         &mut parts,
         &downscale(&underline, UNDERLINE.width, UNDERLINE.height),
@@ -328,19 +331,6 @@ fn hints(page: &mut Rgba, icons: &[Icon], translation: &Translation) -> Result<(
         })?;
     composite(page, &layer, 0.0, HINTS);
     Ok(())
-}
-
-/// Region `index` of the sheet `name`, alone.
-fn region(steam_dir: &Path, name: &'static str, index: usize) -> Result<Rgba, Error> {
-    let path = steam_dir.join("g00").join(format!("{name}.g00"));
-    let bytes = std::fs::read(&path).map_err(|source| Error::Io { path, source })?;
-    let image =
-        g00::G00::decode_region(&bytes, index).map_err(|source| Error::G00 { name, source })?;
-    Ok(Rgba::from_bytes(
-        usize::from(image.width),
-        usize::from(image.height),
-        &image.rgba,
-    ))
 }
 
 fn scale(image: &Rgba, factor: (usize, usize)) -> Rgba {

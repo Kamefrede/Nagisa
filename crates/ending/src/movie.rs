@@ -7,9 +7,8 @@
 //! speed. Layers, bottom to top: CG, title card, roll, border, lyric.
 
 use std::collections::HashMap;
-use std::path::Path;
 
-use images::{Rgba, to_f64};
+use images::{Rgba, SteamArt, to_f64};
 use num_traits::ToPrimitive;
 
 use crate::{Credits, Error};
@@ -162,16 +161,15 @@ pub struct Movie {
 }
 
 impl Movie {
-    /// Loads and frames every Steam image the movie needs. `steam_dir` is the Steam `CLANNAD`
-    /// folder.
+    /// Loads and frames every Steam image the movie needs.
     ///
     /// # Errors
     ///
-    /// When a g00 is missing or corrupt.
-    pub fn new(steam_dir: &Path, credits: &Credits) -> Result<Self, Error> {
+    /// When a picture is missing or corrupt.
+    pub fn new(steam: &SteamArt, credits: &Credits) -> Result<Self, Error> {
         let mut cgs = HashMap::from([(WHITE, vec![u8::MAX; WIDTH * HEIGHT * 3])]);
         for &(name, scale, x, y) in &FRAMING {
-            cgs.insert(name, frame_cg(&load_g00(steam_dir, name)?, scale, x, y));
+            cgs.insert(name, frame_cg(&steam.load(name)?, scale, x, y));
         }
         let mut overlays = HashMap::new();
         let names = LYRICS
@@ -180,7 +178,7 @@ impl Movie {
             .chain([BORDER.0]);
         for name in names {
             if !overlays.contains_key(name) {
-                overlays.insert(name, place_overlay(&load_g00(steam_dir, name)?));
+                overlays.insert(name, place_overlay(&steam.load(name)?));
             }
         }
         Ok(Self {
@@ -289,17 +287,6 @@ fn lyric_at(ms: f64) -> Option<(&'static str, f64)> {
         .find_map(|(_, lyric, _)| *lyric)?;
     let alpha = 1.0 - ramp(elapsed, f64::from(fade));
     (alpha > 0.0).then_some((shown, alpha))
-}
-
-fn load_g00(steam_dir: &Path, name: &'static str) -> Result<Rgba, Error> {
-    let path = steam_dir.join("g00").join(format!("{name}.g00"));
-    let bytes = std::fs::read(&path).map_err(|source| Error::Io { path, source })?;
-    let image = g00::G00::decode(&bytes).map_err(|source| Error::G00 { name, source })?;
-    Ok(Rgba::from_bytes(
-        usize::from(image.width),
-        usize::from(image.height),
-        &image.rgba,
-    ))
 }
 
 /// Scales a CG by `scale` and crops the frame at (`x`, `y`) out of it, over white.

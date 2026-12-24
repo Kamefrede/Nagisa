@@ -2,12 +2,17 @@ use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::known::{Hash, STEAM_DANGOPEDIA_G00, STEAM_ENDING_G00, STEAM_FILES, STEAM_G00, sha256};
+use images::SteamArt;
 
-/// The player's Steam CLANNAD folder, the one holding `Seen.txt`.
+use crate::known::{Hash, STEAM_DANGOPEDIA_G00, STEAM_ENDING_G00, STEAM_FILES, STEAM_G00, sha256};
+use crate::{OverrideProblem, Overrides};
+
+/// The player's Steam CLANNAD folder, the one holding `Seen.txt`, and the translator's files that
+/// stand in for some of its pictures and for the movies.
 #[derive(Debug, Clone)]
 pub struct Steam {
     dir: PathBuf,
+    overrides: Overrides,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -37,11 +42,24 @@ impl Steam {
         }
         Ok(Self {
             dir: dir.to_owned(),
+            overrides: Overrides::default(),
         })
     }
 
-    /// Checks every file the patch reads against the known checksums, calling `on_file` before
-    /// each of the named files. The g00 images are checked as one step.
+    /// Adds the files of the `overrides` folder at `folder`, which may be missing.
+    ///
+    /// # Errors
+    ///
+    /// Returns every problem in the folder, as [`Overrides::load`] does.
+    pub fn with_overrides(self, folder: &Path) -> Result<Self, Vec<OverrideProblem>> {
+        Ok(Self {
+            overrides: Overrides::load(folder, &self.dir)?,
+            ..self
+        })
+    }
+
+    /// Checks every file of Steam's that the patch reads against the known checksums, calling
+    /// `on_file` before each of the named files. The g00 images are checked as one step.
     ///
     /// # Errors
     ///
@@ -81,5 +99,16 @@ impl Steam {
     #[must_use]
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    #[must_use]
+    pub const fn overrides(&self) -> &Overrides {
+        &self.overrides
+    }
+
+    /// Steam's pictures, with the translator's in place of some.
+    #[must_use]
+    pub fn art(&self) -> SteamArt {
+        SteamArt::new(&self.dir, self.overrides.pictures.clone())
     }
 }

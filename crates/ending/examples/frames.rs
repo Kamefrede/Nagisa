@@ -5,9 +5,12 @@
 //! and `CLANNADVITA_STEAM_DIR` set. Frames show story CGs: keep them away from spoiler-free
 //! review folders.
 
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::PathBuf;
+
+use images::SteamArt;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let vita =
@@ -22,7 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect::<Result<Vec<_>, _>>()?;
     std::fs::create_dir_all(&out)?;
     let credits = ending::render_credits(&vita, &translation::Translation::english()?.credits)?;
-    let movie = ending::Movie::new(&steam, &credits)?;
+    let movie = ending::Movie::new(&SteamArt::new(&steam, BTreeMap::new()), &credits)?;
     let (width, height) = ending::FRAME_SIZE;
     let mut rgb = vec![0; usize::from(width) * usize::from(height) * 3];
     for index in frames {

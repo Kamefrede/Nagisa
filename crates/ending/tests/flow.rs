@@ -2,9 +2,11 @@
 //! `CLANNADVITA_VITA_DIR` (the decrypted `PCSG00415` folder) and `CLANNADVITA_STEAM_DIR` (the
 //! Steam `CLANNAD` folder) are set. Game data never enters the repo.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use ending::{CARDS, Movie, Rgba, render_credits};
+use images::SteamArt;
 use translation::Translation;
 
 fn inputs() -> Option<(PathBuf, PathBuf)> {
@@ -100,7 +102,7 @@ fn the_movie_draws_every_frame_the_same_way_twice() {
         return;
     };
     let credits = render_credits(&vita, &Translation::english().unwrap().credits).unwrap();
-    let movie = Movie::new(&steam, &credits).unwrap();
+    let movie = Movie::new(&SteamArt::new(&steam, BTreeMap::new()), &credits).unwrap();
     let (width, height) = ending::FRAME_SIZE;
     let len = usize::from(width) * usize::from(height) * 3;
     let (mut first, mut second) = (vec![0; len], vec![0; len]);

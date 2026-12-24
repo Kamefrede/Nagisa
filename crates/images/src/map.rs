@@ -8,6 +8,7 @@
 //! images need no change. `docs/technical.md#the-image-map` explains how the table was made.
 
 use crate::Error;
+use crate::raster::Rgba;
 
 const TABLE: &str = include_str!("map.tsv");
 const COLUMNS: usize = 17;
@@ -132,4 +133,96 @@ pub fn plans() -> Result<Vec<Plan>, Error> {
         });
     }
     Ok(plans)
+}
+
+/// A Steam picture whose lines the patcher cuts into pieces and stacks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CutPicture {
+    pub g00: &'static str,
+    /// The pieces, on the g00's canvas.
+    pub pieces: Vec<SourceRect>,
+}
+
+/// The pictures of the table that have a line cut in two, in table order.
+///
+/// # Errors
+///
+/// Fails as [`plans`] does.
+pub fn cut_pictures() -> Result<Vec<CutPicture>, Error> {
+    let mut cuts = Vec::new();
+    for plan in plans()? {
+        // The map clears the rest of a stacked image with rectangles above the g00's canvas.
+        let on_canvas: Vec<&Region> = plan
+            .regions
+            .iter()
+            .filter(|region| region.source.bottom() > 0)
+            .collect();
+        let is_cut = on_canvas.iter().any(|region| {
+            on_canvas
+                .iter()
+                .any(|other| region.source.is_right_of(other.source))
+        });
+        if is_cut {
+            cuts.push(CutPicture {
+                g00: plan.g00,
+                pieces: on_canvas.iter().map(|region| region.source).collect(),
+            });
+        }
+    }
+    Ok(cuts)
+}
+
+impl SourceRect {
+    fn right(self) -> i32 {
+        self.x + i32::from(self.width)
+    }
+
+    fn bottom(self) -> i32 {
+        self.y + i32::from(self.height)
+    }
+
+    /// Whether this piece follows `other` on the same line.
+    fn is_right_of(self, other: Self) -> bool {
+        self.y == other.y && self.x >= other.right()
+    }
+}
+
+impl CutPicture {
+    /// The first pixel of `image` in each line of text, as column and row, whose alpha reaches
+    /// `ink` where a cut would split or drop it: outside every piece, or beside a cut that has no
+    /// width.
+    #[must_use]
+    pub fn crossed(&self, image: &Rgba, ink: u8) -> Vec<(usize, usize)> {
+        let mut found = Vec::new();
+        let mut reported = None;
+        for (row, pixels) in (0..).zip(image.pixels.chunks_exact(image.width)) {
+            let in_row: Vec<SourceRect> = self
+                .pieces
+                .iter()
+                .copied()
+                .filter(|piece| (piece.y..piece.bottom()).contains(&row))
+                .collect();
+            let line = in_row.first().map(|piece| piece.y);
+            if reported == Some(line) {
+                continue;
+            }
+            let is_kept = |x: i32| {
+                in_row
+                    .iter()
+                    .any(|piece| (piece.x..piece.right()).contains(&x))
+                    && !in_row.iter().any(|piece| {
+                        let cut = piece.right();
+                        (x == cut - 1 || x == cut) && in_row.iter().any(|next| next.x == cut)
+                    })
+            };
+            let crossing = (0..)
+                .zip(pixels)
+                .find(|&(x, pixel)| pixel[3] >= ink && !is_kept(x));
+            if let Some((x, _)) = crossing {
+                found.extend(usize::try_from(x).ok().zip(usize::try_from(row).ok()));
+                reported = Some(line);
+            }
+        }
+        found
+    }
 }

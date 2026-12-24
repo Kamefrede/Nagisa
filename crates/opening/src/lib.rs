@@ -21,6 +21,9 @@ use std::path::{Path, PathBuf};
 pub use names::Kanji;
 use translation::Texts;
 
+/// The Vita movie's frame count, 152.352 s at 29.97 fps.
+pub const FRAME_COUNT: usize = 4566;
+
 /// The libavfilter chain from Steam's `op00_kfx.wmv` to the Vita opening's frames.
 ///
 /// From `docs/technical.md#the-opening`: `fps` before `trim`, so frame n is the Vita's frame n, and

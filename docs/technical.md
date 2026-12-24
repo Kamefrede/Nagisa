@@ -24,6 +24,7 @@ The patcher reads its text from a folder called `translation` next to the execut
 
 - `translation.json` holds the text that Nagisa writes itself, and can replace some of Steam's.
 - `Seen.txt` is a translated copy of Steam's script (see [The translated script](#the-translated-script)).
+- `overrides/` holds pictures and movies that replace Steam's and the game's (see [The overrides folder](#the-overrides-folder)).
 
 A text comes from `translation.json` first, then from the translated `Seen.txt`, then from Steam's English or Nagisa's own. The player's original Steam folder is always needed.
 
@@ -73,6 +74,61 @@ Fan translations of the Steam release replace its `Seen.txt`. The patch uses suc
 The translated file also gives the Dangopedia's entries, its notice and the names that `％Ａ` to `％Ｄ` show. Steam's page reads `dangopedia.dbs`, but scene 9820 defines every entry again, for the notice. Those definitions aren't numbered like the database: they hold one more entry in the middle, and one for unknown IDs at the end. So the patch finds each database term in the original scene, and takes the text at the same place of the translated scene. The names come from the `SetLocalName` calls that `crates/builder/src/payload.rs` lists.
 
 The save labels are the exception to `characters`. Steam also shows a `title()` string in the title bar of its window, so fan translations write it as Windows-1252. The patch always reads titles that way, and Steam's English titles are ASCII.
+
+### The overrides folder
+
+`overrides/` replaces pictures and movies that text in `translation.json` can't reach. `crates/patcher/src/overrides.rs` checks the folder before anything slow runs, and reports every problem at once. The player's own Steam files must still match their checksums.
+
+| File | Replaces |
+|---|---|
+| `g00/<name>.png` or `g00/<name>.g00` | Steam's `g00/<name>.g00`, wherever the patch reads it |
+| `op00.mp4` | The whole opening, with its lyrics and name cards |
+| `ed00.mp4` | The whole ending movie, with its lyrics, title cards and credits |
+
+Any other file or folder is an error, except the ones operating systems leave behind, such as `.DS_Store`, `Thumbs.db` and `desktop.ini`.
+
+A picture must:
+
+- Have the name of a g00 that the patch reads, with the same capitals. Those are the images of [the image map](#the-image-map), the [Dangopedia page](#dangopedia)'s art, and the CGs and lyrics of [the ending](#the-ending). `crates/patcher/src/known.rs` lists them.
+- Have the size of Steam's picture.
+- Be there once, as `.png` or as `.g00`.
+- Keep Steam's regions, when it is a `.g00` for the Dangopedia page. The patch reads that page's buttons and tabs region by region. A PNG takes the places of Steam's regions.
+- Be a `.g00` for `MN_DANGO_HL_TERMS` and `MN_DANGO_NOTIF`. Their ticked and unticked states sit in the same place, so one PNG can't hold both.
+
+The patch doesn't show every part of every picture. For a full-screen narration (`FGMS*`), it reads columns 128 to 1151 and rows 118 to 842. For a date card (`SCLA*`, `SCLB*`), it reads rows 8 to 71.
+
+#### Pictures that are cut
+
+Six pictures hold lines too long for the Vita's image. The patch cuts them at a gap between two words and stacks the pieces. A replacement must have its own gap at the same place. Columns and rows count from 0 at the top left.
+
+| Picture | Rows | Cut | Must be clear |
+|---|---|---|---|
+| `KTC01_02` | all | 458 | Columns 457 and 458 |
+| `KTC01_03` | all | 495 | Columns 494 and 495 |
+| `KTC01_05` | all | 298 | Columns 297 and 298 |
+| `KTC03_03` | all | 418 | Columns 417 and 418 |
+| `KTC03_04` | all | 339 | Columns 338 and 339 |
+| `SZZD20` | 0 to 3 | none | The whole width |
+| `SZZD20` | 4 to 43 | none | All but columns 300 to 396 |
+| `SZZD20` | 44 to 83 | none | All but columns 181 to 515 |
+| `SZZD20` | 84 to 123 | 326 to 338 | All but columns 44 to 325 and 339 to 654 |
+| `SZZD20` | 124 to 163 | 330 to 336 | All but columns 102 to 329 and 337 to 594 |
+| `SZZD20` | 164 to 203 | none | All but columns 190 to 507 |
+| `SZZD20` | 204 to 239 | 313 to 322 | All but columns 78 to 312 and 323 to 618 |
+
+`SZZD20` is a poem of six lines, and its stacked version reads only the columns listed. Ink outside them would vanish, so it is an error too. A pixel counts as ink from an alpha of 32, so a faint glow may cross a cut. The titles of the Illusionary World (`SFWEC*`) and `SPAPA00` and `SPAPA10` are also read in strips. Those strips are the frames of a fade, one above the other, so no column is cut.
+
+#### Replaced movies
+
+A replaced movie is used whole. The patch draws no lyrics, name cards or credits on it. The in-game staff rolls are images, so they stay Nagisa's.
+
+- The file must be a video that the bundled FFmpeg decodes, such as H.264 or HEVC. AV1 isn't.
+- Its length must be within a second of the original's: 152.4 s for `op00.mp4` and 282.0 s for `ed00.mp4`. A shorter movie holds its last frame, and a longer one is trimmed.
+- Its shape must be close to 16:9 or 960×544, between 1.73 and 1.81. The picture is stretched to 960×544, which is under 1% for 16:9.
+- Any frame rate becomes 30000/1001, by repeating or dropping frames, with 4,566 and 8,452 frames.
+- Its sound is ignored, and the patcher says so. The game's own track is copied, as in [the opening](#the-opening).
+
+The colours are converted to BT.709 limited range from the matrix and range that the file names. A file that names no matrix is read as BT.709, because both games' movies are, while FFmpeg would assume BT.601. Transfer curves and primaries aren't converted. The encode uses the opening's x264 settings.
 
 ## File formats
 

@@ -13,6 +13,6 @@ pub const THIRD_PARTY_LICENSES: &str =
     include_str!(concat!(env!("OUT_DIR"), "/third_party_licenses.txt"));
 pub use ffi::{CStringError, FfmpegError};
 pub use movie::{
-    Frames, MovieError, Recipe, StreamInfo, StreamKind, Yuv420, decode_movie, encode_frames,
-    encode_movie, probe,
+    Frames, MovieError, MovieInfo, Recipe, StreamInfo, StreamKind, Yuv420, decode_movie,
+    encode_frames, encode_movie, inspect, probe,
 };

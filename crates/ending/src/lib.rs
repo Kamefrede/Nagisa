@@ -10,8 +10,6 @@ mod movie;
 mod roll;
 mod text;
 
-use std::path::PathBuf;
-
 pub use images::Rgba;
 pub use movie::{FRAME_COUNT, FRAME_DURATION, FRAME_SIZE, Movie};
 pub use roll::{CARDS, CreditImage, Credits, render as render_credits};
@@ -49,16 +47,6 @@ pub enum Error {
     MissingGlyph { text: String, ch: char },
     #[error("credits: {text:?} runs past the edge of the image {roll}. Shorten it")]
     Overflow { roll: &'static str, text: String },
-    #[error("{}: {source}", path.display())]
-    Io {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("{name}.g00: {source}")]
-    G00 {
-        name: &'static str,
-        #[source]
-        source: g00::Error,
-    },
+    #[error(transparent)]
+    Art(#[from] images::Error),
 }
