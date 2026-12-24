@@ -23,9 +23,6 @@ use crate::charset::Charset;
 
 /// Shows the message pushed before it.
 const SHOW: u8 = 0x10;
-/// Ends a choice: `F1[id] 'option' #n ... #count #1 #var 1F`.
-/// The options are pushed last to first.
-const CHOICE_END: u8 = 0x1F;
 /// A message's text and speaker strings: `'text' 'speaker' #id #n 10`.
 const PART_LEN: usize = 5;
 /// From a message's `F1` to its first extra part: `F1 'text' 'speaker' #id #1 10`.
@@ -124,7 +121,6 @@ pub fn insert(
     let mut report = Report::default();
     let mut missing = Vec::new();
     let mut used = BTreeSet::new();
-    let mut choices = BTreeSet::new();
     for ((id, script), (_, entries)) in scripts.iter_mut().zip(aligned) {
         if TEST_SCRIPTS.contains(id) {
             continue;
@@ -141,10 +137,7 @@ pub fn insert(
         for entry in entries {
             match entry.kind {
                 Kind::Message => writer.message(entry)?,
-                Kind::Choice => {
-                    choices.insert((*id, entry.id));
-                    writer.choice(entry);
-                }
+                Kind::Choice => writer.choice(entry)?,
                 Kind::Menu => {}
             }
         }
@@ -161,17 +154,12 @@ pub fn insert(
         let messages = steams.into_iter().map(|(&at, _)| at).collect();
         return Err(InsertError::UnusedOverrides(messages));
     }
-    report.problems = own
-        .into_iter()
-        .map(|(at, _)| {
-            let what = if choices.contains(at) {
-                "names a choice, which only a translated Seen.txt can change. Remove it."
-            } else {
-                "names no story message. Check the script and message IDs."
-            };
-            Problem::new(Place::json(line_entry(*at)), what)
-        })
-        .collect();
+    report.problems.extend(own.into_iter().map(|(at, _)| {
+        Problem::new(
+            Place::json(line_entry(*at)),
+            "names no story message or option. Check the script and message IDs.",
+        )
+    }));
     Ok(report)
 }
 
@@ -302,35 +290,54 @@ impl<'a> ScriptWriter<'a> {
         Ok(())
     }
 
-    fn choice(&mut self, entry: &Entry) {
-        let Target::Steam { lines, .. } = &entry.target else {
-            return;
+    /// Writes each option of a choice. Every option has an ID of its own, so `translation.json`
+    /// may replace one and leave the others to Steam.
+    fn choice(&mut self, entry: &Entry) -> Result<(), InsertError> {
+        let options = choice_options(self.script, entry.at);
+        let steam = match &entry.target {
+            Target::Steam { lines, .. } => lines.first().copied(),
+            Target::Unmatched(_) => None,
         };
-        let Some(&line) = lines.first() else {
-            return;
-        };
-        let Some(Item::Choice(choice)) = self.sources.steam.shown(line) else {
-            return;
-        };
-        let at = (self.id, entry.id);
-        let options: Vec<usize> = self.script.instructions[entry.at + 1..]
-            .iter()
-            .take_while(|instruction| **instruction != Instruction::Op(CHOICE_END))
-            .enumerate()
-            .filter(|(_, instruction)| matches!(instruction, Instruction::Str(_)))
-            .map(|(offset, _)| entry.at + 1 + offset)
-            .collect();
-        if options.len() != choice.options.len() {
-            self.report.skipped_choices.push(at);
-            return;
+        let shown = steam.and_then(|line| match self.sources.steam.shown(line) {
+            Some(Item::Choice(choice)) => Some((line, &choice.options)),
+            _ => None,
+        });
+        if let Some((_, shown)) = shown {
+            if shown.len() == options.len() {
+                self.report.choices += 1;
+            } else {
+                self.report.skipped_choices.push((self.id, entry.id));
+            }
         }
-        let place = Place::seen(line.to_string());
-        for (index, option) in options.into_iter().rev().zip(&choice.options) {
-            let option = self.charset.encode(option, &place);
-            self.script.instructions[index] = Instruction::Str(option);
+        let count = options.len();
+        for (position, (index, option)) in options.into_iter().rev().enumerate() {
+            let at = (self.id, option);
+            let Instruction::Str(japanese) = &self.script.instructions[index] else {
+                unreachable!("choice_options only returns strings");
+            };
+            let japanese = japanese.decode();
+            let text = match (self.overridden(at, "", &japanese)?, shown) {
+                (Some(own), _) => Some(own),
+                (None, Some((line, shown))) if shown.len() == count => {
+                    Some((shown[position].clone(), self.steam_place(line, at)))
+                }
+                _ => None,
+            };
+            let Some((text, place)) = text else {
+                continue;
+            };
+            if text.contains('\\') {
+                self.report.problems.push(Problem::new(
+                    place,
+                    "is an option of a choice, which takes no tokens but {surname} and {given_name}.",
+                ));
+                continue;
+            }
+            let text = self.charset.encode(&text, &place);
+            self.report.places.insert(at, place);
+            self.script.instructions[index] = Instruction::Str(text);
         }
-        self.report.places.insert(at, place);
-        self.report.choices += 1;
+        Ok(())
     }
 
     /// The place of the text that the message `at` takes from Steam's `line`.
@@ -401,6 +408,20 @@ impl<'a> ScriptWriter<'a> {
         });
         self.charset.encode(&plate, &speakers.place(&plate))
     }
+}
+
+/// The options of the choice whose `F1` is at `at`: where each one's string is, and its ID. The
+/// script pushes them last to first, `F1[id] 'option' #n ... #count #1 #var 1F`.
+fn choice_options(script: &Script, at: usize) -> Vec<(usize, u32)> {
+    let mut options = Vec::new();
+    let mut index = at + 1;
+    while let Some([Instruction::Str(_), Instruction::Int(id)]) =
+        script.instructions.get(index..index + 2)
+    {
+        options.push((index, id.unsigned_abs()));
+        index += 2;
+    }
+    options
 }
 
 /// The extra parts after the message whose `F1` is at `at`: where each part's strings start,
@@ -536,8 +557,9 @@ mod tests {
         assert_eq!(report.overridden.len(), 1);
     }
 
-    #[test]
-    fn the_first_option_goes_to_the_one_pushed_last() {
+    /// Inserts Steam's choice of "First" and "Second", with `lines` in the translation, and
+    /// returns the options in the order the script pushes them.
+    fn insert_choice(lines: &[(MessageRef, &str)]) -> ([Instruction; 2], Report) {
         let string = |text: &str| Instruction::Str(SjisString::encode(text).expect("encodes"));
         let (mut script, _) = script();
         script.instructions = vec![
@@ -549,7 +571,7 @@ mod tests {
             Instruction::Int(2),
             Instruction::Int(1),
             Instruction::Int(1089),
-            Instruction::Op(CHOICE_END),
+            Instruction::Op(0x1F),
         ];
         let entry = Entry {
             at: 0,
@@ -568,14 +590,18 @@ mod tests {
             ..SeenText::default()
         };
         let translation = Translation::english().expect("the shipped translation");
+        let overrides = lines
+            .iter()
+            .map(|&(at, text)| (at, Override::Own(text.to_owned())))
+            .collect();
         let sources = Sources {
             steam: &Steam::new(seen, Vec::new()),
             speakers: &Speakers::new(&[], &translation.speakers, " & "),
-            overrides: &BTreeMap::new(),
+            overrides: &overrides,
             honorifics: Honorifics { san: "", kun: "" },
         };
         let mut scripts = [(SCRIPT, script)];
-        insert(
+        let report = insert(
             &mut scripts,
             &[(SCRIPT, vec![entry])],
             &sources,
@@ -583,8 +609,37 @@ mod tests {
         )
         .expect("inserts");
         let instructions = &scripts[0].1.instructions;
-        assert_eq!(instructions[1], string("Second"));
-        assert_eq!(instructions[3], string("First"));
+        ([instructions[1].clone(), instructions[3].clone()], report)
+    }
+
+    fn option(text: &str) -> Instruction {
+        Instruction::Str(SjisString::encode(text).expect("encodes"))
+    }
+
+    #[test]
+    fn the_first_option_goes_to_the_one_pushed_last() {
+        let (options, _) = insert_choice(&[]);
+        assert_eq!(options, [option("Second"), option("First")]);
+    }
+
+    #[test]
+    fn a_line_replaces_one_option_of_a_choice() {
+        let (options, report) = insert_choice(&[((SCRIPT, 2), "Ours")]);
+        assert_eq!(options, [option("Ours"), option("First")]);
+        assert_eq!(report.problems, []);
+        assert_eq!(report.places[&(SCRIPT, 2)], Place::json("lines.000000a:2"));
+    }
+
+    #[test]
+    fn an_option_takes_no_message_tokens() {
+        let (_, report) = insert_choice(&[((SCRIPT, 1), r"Wait\f here")]);
+        let problems: Vec<String> = report.problems.iter().map(ToString::to_string).collect();
+        assert_eq!(
+            problems,
+            [
+                "lines.000000a:1: is an option of a choice, which takes no tokens but {surname} and {given_name}."
+            ]
+        );
     }
 
     #[test]
@@ -596,8 +651,8 @@ mod tests {
         assert_eq!(
             problems,
             [
-                "lines.000000a:3: names no story message. Check the script and message IDs.",
-                "lines.000000b:1: names no story message. Check the script and message IDs.",
+                "lines.000000a:3: names no story message or option. Check the script and message IDs.",
+                "lines.000000b:1: names no story message or option. Check the script and message IDs.",
             ]
         );
         assert_eq!(report.places[&(SCRIPT, 1)], Place::json("lines.000000a:1"));

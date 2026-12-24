@@ -127,7 +127,7 @@ impl ChoiceLayout {
     #[must_use]
     pub fn check(&self) -> Vec<Misfit> {
         let misfit = |option: usize, what: String| Misfit {
-            at: (self.script, self.choice),
+            at: (self.script, self.option_id(option)),
             text: self.options[option].clone(),
             what,
         };
@@ -162,6 +162,13 @@ impl ChoiceLayout {
             })
             .into_iter()
             .collect()
+    }
+
+    /// The ID of an option. The options are pushed last to first, and the first one has the
+    /// choice's ID.
+    fn option_id(&self, option: usize) -> u32 {
+        let from_first = self.options.len() - 1 - option;
+        self.choice + u32::try_from(from_first).unwrap_or(u32::MAX)
     }
 
     fn count(&self) -> i32 {

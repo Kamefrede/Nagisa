@@ -35,7 +35,7 @@ A text comes from the first of these places that has it:
 2. Your translated `Seen.txt`.
 3. Steam's English, or Nagisa's own.
 
-So `translation.json` can correct anything in `Seen.txt`, apart from the choices.
+So `translation.json` can correct anything in `Seen.txt`.
 
 ## Quick start with a Steam fan translation
 
@@ -159,7 +159,7 @@ Single story lines, by their ID. The file comes with the lines that only the Vit
 You can add any other line of the story. An ID is the number of the game's script in hexadecimal, a colon, then the number of the message. The report names the ID of each line that doesn't fit. There is no full list of the IDs.
 
 - A line here can't mark a glossary term, so its terms don't show in red. Reading the line still unlocks the entry.
-- A choice has an ID too, but only `Seen.txt` can translate it.
+- Each option of a choice has an ID too, so you can replace one option alone. An option takes no tokens but `{surname}` and `{given_name}`.
 
 ### glossary
 
@@ -408,7 +408,7 @@ translation.json: 2 problems
   images.config_text.font: "Tipo de letra de los mensajes" is 310 px wide at the smallest size that is easy to read. The space is 264 px. Shorten it by about 5 letters.
 
 Seen.txt: 1 problem
-  scene 415, line 159: "Saltarme la clase y pasar el resto del día paseando por el p…" takes 6 lines. A choice has room for 3. Shorten it by about 93 letters.
+  scene 415, line 159 (lines.d2705c1:167): "Saltarme la clase y pasar el resto del día paseando por el p…" takes 6 lines. A choice has room for 3. Shorten it by about 93 letters.
 ```
 
 Each line names the entry, quotes its text and says what to change. `px` means pixels. The number of letters is an estimate, since an `m` is wider than an `i`.
