@@ -8,7 +8,7 @@ use std::{env, fs};
 
 use builder::charset::Charset;
 use builder::eboot::{EbootError, PAYLOAD, patch};
-use builder::names::clashes;
+use builder::names::{Clashes, clashes};
 use builder::payload::PayloadTexts;
 use builder::text::read_steam;
 use builder::{DANGOPEDIA, dango, fonts, strings};
@@ -40,6 +40,17 @@ fn payload_matches_its_sources() {
     );
 }
 
+/// The clash lists of the player's Steam folder, which hold every name.
+fn steams_clashes(steam: &Path) -> Clashes {
+    let seen =
+        Seen::new(fs::read(steam.join("Seen.txt")).expect("Seen.txt")).expect("reads Seen.txt");
+    let clashes = clashes(&seen).expect("reads the clash lists");
+    assert_eq!((clashes.major.len(), clashes.minor.len()), (32, 39));
+    let mut all = clashes.major.iter().chain(&clashes.minor);
+    assert!(all.all(|clash| !clash.surname.is_empty() && !clash.given.is_empty()));
+    clashes
+}
+
 /// Patches the player's eboot. Needs `CLANNADVITA_VITA_DIR`, `CLANNADVITA_LICENSE` and
 /// `CLANNADVITA_STEAM_DIR`. Writes the result to `CLANNADVITA_EBOOT_OUT` when set, for a `Vita3K`
 /// boot test.
@@ -56,28 +67,26 @@ fn patches_the_retail_eboot() {
         return;
     };
     let steam = PathBuf::from(steam);
-    let seen =
-        Seen::new(fs::read(steam.join("Seen.txt")).expect("Seen.txt")).expect("reads Seen.txt");
-    let clashes = clashes(&seen).expect("reads the clash lists");
-    assert_eq!((clashes.major.len(), clashes.minor.len()), (32, 39));
-    let mut all = clashes.major.iter().chain(&clashes.minor);
-    assert!(all.all(|clash| !clash.surname.is_empty() && !clash.given.is_empty()));
+    let clashes = steams_clashes(&steam);
 
     let vita = PathBuf::from(vita);
     let dbs = fs::read(steam.join(DANGOPEDIA)).expect("dangopedia.dbs");
     let entries = reallive::dangopedia(&dbs).expect("reads dangopedia.dbs");
     let translation = Translation::english().expect("the shipped translation");
     let mut charset = Charset::default();
-    let strings = strings::encode(&translation.system, &mut charset).expect("encodes the strings");
-    let (script, _) = read_steam(&steam, &translation).expect("reads the scenes");
+    let mut problems = Vec::new();
+    let strings = strings::encode(&translation.system, &mut charset, &mut problems)
+        .expect("has every string");
+    let (script, _) = read_steam(&steam, &translation, &mut problems).expect("reads the scenes");
     let entries =
         dango::encode(&entries, &script, &translation, &mut charset).expect("encodes the entries");
-    let texts = PayloadTexts::encode(&translation, &script, &mut charset)
-        .expect("encodes the payload's texts");
+    let texts = PayloadTexts::encode(&translation, &script, &mut charset, &mut problems)
+        .expect("has every text");
     let fonts = fonts::build(&vita, fonts::SHADOW, &charset).expect("builds the fonts");
     let unlocks = BTreeMap::from([(0, BTreeSet::from([1]))]);
     let dangopedia = dango::data(&entries, &unlocks, &fonts.merged).expect("builds the data");
-    texts.check(&fonts.merged).expect("the texts fit");
+    problems.extend(texts.check(&fonts.merged, &charset));
+    assert_eq!(problems, []);
     let texts = texts.data().expect("builds the texts");
 
     let self_file = fs::read(vita.join("eboot.bin")).expect("eboot.bin");

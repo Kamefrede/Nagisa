@@ -12,7 +12,7 @@ const MAX_LEN: usize = u16::MAX as usize - 4;
 ///
 /// Holds the original bytes, so strings nobody edits re-encode byte for byte even where Shift-JIS
 /// has two codes for one character.
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Default, PartialEq, Eq, Hash)]
 pub struct SjisString(Vec<u8>);
 
 #[derive(Debug, thiserror::Error)]

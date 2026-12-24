@@ -99,31 +99,38 @@ fn converted(path: &Path, frames: usize) -> Vec<[u8; 3]> {
     middles
 }
 
-fn problems(folder: &Path, steam: &Path) -> Vec<String> {
-    Overrides::load(folder, steam).map_or_else(
-        |problems| problems.iter().map(ToString::to_string).collect(),
-        |_| Vec::new(),
-    )
+fn problems(translation: &Path, steam: &Path) -> Vec<String> {
+    let overrides = Overrides::load(translation, steam);
+    overrides.problems.iter().map(ToString::to_string).collect()
 }
 
 #[test]
 fn every_misplaced_file_is_reported_at_once() {
     let temp = TempDir::new().unwrap();
-    let (steam, folder) = (temp.path().join("steam"), temp.path().join("overrides"));
+    let (steam, translation) = (temp.path().join("steam"), temp.path().join("translation"));
+    let folder = translation.join("overrides");
     let pictures = folder.join("g00");
     fs::create_dir_all(steam.join("g00")).unwrap();
-    assert!(problems(&folder, &steam).is_empty(), "no folder is fine");
+    assert!(
+        problems(&translation, &steam).is_empty(),
+        "no folder is fine"
+    );
 
     fs::create_dir_all(&pictures).unwrap();
     for name in ["SCLA0419", "SCLA0420", "ED2_JA1"] {
         fs::write(steam.join(format!("g00/{name}.g00")), g00(8, 4)).unwrap();
     }
     fs::write(pictures.join("SCLA0419.g00"), g00(8, 4)).unwrap();
+    for name in ["translation.json", "Seen.txt", "README.md", "Readme.txt"] {
+        fs::write(translation.join(name), "").unwrap();
+    }
     for clutter in [".DS_Store", "Thumbs.db", "desktop.ini", "._SCLA0419.g00"] {
+        fs::write(translation.join(clutter), "").unwrap();
         fs::write(folder.join(clutter), "").unwrap();
         fs::write(pictures.join(clutter), "").unwrap();
     }
-    let overrides = Overrides::load(&folder, &steam).unwrap();
+    let overrides = Overrides::load(&translation, &steam);
+    assert_eq!(overrides.problems, []);
     assert_eq!(
         overrides.pictures.into_iter().collect::<Vec<_>>(),
         [("SCLA0419", pictures.join("SCLA0419.g00"))]
@@ -139,17 +146,21 @@ fn every_misplaced_file_is_reported_at_once() {
     fs::write(pictures.join("ED2_JA1.g00"), g00(9, 4)).unwrap();
     fs::write(pictures.join("SCLA0419.psd"), "").unwrap();
     fs::create_dir(pictures.join("old")).unwrap();
-    let found = problems(&folder, &steam);
+    fs::rename(translation.join("Seen.txt"), translation.join("SEEN.TXT")).unwrap();
+    fs::write(translation.join("translation.json.bak"), "").unwrap();
+    let found = problems(&translation, &steam);
     let expected = [
-        "overrides/OP00.mp4 must be called op00.mp4, with the same capitals.",
-        "overrides/ed00.mp4 isn't a video Nagisa can read: ",
-        "overrides/g00/SCLA0419.psd is nothing Nagisa can use.",
-        "overrides/g00/SCLA9999.png replaces no picture that Nagisa takes from Steam.",
-        "overrides/g00/ed2_ja1.PNG must be called ED2_JA1.png, with the same capitals.",
-        "overrides/g00/old is nothing Nagisa can use.",
-        "overrides/g00 has both SCLA0420.png and SCLA0420.g00. Keep one of them.",
-        "overrides/g00/ED2_JA1.g00 is 9×4 pixels, but Steam's picture is 8×4.",
-        "overrides/notes.txt is nothing Nagisa can use.",
+        "SEEN.TXT: must be called Seen.txt, with the same capitals.",
+        "translation.json.bak: is nothing Nagisa can use. The translation folder takes",
+        "overrides/OP00.mp4: must be called op00.mp4, with the same capitals.",
+        "overrides/ed00.mp4: isn't a video Nagisa can read: ",
+        "overrides/g00/SCLA0419.psd: is nothing Nagisa can use.",
+        "overrides/g00/SCLA9999.png: replaces no picture that Nagisa takes from Steam.",
+        "overrides/g00/ed2_ja1.PNG: must be called ED2_JA1.png, with the same capitals.",
+        "overrides/g00/old: is nothing Nagisa can use.",
+        "overrides/g00: has both SCLA0420.png and SCLA0420.g00. Keep one of them.",
+        "overrides/g00/ED2_JA1.g00: is 9×4 pixels, but Steam's picture is 8×4.",
+        "overrides/notes.txt: is nothing Nagisa can use.",
     ];
     assert_eq!(found.len(), expected.len(), "{found:#?}");
     for (message, start) in found.iter().zip(expected) {
@@ -161,6 +172,8 @@ fn every_misplaced_file_is_reported_at_once() {
 fn a_movie_must_be_as_long_as_the_games_and_widescreen() {
     let temp = TempDir::new().unwrap();
     // The game's opening lasts 152.35 s.
+    let folder = temp.path().join("overrides");
+    fs::create_dir(&folder).unwrap();
     let half_seconds = |size, count, name| {
         let clip = Clip {
             size,
@@ -168,10 +181,11 @@ fn a_movie_must_be_as_long_as_the_games_and_widescreen() {
             count,
             filters: TAGGED,
         };
-        encode(&clip, |_| [90; 3], &temp.path().join(name));
+        encode(&clip, |_| [90; 3], &folder.join(name));
     };
     half_seconds((320, 180), 306, "op00.mp4");
-    let overrides = Overrides::load(temp.path(), temp.path()).unwrap();
+    let overrides = Overrides::load(temp.path(), temp.path());
+    assert_eq!(overrides.problems, []);
     let opening = overrides.opening.unwrap();
     assert!(opening.has_audio && opening.has_matrix);
     assert!(overrides.ending.is_none());
@@ -180,9 +194,9 @@ fn a_movie_must_be_as_long_as_the_games_and_widescreen() {
     assert_eq!(
         problems(temp.path(), temp.path()),
         [
-            "overrides/op00.mp4 lasts 150.0 s, but the game's movie lasts 152.4 s. Make it as \
+            "overrides/op00.mp4: lasts 150.0 s, but the game's movie lasts 152.4 s. Make it as \
              long, to within a second.",
-            "overrides/op00.mp4 is 320×240 pixels, which isn't widescreen. Export it at 16:9, \
+            "overrides/op00.mp4: is 320×240 pixels, which isn't widescreen. Export it at 16:9, \
              such as 1280×720, or at the Vita's 960×544."
         ]
     );

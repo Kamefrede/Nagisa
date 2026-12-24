@@ -14,9 +14,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use font::Pro;
 use reallive::Entry;
-use translation::Translation;
+use translation::{Place, Problem, Translation, shorten, too_wide};
 
-use crate::charset::{Charset, CharsetError};
+use crate::charset::Charset;
 use crate::text::align::Steam;
 
 /// The term marks carry an entry ID in a byte (`payload/dango.c`).
@@ -51,12 +51,6 @@ pub enum DangoError {
     Gap(usize),
     #[error(transparent)]
     Translation(#[from] translation::Error),
-    #[error(transparent)]
-    Charset(#[from] CharsetError),
-    #[error("glossary.{0}.term needs more than {TITLE_LINES_MAX} lines, or has a too wide word")]
-    WideTitle(i32),
-    #[error("glossary.{0}.text has a word wider than the entry panel")]
-    WideWord(i32),
     #[error("the Dangopedia data is larger than 4 GiB")]
     TooLarge,
 }
@@ -68,6 +62,8 @@ pub struct Encoded {
     pub id: i32,
     pub term: Vec<u8>,
     pub text: Vec<u8>,
+    /// Where the term and the text come from.
+    pub places: [Place; 2],
 }
 
 /// Encodes Steam's `entries`, each with the term and text `translation` or else the translated
@@ -75,7 +71,7 @@ pub struct Encoded {
 ///
 /// # Errors
 ///
-/// Fails when `translation` has no place for an entry, or a text does not encode.
+/// Fails when `translation` has no place for an entry.
 pub fn encode(
     entries: &[Entry],
     steam: &Steam,
@@ -91,17 +87,19 @@ pub fn encode(
                 |(term, text)| (term, text),
             );
             let mut encode = |id: &str, steams: &str| {
-                let name = own.name(id);
-                let steams = || (steams, format!("Seen.txt ({name})"));
-                let (text, place) = own.own(id).map_or_else(steams, |own| (own, name.clone()));
-                charset
-                    .encode(text, &place)
-                    .map(|encoded| encoded.as_bytes().to_vec())
+                let (text, place) = own.own(id).map_or_else(
+                    || (steams, steam.place("glossary", &own.name(id))),
+                    |text| (text, Place::json(own.name(id))),
+                );
+                (charset.encode(text, &place).as_bytes().to_vec(), place)
             };
+            let ((term, term_place), (text, text_place)) =
+                (encode("term", term), encode("text", text));
             Ok(Encoded {
                 id: entry.id,
-                term: encode("term", term)?,
-                text: encode("text", text)?,
+                term,
+                text,
+                places: [term_place, text_place],
             })
         })
         .collect()
@@ -115,13 +113,46 @@ struct Shown {
     body: Vec<Vec<u8>>,
 }
 
+/// Everything about `entries` that doesn't fit the page, measured with the metrics `pro`: a title of
+/// more than [`TITLE_LINES_MAX`] lines, or a word wider than the entry panel.
+#[must_use]
+pub fn check(entries: &[Encoded], pro: &Pro, charset: &Charset) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for entry in entries {
+        let [term_place, text_place] = &entry.places;
+        for (text, place, percent) in [
+            (&entry.term, term_place, TITLE_PERCENT),
+            (&entry.text, text_place, BODY_PERCENT),
+        ] {
+            for word in text.split(|&byte| byte == b' ') {
+                let width = width(word, pro, percent);
+                if width > TEXT_WIDTH {
+                    let word = charset.decode(word);
+                    let (width, room) = (width.unsigned_abs(), TEXT_WIDTH.unsigned_abs());
+                    let what = too_wide(&word, width as usize, room as usize);
+                    let what = format!("in one word {what}");
+                    problems.push(Problem::of_text(place.clone(), &word, &what));
+                }
+            }
+        }
+        let title = lines(&entry.term, pro, TITLE_PERCENT).len();
+        if title > TITLE_LINES_MAX {
+            let term = charset.decode(&entry.term);
+            let shorten = shorten(term.chars().count(), title, TITLE_LINES_MAX);
+            let what =
+                format!("takes {title} lines. The space is {TITLE_LINES_MAX} lines. {shorten}");
+            problems.push(Problem::of_text(term_place.clone(), &term, &what));
+        }
+    }
+    problems
+}
+
 /// Builds the Dangopedia data from `entries`, the read flags that unlock each entry by ID, and
 /// the metrics the engine measures text with.
 ///
 /// # Errors
 ///
-/// Fails when the entry IDs are not 0 to the entry count, a title needs more than
-/// [`TITLE_LINES_MAX`] lines, or a word is wider than the entry panel.
+/// Fails when the entry IDs are not 0 to the entry count.
 pub fn data(
     entries: &[Encoded],
     unlocks: &BTreeMap<i32, BTreeSet<u32>>,
@@ -141,7 +172,7 @@ pub fn data(
             .ok()
             .and_then(|id| by_id.get(&id))
             .ok_or(DangoError::Gap(id))?;
-        let shown = shown(entry, pro)?;
+        let shown = shown(entry, pro);
         let flags = unlocks.get(&entry.id).cloned().unwrap_or_default();
 
         let title = tail.strings(&shown.title)?;
@@ -209,17 +240,12 @@ impl Tail {
     }
 }
 
-fn shown(entry: &Encoded, pro: &Pro) -> Result<Shown, DangoError> {
-    let number = entry.id + 1;
-    let title = lines(&entry.term, pro, TITLE_PERCENT)
-        .filter(|lines| lines.len() <= TITLE_LINES_MAX)
-        .ok_or(DangoError::WideTitle(number))?;
-    let body = lines(&entry.text, pro, BODY_PERCENT).ok_or(DangoError::WideWord(number))?;
-    Ok(Shown {
-        title,
-        row: row(number, &entry.term, pro),
-        body,
-    })
+fn shown(entry: &Encoded, pro: &Pro) -> Shown {
+    Shown {
+        title: lines(&entry.term, pro, TITLE_PERCENT),
+        row: row(entry.id + 1, &entry.term, pro),
+        body: lines(&entry.text, pro, BODY_PERCENT),
+    }
 }
 
 const fn is_lead_byte(byte: u8) -> bool {
@@ -255,31 +281,28 @@ fn width(text: &[u8], pro: &Pro, percent: i32) -> i32 {
         .sum()
 }
 
-/// Breaks `text` at spaces into lines no wider than [`TEXT_WIDTH`] at `percent`, or `None` when
-/// a word alone is wider.
-fn lines(text: &[u8], pro: &Pro, percent: i32) -> Option<Vec<Vec<u8>>> {
+/// Breaks `text` at spaces into lines no wider than [`TEXT_WIDTH`] at `percent`. A word alone may
+/// be wider, which [`check`] reports.
+fn lines(text: &[u8], pro: &Pro, percent: i32) -> Vec<Vec<u8>> {
     let mut lines = Vec::new();
     let mut line: Vec<u8> = Vec::new();
     for word in text
         .split(|&byte| byte == b' ')
         .filter(|word| !word.is_empty())
     {
-        if width(word, pro, percent) > TEXT_WIDTH {
-            return None;
-        }
         let longer = if line.is_empty() {
             word.to_vec()
         } else {
             [line.as_slice(), b" ", word].concat()
         };
-        if width(&longer, pro, percent) > TEXT_WIDTH {
+        if !line.is_empty() && width(&longer, pro, percent) > TEXT_WIDTH {
             lines.push(std::mem::replace(&mut line, word.to_vec()));
         } else {
             line = longer;
         }
     }
     lines.push(line);
-    Some(lines)
+    lines
 }
 
 /// The list row: the entry's number, then its title, cut short with `...` to fit [`ROW_WIDTH`].
@@ -309,11 +332,11 @@ mod tests {
 
     use font::{Metrics, Pro};
     use reallive::Entry;
-    use translation::Translation;
+    use translation::{Place, Translation};
 
     use super::{
         BODY_PERCENT, DangoError, Encoded, RECORD_LEN, ROW_PERCENT, ROW_WIDTH, TEXT_WIDTH,
-        TITLE_PERCENT, data, encode, width,
+        TITLE_PERCENT, check, data, encode, width,
     };
     use crate::charset::Charset;
     use crate::text::align::Steam;
@@ -342,6 +365,7 @@ mod tests {
             id,
             term: term.as_bytes().to_vec(),
             text: text.as_bytes().to_vec(),
+            places: ["term", "text"].map(|part| Place::json(format!("glossary.{}.{part}", id + 1))),
         }
     }
 
@@ -481,7 +505,12 @@ mod tests {
             Vec::new(),
         );
         let encode = |steam: &Steam| {
-            encode(&entries, steam, &translation, &mut Charset::default()).expect("encodes")
+            let mut encoded = encode(&entries, steam, &translation, &mut Charset::default())
+                .expect("the file has every entry");
+            for entry in &mut encoded {
+                entry.places = self::entry(entry.id, "", "").places;
+            }
+            encoded
         };
         assert_eq!(
             encode(&steam),
@@ -491,14 +520,13 @@ mod tests {
                 entry(2, "Three", "The third."),
             ]
         );
-        steam
-            .translate(script(&[
-                ["One", "Es el primero."],
-                ["Sobra", "Ninguna."],
-                ["Dos", "Es el segundo."],
-                ["Tres", "Es el tercero."],
-            ]))
-            .expect("the same structure");
+        let differing = steam.translate(script(&[
+            ["One", "Es el primero."],
+            ["Sobra", "Ninguna."],
+            ["Dos", "Es el segundo."],
+            ["Tres", "Es el tercero."],
+        ]));
+        assert_eq!(differing, []);
         assert_eq!(
             encode(&steam),
             [
@@ -519,20 +547,26 @@ mod tests {
     }
 
     #[test]
-    fn a_title_longer_than_two_lines_is_rejected() {
-        let entries = [entry(0, &["Title"; 40].join(" "), "a")];
-        assert!(matches!(
-            data(&entries, &BTreeMap::new(), &pro()),
-            Err(DangoError::WideTitle(1))
-        ));
-    }
-
-    #[test]
-    fn a_word_wider_than_the_panel_is_rejected() {
-        let entries = [entry(0, "A", &"W".repeat(60))];
-        assert!(matches!(
-            data(&entries, &BTreeMap::new(), &pro()),
-            Err(DangoError::WideWord(1))
-        ));
+    fn a_text_that_does_not_fit_the_page_is_named_with_its_excess() {
+        let entries = [
+            entry(0, &["Title"; 40].join(" "), "a"),
+            entry(1, "A", &format!("a {} a", "W".repeat(60))),
+        ];
+        let problems: Vec<String> = check(&entries, &pro(), &Charset::default())
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(
+            problems,
+            [
+                "glossary.1.term: \"Title Title Title Title Title Title Title Title Title \
+                 Title…\" takes 8 lines. The space is 2 lines. Shorten it by about 180 letters.",
+                &format!(
+                    "glossary.2.text: \"{}\" in one word is 660 px wide. The space is 460 px. \
+                     Shorten it by about 19 letters.",
+                    "W".repeat(60)
+                ),
+            ]
+        );
     }
 }

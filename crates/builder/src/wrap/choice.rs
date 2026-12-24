@@ -13,8 +13,9 @@
 
 use font::Pro;
 use psb::{Instruction, Script, SjisString};
+use translation::shorten;
 
-use super::{FONT_SIZE, LINE_GAP, Names, expand, wrapped_lines};
+use super::{FONT_SIZE, LINE_GAP, Misfit, Names, expand, letters, with_names, wrapped_lines};
 use crate::text::align::TEST_SCRIPTS;
 
 /// The width choice options wrap at. The engine's own 960 px would widen the buttons past the
@@ -52,6 +53,7 @@ pub struct ChoiceLayout {
     pub script: u32,
     /// The choice's message ID.
     pub choice: u32,
+    pub options: Vec<Vec<u8>>,
     /// The lines each option takes.
     pub lines: Vec<usize>,
     /// The buttons' width.
@@ -90,25 +92,6 @@ impl Margins {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum ChoiceError {
-    #[error(
-        "choice {choice} of script {script:07x} has an option on {lines} lines, more than the \
-         {CHOICE_LINES_MAX} the buttons are drawn for"
-    )]
-    TooManyLines {
-        script: u32,
-        choice: u32,
-        lines: usize,
-    },
-    #[error("choice {choice} of script {script:07x} leaves the screen: {margins:?}")]
-    OffScreen {
-        script: u32,
-        choice: u32,
-        margins: Margins,
-    },
-}
-
 impl ChoiceLayout {
     /// The stack's height: every button plus the gaps between them.
     #[must_use]
@@ -139,29 +122,46 @@ impl ChoiceLayout {
         }
     }
 
-    /// Whether every button stays on the screen in both positions.
-    ///
-    /// # Errors
-    ///
-    /// Fails when an option takes more than [`CHOICE_LINES_MAX`] lines or a button leaves the
-    /// screen.
-    pub fn check(&self) -> Result<(), ChoiceError> {
-        if let Some(&lines) = self.lines.iter().find(|&&lines| lines > CHOICE_LINES_MAX) {
-            return Err(ChoiceError::TooManyLines {
-                script: self.script,
-                choice: self.choice,
-                lines,
-            });
+    /// The options that take more than [`CHOICE_LINES_MAX`] lines, or else the longest one when a
+    /// button leaves the screen in either position.
+    #[must_use]
+    pub fn check(&self) -> Vec<Misfit> {
+        let misfit = |option: usize, what: String| Misfit {
+            at: (self.script, self.choice),
+            text: self.options[option].clone(),
+            what,
+        };
+        let options = || self.lines.iter().copied().enumerate();
+        let too_long: Vec<Misfit> = options()
+            .filter(|&(_, lines)| lines > CHOICE_LINES_MAX)
+            .map(|(option, lines)| {
+                let text = &self.options[option];
+                let what = format!(
+                    "takes {lines} lines{}. A choice has room for {CHOICE_LINES_MAX}. {}",
+                    with_names(text),
+                    shorten(letters(text), lines, CHOICE_LINES_MAX)
+                );
+                misfit(option, what)
+            })
+            .collect();
+        let overflow = -self.margins().min();
+        if !too_long.is_empty() || overflow <= 0 {
+            return too_long;
         }
-        let margins = self.margins();
-        if margins.min() < 0 {
-            return Err(ChoiceError::OffScreen {
-                script: self.script,
-                choice: self.choice,
-                margins,
-            });
-        }
-        Ok(())
+        let longest = options().max_by_key(|&(_, lines)| lines);
+        longest
+            .map(|(option, _)| {
+                let lines = self.lines.iter().sum::<usize>();
+                let excess = overflow.unsigned_abs().div_ceil(LINE_PITCH.unsigned_abs());
+                let what = format!(
+                    "is the longest of {} options that take {lines} lines together, which leaves \
+                     the screen. Shorten the options until they take {excess} fewer.",
+                    self.options.len()
+                );
+                misfit(option, what)
+            })
+            .into_iter()
+            .collect()
     }
 
     fn count(&self) -> i32 {
@@ -199,6 +199,7 @@ pub fn layout(
     ChoiceLayout {
         script,
         choice,
+        options: options.iter().map(|option| option.to_vec()).collect(),
         lines: lines.iter().map(Vec::len).collect(),
         width: BUTTON_WIDTH.max(widest + BUTTON_PADDING),
     }
@@ -244,7 +245,7 @@ fn options(after: &[Instruction]) -> Option<Vec<&SjisString>> {
 mod tests {
     use font::{Metrics, Pro};
 
-    use super::{CHOICE_LINES_MAX, ChoiceError, LINE_PITCH, Names, layout};
+    use super::{CHOICE_LINES_MAX, LINE_PITCH, Names, layout};
 
     const SLOTS: u32 = 8064;
 
@@ -314,22 +315,26 @@ mod tests {
     fn a_stack_taller_than_the_screen_fails() {
         let tall = vec![words(13); 3];
         assert_eq!(lay_out(&tall).lines, [3; 3]);
-        assert!(lay_out(&tall).check().is_ok());
-        let taller = vec![words(13); 4];
-        assert!(matches!(
-            lay_out(&taller).check(),
-            Err(ChoiceError::OffScreen { .. })
-        ));
+        assert_eq!(lay_out(&tall).check(), []);
+        let taller = lay_out(&vec![words(13); 4]).check();
+        assert_eq!(taller.len(), 1);
+        assert_eq!(
+            taller[0].what,
+            "is the longest of 4 options that take 12 lines together, which leaves the screen. \
+             Shorten the options until they take 3 fewer."
+        );
     }
 
     #[test]
     fn an_option_longer_than_the_art_fails() {
         let longest = lay_out(&[words(19)]);
         assert_eq!(longest.lines, [CHOICE_LINES_MAX + 1]);
-        assert!(matches!(
-            longest.check(),
-            Err(ChoiceError::TooManyLines { lines: 4, .. })
-        ));
+        let misfits = longest.check();
+        assert_eq!((misfits.len(), misfits[0].at), (1, (1, 2)));
+        assert_eq!(
+            misfits[0].what,
+            "takes 4 lines. A choice has room for 3. Shorten it by about 24 letters."
+        );
     }
 
     #[test]
@@ -431,7 +436,7 @@ mod golden {
             tightest(|choice| choice.margins().bottom_top),
         );
         for choice in &layouts {
-            assert_eq!(choice.check(), Ok(()));
+            assert_eq!(choice.check(), []);
         }
     }
 }

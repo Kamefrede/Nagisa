@@ -15,14 +15,14 @@
 
 use font::{Pro, charmap};
 use psb::{Instruction, Script};
+use translation::shorten;
 
 use super::{
-    BOX_WIDTH, FONT_SIZE, Names, PERCENT, expand, is_lead_byte, placeholder_at, wrapped_lines,
+    BOX_WIDTH, FONT_SIZE, Names, PERCENT, expand, is_lead_byte, letters, placeholder_at,
+    with_names, wrapped_lines,
 };
-use crate::charset::Charset;
 use crate::text::align::TEST_SCRIPTS;
 use crate::text::insert::extra_parts;
-use crate::text::labels::SET_LABEL;
 
 /// The widest a plate's text may be, in pixels: the 284 px tab less a margin on each side.
 pub const PLATE_WIDTH: i32 = 270;
@@ -47,6 +47,9 @@ pub const ROW_WIDTH: i32 = 456;
 /// The smallest size the payload shrinks the speaker row to, as a percentage. The widest row,
 /// with two 16-letter names, needs 68 %.
 pub const ROW_PERCENT_MIN: i32 = 50;
+
+/// The Shift-JIS codes of the Greek and Cyrillic letters.
+const GREEK_AND_CYRILLIC: std::ops::RangeInclusive<u16> = 0x839F..=0x8491;
 
 const ROW_OPEN: &[u8] = &[0x81, 0x79];
 const ROW_CLOSE: &[u8] = &[0x81, 0x7a];
@@ -87,68 +90,41 @@ pub struct Plate {
     pub speakers: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum PlateError {
-    #[error("message {message} of script {script:07x} keeps Japanese on its speaker plate")]
-    Japanese { script: u32, message: u32 },
-    #[error(
-        "message {message} of script {script:07x} has a {bytes}-byte speaker plate, more than \
-         the engine's {PLATE_BYTES_MAX}"
-    )]
-    TooLong {
-        script: u32,
-        message: u32,
-        bytes: usize,
-    },
-    #[error(
-        "message {message} of script {script:07x} has a speaker plate wider than {PLATE_WIDTH} \
-         px even at {PERCENT_MIN} %"
-    )]
-    TooWide { script: u32, message: u32 },
-    #[error(
-        "message {message} of script {script:07x} has a save preview speaker row wider than \
-         {ROW_WIDTH} px even at {ROW_PERCENT_MIN} %"
-    )]
-    RowTooWide { script: u32, message: u32 },
-    #[error(
-        "the save label {label:?} of script {script:07x} is {width} px wide, more than the {room} \
-         px beside the speaker row. Shorten it under save_labels or dates in translation.json"
-    )]
-    LabelTooWide {
-        script: u32,
-        label: String,
-        width: i32,
-        room: i32,
-    },
-}
-
 impl Plate {
-    /// Whether the plate is translated, fits the engine's buffers and fits the tab with `names`.
-    ///
-    /// # Errors
-    ///
-    /// Fails when the plate holds a character the Latin font doesn't draw, other than the name
-    /// placeholders, is longer than [`PLATE_BYTES_MAX`], or stays wider than [`PLATE_WIDTH`] at [`PERCENT_MIN`],
-    /// or its save preview row stays wider than [`ROW_WIDTH`] at [`ROW_PERCENT_MIN`].
-    pub fn check(&self, pro: &Pro, names: Names) -> Result<(), PlateError> {
-        let (script, message) = (self.script, self.message);
+    /// What keeps the plate from being shown with `names`: Japanese, more than [`PLATE_BYTES_MAX`]
+    /// bytes, or a width past [`PLATE_WIDTH`] at [`PERCENT_MIN`] or past [`ROW_WIDTH`] at
+    /// [`ROW_PERCENT_MIN`] in the save preview's row.
+    #[must_use]
+    pub fn check(&self, pro: &Pro, names: Names) -> Option<String> {
         if has_japanese(&self.text) {
-            return Err(PlateError::Japanese { script, message });
+            return Some("is still Japanese on the speaker plate.".to_owned());
         }
-        if self.text.len() > PLATE_BYTES_MAX {
-            return Err(PlateError::TooLong {
-                script,
-                message,
-                bytes: self.text.len(),
-            });
+        let shorten = |takes, room| shorten(letters(&self.text), takes, room);
+        let bytes = self.text.len();
+        if bytes > PLATE_BYTES_MAX {
+            return Some(format!(
+                "takes {bytes} bytes on the speaker plate. The space is {PLATE_BYTES_MAX} bytes. {}",
+                shorten(bytes, PLATE_BYTES_MAX)
+            ));
         }
+        let too_wide = |place: &str, text: &[u8], fit: &Fit| {
+            let width = widest_line(text, pro, fit.size * fit.percent_min / PERCENT, i32::MAX);
+            let (width, room) = (width.unsigned_abs(), fit.width.unsigned_abs());
+            format!(
+                "is {width} px wide on {place} at the smallest size{}. The space is {room} px. {}",
+                with_names(&self.text),
+                shorten(width as usize, room as usize)
+            )
+        };
         if self.percent(pro, names).is_none() {
-            return Err(PlateError::TooWide { script, message });
+            let text = expand(&self.text, names);
+            return Some(too_wide("the speaker plate", &text, &PLATE_FIT));
         }
         if self.row_percent(pro, names).is_none() {
-            return Err(PlateError::RowTooWide { script, message });
+            let text = expand(&self.row(), names);
+            return Some(too_wide("the save screen", &text, &ROW_FIT));
         }
-        Ok(())
+        None
     }
 
     /// The size the payload draws the plate at with `names`, as a percentage, or `None` when it
@@ -162,42 +138,21 @@ impl Plate {
     /// percentage, or `None` when it stays too wide.
     #[must_use]
     pub fn row_percent(&self, pro: &Pro, names: Names) -> Option<i32> {
-        let row = [ROW_OPEN, &self.text, ROW_CLOSE].concat();
-        fit(&expand(&row, names), pro, &ROW_FIT)
+        fit(&expand(&self.row(), names), pro, &ROW_FIT)
+    }
+
+    fn row(&self) -> Vec<u8> {
+        [ROW_OPEN, &self.text, ROW_CLOSE].concat()
     }
 }
 
-/// Checks that every save label `scripts` set leaves the speaker row [`ROW_WIDTH`] px before
-/// it. Returns the widest label's width. `charset` reads the label for the error.
-///
-/// # Errors
-///
-/// Fails on the first label wider than that.
-pub fn check_labels(
-    scripts: &[(u32, Script)],
-    pro: &Pro,
-    charset: &Charset,
-) -> Result<i32, PlateError> {
-    let room = LABEL_RIGHT - LABEL_GAP - ROW_LEFT - ROW_WIDTH;
-    let mut widest = 0;
-    for (id, script) in scripts {
-        for pair in script.instructions.windows(2) {
-            let [Instruction::Str(label), Instruction::Op(SET_LABEL)] = pair else {
-                continue;
-            };
-            let width = widest_line(label.as_bytes(), pro, PREVIEW_SIZE, i32::MAX);
-            if width > room {
-                return Err(PlateError::LabelTooWide {
-                    script: *id,
-                    label: charset.decode(label.as_bytes()),
-                    width,
-                    room,
-                });
-            }
-            widest = widest.max(width);
-        }
-    }
-    Ok(widest)
+/// The most pixels a save label may take, which leaves the speaker row [`ROW_WIDTH`].
+pub const LABEL_WIDTH: i32 = LABEL_RIGHT - LABEL_GAP - ROW_LEFT - ROW_WIDTH;
+
+/// How wide the save screen draws a save label.
+#[must_use]
+pub fn label_width(label: &[u8], pro: &Pro) -> i32 {
+    widest_line(label, pro, PREVIEW_SIZE, i32::MAX)
 }
 
 /// Every speaker plate of `scripts`, joined with the encoded `joiner` as the engine joins a
@@ -264,7 +219,7 @@ fn has_japanese(text: &[u8]) -> bool {
         // Single bytes are ASCII or the letters that took the half-width katakana's codes.
         if is_lead_byte(text[i]) {
             let code = u16::from_be_bytes([text[i], text.get(i + 1).copied().unwrap_or(0)]);
-            if !charmap::is_fixed(code) {
+            if !charmap::is_fixed(code) && !GREEK_AND_CYRILLIC.contains(&code) {
                 return true;
             }
             i += 1;
@@ -316,8 +271,7 @@ mod tests {
     use font::{Metrics, Pro};
     use psb::{ENTRY_POINTS, Instruction, Script, SjisString};
 
-    use super::{PLATE_BYTES_MAX, PlateError, plates};
-    use crate::charset::Charset;
+    use super::{PLATE_BYTES_MAX, plates};
     use crate::wrap::Names;
 
     const SLOTS: u32 = 8064;
@@ -387,38 +341,35 @@ mod tests {
                 .as_bytes()
         );
         assert_eq!(plate.speakers, 3);
-        assert_eq!(plate.check(&pro(), NAMES), Ok(()));
+        assert_eq!(plate.check(&pro(), NAMES), None);
         assert_eq!(plates(&[(1, message(&["", ""]))], b" & "), []);
     }
 
     #[test]
     fn a_japanese_character_fails() {
-        let plate = plate_of(&["Abc", "渚"]);
-        assert_eq!(
-            plate.check(&pro(), NAMES),
-            Err(PlateError::Japanese {
-                script: 1,
-                message: 7
-            })
-        );
+        let check = |speakers: &[&str]| plate_of(speakers).check(&pro(), NAMES);
+        let japanese = Some("is still Japanese on the speaker plate.".to_owned());
+        assert_eq!(check(&["Abc", "渚"]), japanese);
+        assert_eq!(check(&["Abc・De"]), japanese);
         // A lone half-width katakana code draws a letter such as é.
-        assert_eq!(plate_of(&["Jos･ O’Neil"]).check(&pro(), NAMES), Ok(()));
-        let dot = plate_of(&["Abc・De"]);
-        assert!(matches!(
-            dot.check(&pro(), NAMES),
-            Err(PlateError::Japanese { .. })
-        ));
+        assert_eq!(check(&["Jos･ O’Neil"]), None);
+        assert_eq!(check(&["Нагиса", "Αβγ"]), None);
     }
 
     #[test]
     fn a_plate_longer_than_the_engine_buffers_fails() {
         let fits = plate_of(&["A", &"A".repeat(35)]);
         assert_eq!(fits.text.len(), PLATE_BYTES_MAX);
-        assert_eq!(fits.check(&pro(), NAMES), Ok(()));
-        assert!(matches!(
-            plate_of(&["A", &"A".repeat(36)]).check(&pro(), NAMES),
-            Err(PlateError::TooLong { bytes: 40, .. })
-        ));
+        assert_eq!(fits.check(&pro(), NAMES), None);
+        assert_eq!(
+            plate_of(&["A", &"A".repeat(36)])
+                .check(&pro(), NAMES)
+                .as_deref(),
+            Some(
+                "takes 40 bytes on the speaker plate. The space is 39 bytes. Shorten it by about \
+                 1 letter."
+            )
+        );
     }
 
     #[test]
@@ -434,10 +385,13 @@ mod tests {
         assert_eq!(widest.percent(&pro(), NAMES), Some(37));
         let wider = plate_of(&["＊Ａ", "＊Ｂ", &"A".repeat(17)]);
         assert_eq!(wider.percent(&pro(), NAMES), None);
-        assert!(matches!(
-            wider.check(&pro(), NAMES),
-            Err(PlateError::TooWide { .. })
-        ));
+        assert_eq!(
+            wider.check(&pro(), NAMES).as_deref(),
+            Some(
+                "is 275 px wide on the speaker plate at the smallest size with the longest names. \
+                 The space is 270 px. Shorten it by about 1 letter."
+            )
+        );
     }
 
     #[test]
@@ -459,25 +413,9 @@ mod tests {
     #[test]
     fn a_save_label_must_leave_the_row_its_room() {
         // The label may take 914 - 16 - 227 - 456 = 215 px: 16 glyphs of 13 px, not 17.
-        let label = |text: &str| {
-            let mut script = message(&["A"]);
-            script
-                .instructions
-                .extend([string(text), Instruction::Op(0x01)]);
-            vec![(1, script)]
-        };
-        let check_labels =
-            |scripts: &[(u32, Script)]| super::check_labels(scripts, &pro(), &Charset::default());
-        assert_eq!(check_labels(&label(&"A".repeat(16))), Ok(208));
-        assert_eq!(
-            check_labels(&label(&"A".repeat(17))),
-            Err(PlateError::LabelTooWide {
-                script: 1,
-                label: "A".repeat(17),
-                width: 221,
-                room: 215,
-            })
-        );
+        let width = |glyphs| super::label_width(&vec![b'A'; glyphs], &pro());
+        assert!(width(16) <= super::LABEL_WIDTH);
+        assert!(width(17) > super::LABEL_WIDTH);
     }
 }
 
@@ -511,14 +449,20 @@ mod golden {
         let names = widest_names(&longest, &written.payload.names, &metrics);
         let found = plates(&scripts, &written.joiner);
         let joined: Vec<_> = found.iter().filter(|plate| plate.speakers > 1).collect();
-        let widest_label = super::check_labels(&scripts, &metrics, &written.charset)
-            .expect("labels leave the row");
+        let widest_label = written
+            .text
+            .report
+            .save_labels
+            .iter()
+            .map(|(label, _)| super::label_width(label.as_bytes(), &metrics))
+            .max();
+        assert!(widest_label <= Some(super::LABEL_WIDTH));
         let smallest_row = found
             .iter()
             .filter_map(|plate| plate.row_percent(&metrics, names))
             .min();
         eprintln!(
-            "widest save label {widest_label} px; smallest speaker row size {smallest_row:?}"
+            "widest save label {widest_label:?} px; smallest speaker row size {smallest_row:?}"
         );
         let smallest = joined
             .iter()
@@ -546,7 +490,7 @@ mod golden {
             )),
         );
         for plate in &found {
-            assert_eq!(plate.check(&metrics, names), Ok(()));
+            assert_eq!(plate.check(&metrics, names), None);
         }
     }
 }

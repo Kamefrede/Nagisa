@@ -47,8 +47,7 @@ pub enum OverrideError {
     NeedsG00,
     #[error(
         "has ink at column {column}, row {row}, where Nagisa cuts the picture into lines. Move the \
-         text so that it keeps clear of the cut (see \
-         docs/technical.md#pictures-that-are-cut)"
+         text so that it keeps clear of the cut. The translators' guide lists the cuts"
     )]
     Cut { column: usize, row: usize },
 }

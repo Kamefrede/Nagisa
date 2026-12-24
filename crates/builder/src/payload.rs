@@ -7,11 +7,11 @@
 
 use font::Pro;
 use reallive::Item;
-use translation::Translation;
+use translation::{Place, Problem, Translation, too_wide};
 
 use crate::NAME_MAX;
-use crate::charset::{Charset, CharsetError};
-use crate::strings::HONORIFICS;
+use crate::charset::Charset;
+use crate::strings::{HONORIFICS, too_many_bytes};
 use crate::text::align::{Steam, SteamRef};
 use crate::wrap::FixedNames;
 use crate::wrap::plate::{LABEL_GAP, PREVIEW_SIZE, ROW_LEFT, widest_line};
@@ -66,22 +66,8 @@ const DATE_YEAR: u8 = 3;
 pub enum PayloadError {
     #[error(transparent)]
     Translation(#[from] translation::Error),
-    #[error(transparent)]
-    Charset(#[from] CharsetError),
     #[error("Seen.txt has no text where Steam's has the one for {0}")]
     Missing(String),
-    #[error("{entry} takes {bytes} bytes, but has room for only {room}")]
-    TooLong {
-        entry: String,
-        bytes: usize,
-        room: usize,
-    },
-    #[error("{entry} is {width} px wide, but has room for only {room} px")]
-    TooWide {
-        entry: String,
-        width: i32,
-        room: i32,
-    },
     #[error("the payload's texts are larger than 4 GiB")]
     TooLarge,
 }
@@ -92,95 +78,98 @@ pub struct PayloadTexts {
     save_date: Vec<u8>,
     short_months: Vec<Vec<u8>>,
     notice: Vec<u8>,
+    notice_place: Place,
     pub names: FixedNames,
     honorifics: [Vec<u8>; 2],
 }
 
 impl PayloadTexts {
     /// Encodes the texts of `translation`, with those it leaves blank from the script `steam`
-    /// shows.
+    /// shows. A name or honorific that outgrows the payload's buffers is one of `problems`.
     ///
     /// # Errors
     ///
-    /// Fails when neither has a text, or when a text does not encode or fit the payload's buffers.
+    /// Fails when neither has a text.
     pub fn encode(
         translation: &Translation,
         steam: &Steam,
         charset: &mut Charset,
+        problems: &mut Vec<Problem>,
     ) -> Result<Self, PayloadError> {
         let system = &translation.system;
-        let mut swapped = |id: &str, steams: Option<String>| -> Result<Vec<u8>, PayloadError> {
+        let swapped = |id: &str, steams: Option<String>, scene: u16| {
             let entry = system.name(id);
-            let (text, place) = match system.own(id) {
-                Some(own) => (own.to_owned(), entry),
-                None => (
-                    steams.ok_or_else(|| PayloadError::Missing(entry.clone()))?,
-                    format!("Seen.txt ({entry})"),
-                ),
-            };
-            Ok(charset.encode(&text, &place)?.as_bytes().to_vec())
+            match system.own(id) {
+                Some(own) => Ok((own.to_owned(), Place::json(entry))),
+                None => match steams {
+                    Some(text) => Ok((text, steam.place(&format!("scene {scene}"), &entry))),
+                    None => Err(PayloadError::Missing(entry)),
+                },
+            }
+        };
+        let mut fitting = |text: &str, place: Place, room: usize, charset: &mut Charset| {
+            let mut bytes = charset.encode(text, &place).as_bytes().to_vec();
+            if bytes.len() > room {
+                problems.push(too_many_bytes(place, text, bytes.len(), room));
+                bytes.truncate(room);
+            }
+            bytes
         };
         let (id, line) = NOTICE;
         let steams = match steam.shown(line) {
             Some(Item::Line(line)) => Some(line.plain_text()),
             _ => None,
         };
-        let notice = swapped(id, steams)?;
+        let (notice_text, notice_place) = swapped(id, steams, line.scene)?;
+        let notice = charset.encode(&notice_text, &notice_place);
         let mut names = FixedNames::default();
         for (values, table) in names.iter_mut().zip(NAMES) {
             for &(id, scene, index) in table {
                 let steams = steam.local_name(scene, index).map(str::to_owned);
-                let name = swapped(id, steams)?;
-                values.push(fitting(name, system.name(id), NAME_BYTES_MAX)?);
+                let (name, place) = swapped(id, steams, scene)?;
+                values.push(fitting(&name, place, NAME_BYTES_MAX, charset));
             }
         }
 
         let mut honorifics = [Vec::new(), Vec::new()];
         for (honorific, id) in honorifics.iter_mut().zip(HONORIFICS) {
-            let entry = system.name(id);
-            let text = charset.encode(system.get(id)?, &entry)?.as_bytes().to_vec();
-            *honorific = fitting(text, entry, HONORIFIC_BYTES_MAX)?;
+            let place = Place::json(system.name(id));
+            *honorific = fitting(system.get(id)?, place, HONORIFIC_BYTES_MAX, charset);
         }
         let dates = &translation.dates;
-        let mut date = |text: &str, place: &str| {
-            charset
-                .encode(text, &place)
-                .map(|encoded| encoded.as_bytes().to_vec())
+        let mut date = |text: &str, entry: String| {
+            let encoded = charset.encode(text, &Place::json(entry));
+            encoded.as_bytes().to_vec()
         };
         Ok(Self {
-            save_date: date(&dates.save_slot, "dates.save_slot")?,
-            short_months: dates
-                .short_months
-                .iter()
-                .map(|month| date(month, "dates.short_months"))
-                .collect::<Result<_, _>>()?,
-            notice,
+            save_date: date(&dates.save_slot, "dates.save_slot".to_owned()),
+            short_months: (1..)
+                .zip(&dates.short_months)
+                .map(|(number, month)| date(month, format!("dates.short_months.{number}")))
+                .collect(),
+            notice: notice.as_bytes().to_vec(),
+            notice_place,
             names,
             honorifics,
         })
     }
 
-    /// Checks that the notice and every save slot's date fit their place on screen, which also
-    /// keeps them well inside the payload's buffers.
-    ///
-    /// # Errors
-    ///
-    /// Fails with the first text that is too wide.
-    pub fn check(&self, pro: &Pro) -> Result<(), PayloadError> {
-        let fits = |text: &[u8], size: i32, room: i32, entry: &str| {
+    /// The notice and each save slot's date that don't fit their place on screen. Those that do
+    /// are well inside the payload's buffers. `charset` reads them back.
+    #[must_use]
+    pub fn check(&self, pro: &Pro, charset: &Charset) -> Vec<Problem> {
+        let mut problems = Vec::new();
+        let mut fits = |text: &[u8], size: i32, room: i32, place: Place| {
             let width = widest_line(text, pro, size, i32::MAX);
             if width > room {
-                let entry = entry.to_owned();
-                return Err(PayloadError::TooWide { entry, width, room });
+                let text = charset.decode(text);
+                let (width, room) = (width.unsigned_abs() as usize, room.unsigned_abs() as usize);
+                let what = too_wide(&text, width, room);
+                problems.push(Problem::of_text(place, &text, &what));
             }
-            Ok(())
         };
-        fits(
-            &self.notice,
-            NOTICE_SIZE,
-            NOTICE_WIDTH,
-            "system.glossary_notice",
-        )?;
+        let place = self.notice_place.clone();
+        fits(&self.notice, NOTICE_SIZE, NOTICE_WIDTH, place);
         let digit = (b'0'..=b'9')
             .max_by_key(|&digit| widest_line(&[digit], pro, PREVIEW_SIZE, i32::MAX))
             .unwrap_or(b'0');
@@ -196,9 +185,9 @@ impl PayloadTexts {
                 })
                 .collect();
             let entry = format!("dates.save_slot with dates.short_months.{number}");
-            fits(&date, PREVIEW_SIZE, STAMP_WIDTH, &entry)?;
+            fits(&date, PREVIEW_SIZE, STAMP_WIDTH, Place::json(entry));
         }
-        Ok(())
+        problems
     }
 
     /// The bytes of `struct texts` and the texts it points at.
@@ -240,23 +229,15 @@ pub(crate) fn ids() -> impl Iterator<Item = &'static str> {
     std::iter::once(NOTICE.0).chain(names)
 }
 
-fn fitting(text: Vec<u8>, entry: String, room: usize) -> Result<Vec<u8>, PayloadError> {
-    let bytes = text.len();
-    if bytes > room {
-        return Err(PayloadError::TooLong { entry, bytes, room });
-    }
-    Ok(text)
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
 
     use font::{Metrics, Pro};
     use reallive::{Item, Line, Segment};
-    use translation::Translation;
+    use translation::{Problem, Translation};
 
-    use super::{NAMES, PayloadError, PayloadTexts};
+    use super::{NAMES, PayloadTexts};
     use crate::charset::Charset;
     use crate::text::align::Steam;
     use crate::text::read_steam;
@@ -289,10 +270,13 @@ mod tests {
         }
     }
 
-    fn encode(steam: &Steam, sections: &str) -> Result<PayloadTexts, PayloadError> {
+    fn encode(steam: &Steam, sections: &str) -> (PayloadTexts, Vec<Problem>) {
         let json = format!(r#"{{"language": "Test", {sections}}}"#);
         let translation = Translation::parse(&json).expect("parses");
-        PayloadTexts::encode(&translation, steam, &mut Charset::default())
+        let mut problems = Vec::new();
+        let texts =
+            PayloadTexts::encode(&translation, steam, &mut Charset::default(), &mut problems);
+        (texts.expect("has every text"), problems)
     }
 
     /// The text the payload reads at an index of `struct texts`.
@@ -308,10 +292,7 @@ mod tests {
         let sections = r#""system": {"name_furukawa": "Señora", "honorific_kun": ""},
             "dates": {"save_slot": "{day} de {month}", "short_months": ["ene", "", "", "", "",
             "", "", "", "", "", "", ""]}"#;
-        let english = encode(&steam, sections)
-            .expect("encodes")
-            .data()
-            .expect("fits");
+        let english = encode(&steam, sections).0.data().expect("fits");
         assert_eq!(read(&english, 0), b"\x02 de \x01");
         assert_eq!(read(&english, 1), b"ene");
         assert_eq!(read(&english, 12), b"Dec");
@@ -344,11 +325,8 @@ mod tests {
             (&b"-san"[..], &b"-kun"[..])
         );
 
-        steam.translate(script("es ")).expect("the same structure");
-        let spanish = encode(&steam, sections)
-            .expect("encodes")
-            .data()
-            .expect("fits");
+        assert_eq!(steam.translate(script("es ")), []);
+        let spanish = encode(&steam, sections).0.data().expect("fits");
         assert_eq!(read(&spanish, 13), b"es notice");
         assert_eq!(names(&spanish), expected("es "));
     }
@@ -362,9 +340,15 @@ mod tests {
             return;
         };
         let translation = Translation::english().expect("the shipped translation");
-        let (steam, _) = read_steam(steam.as_ref(), &translation).expect("Steam scenes");
-        let texts =
-            PayloadTexts::encode(&translation, &steam, &mut Charset::default()).expect("encodes");
+        let (steam, _) =
+            read_steam(steam.as_ref(), &translation, &mut Vec::new()).expect("Steam scenes");
+        let texts = PayloadTexts::encode(
+            &translation,
+            &steam,
+            &mut Charset::default(),
+            &mut Vec::new(),
+        )
+        .expect("has every text");
         for (values, table) in texts.names.iter().zip(NAMES) {
             let spelt: Vec<String> = values
                 .iter()
@@ -395,9 +379,10 @@ mod tests {
             pro.set(code, metrics).expect("has a slot");
         }
         let check = |sections: &str| {
-            encode(&steam, sections)
-                .and_then(|texts| texts.check(&pro))
-                .map_err(|error| error.to_string())
+            let (texts, mut problems) = encode(&steam, sections);
+            problems.extend(texts.check(&pro, &Charset::default()));
+            let problems: Vec<String> = problems.iter().map(ToString::to_string).collect();
+            problems
         };
         let with = |id: &str, length: usize| {
             check(&format!(
@@ -406,36 +391,41 @@ mod tests {
             ))
         };
         for (id, room) in [("name_akio", 31), ("honorific_san", 15)] {
-            assert_eq!(with(id, room), Ok(()));
+            assert_eq!(with(id, room), [""; 0]);
             assert_eq!(
                 with(id, room + 1),
-                Err(format!(
-                    "system.{id} takes {} bytes, but has room for only {room}",
+                [format!(
+                    "system.{id}: \"{}\" takes {} bytes. The space is {room} bytes. Shorten it by \
+                     about 1 letter.",
+                    "x".repeat(room + 1),
                     room + 1
-                ))
+                )]
             );
         }
         // 11 px a glyph.
-        assert_eq!(with("glossary_notice", 72), Ok(()));
+        assert_eq!(with("glossary_notice", 72), [""; 0]);
         assert_eq!(
             with("glossary_notice", 73),
-            Err("system.glossary_notice is 803 px wide, but has room for only 794 px".to_owned())
+            [format!(
+                "system.glossary_notice: \"{}…\" is 803 px wide. The space is 794 px. Shorten it \
+                 by about 1 letter.",
+                "x".repeat(60)
+            )]
         );
         // 13 px a glyph, and "16 Dec. 2026" has 12.
         assert_eq!(
             check(r#""dates": {"save_slot": "{day} {month}. {year}"}"#),
-            Ok(())
+            [""; 0]
         );
         let long = check(
             r#""dates": {"short_months": ["", "", "", "", "", "", "", "", "Septem", "", "", ""]}"#,
         );
         assert_eq!(
             long,
-            Err(
-                "dates.save_slot with dates.short_months.9 is 195 px wide, but has room for only \
-                 182 px"
-                    .to_owned()
-            )
+            [
+                "dates.save_slot with dates.short_months.9: \"Septem 99, 9999\" is 195 px wide. The \
+                 space is 182 px. Shorten it by about 1 letter."
+            ]
         );
     }
 }

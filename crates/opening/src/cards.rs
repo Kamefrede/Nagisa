@@ -78,11 +78,12 @@ pub enum Exit {
     Layer,
 }
 
-/// Which edge of the kanji the English lines up with.
+/// Which edge of the kanji the English lines up with, by its column: the kanji's first one, or the
+/// one after their last.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Align {
-    Left,
-    Right,
+pub enum Anchor {
+    Left(usize),
+    Right(usize),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -102,7 +103,7 @@ pub struct Card {
     pub columns: (usize, usize),
     /// The columns the character covers in the band.
     pub character: (usize, usize),
-    pub align: Align,
+    pub anchor: Anchor,
 }
 
 const FURUKAWA: Kanji = Kanji {
@@ -121,7 +122,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Shot,
         columns: (170, 385),
         character: (560, 960),
-        align: Align::Left,
+        anchor: Anchor::Left(195),
     },
     Card {
         id: "kyou_fujibayashi",
@@ -136,7 +137,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Shot,
         columns: (590, 800),
         character: (130, 380),
-        align: Align::Right,
+        anchor: Anchor::Right(770),
     },
     Card {
         id: "kotomi_ichinose",
@@ -151,7 +152,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Shot,
         columns: (90, 440),
         character: (580, 960),
-        align: Align::Left,
+        anchor: Anchor::Left(115),
     },
     Card {
         id: "fuko_ibuki",
@@ -166,7 +167,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Shot,
         columns: (140, 400),
         character: (540, 960),
-        align: Align::Left,
+        anchor: Anchor::Left(162),
     },
     Card {
         id: "tomoyo_sakagami",
@@ -181,7 +182,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Shot,
         columns: (560, 820),
         character: (90, 350),
-        align: Align::Right,
+        anchor: Anchor::Right(794),
     },
     Card {
         id: "yukine_miyazawa",
@@ -196,7 +197,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Layer,
         columns: (110, 410),
         character: (570, 960),
-        align: Align::Left,
+        anchor: Anchor::Left(127),
     },
     Card {
         id: "ryou_fujibayashi",
@@ -211,7 +212,7 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Layer,
         columns: (590, 800),
         character: (160, 390),
-        align: Align::Right,
+        anchor: Anchor::Right(777),
     },
     Card {
         id: "youhei_sunohara",
@@ -226,6 +227,6 @@ pub const CARDS: [Card; 8] = [
         how_it_exits: Exit::Layer,
         columns: (130, 390),
         character: (580, 960),
-        align: Align::Left,
+        anchor: Anchor::Left(156),
     },
 ];

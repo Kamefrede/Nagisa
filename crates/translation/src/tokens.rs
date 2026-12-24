@@ -4,20 +4,31 @@
 ///
 /// # Errors
 ///
-/// Returns the first token `code` has nothing for, braces included, or the rest of the text when
-/// a brace never closes.
-pub fn convert(text: &str, code: fn(&str) -> Option<String>) -> Result<String, &str> {
+/// Returns every token `code` has nothing for, braces included, with the rest of the text when a
+/// brace never closes.
+pub fn convert(text: &str, code: fn(&str) -> Option<String>) -> Result<String, Vec<&str>> {
     let mut converted = String::with_capacity(text.len());
+    let mut unknown = Vec::new();
     let mut rest = text;
     while let Some(start) = rest.find('{') {
         converted.push_str(&rest[..start]);
         rest = &rest[start..];
-        let end = rest.find('}').ok_or(rest)?;
-        converted.push_str(&code(&rest[1..end]).ok_or(&rest[..=end])?);
+        let Some(end) = rest.find('}') else {
+            unknown.push(rest);
+            break;
+        };
+        match code(&rest[1..end]) {
+            Some(code) => converted.push_str(&code),
+            None => unknown.push(&rest[..=end]),
+        }
         rest = &rest[end + 1..];
     }
     converted.push_str(rest);
-    Ok(converted)
+    if unknown.is_empty() {
+        Ok(converted)
+    } else {
+        Err(unknown)
+    }
 }
 
 /// Codes of the message window. The names are the placeholders name entry fills in.

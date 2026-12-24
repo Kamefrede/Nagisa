@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use translation::Texts;
+use translation::{Place, Texts};
 
 /// What the Vita writes between combined speakers.
 const SEPARATORS: [char; 2] = ['・', '＆'];
@@ -25,6 +25,12 @@ pub struct Speakers {
 }
 
 impl Speakers {
+    /// The entries of the translation that `plate` shows ([`place`]).
+    #[must_use]
+    pub fn place(&self, plate: &str) -> Place {
+        place(plate, &self.own, &self.joiner)
+    }
+
     /// `names` holds `Gameexe.ini`'s (Japanese, English) pairs, from [`reallive::names`], and
     /// `own` the translation's names by those English ones.
     /// `joiner` goes between the speakers of a line several characters say together. The engine
@@ -78,6 +84,23 @@ impl Speakers {
         }
         let parts: Vec<&str> = english.split(STEAM_JOINER).map(own).collect();
         parts.join(&self.joiner)
+    }
+}
+
+/// The entries of `own` that name the speakers of `plate`, joined with `joiner`. The joiner itself
+/// when they are all Steam's.
+#[must_use]
+pub fn place(plate: &str, own: &Texts, joiner: &str) -> Place {
+    let names: Vec<&str> = plate.split(joiner).chain([plate]).collect();
+    let entries: Vec<String> = own
+        .ids()
+        .filter(|&id| own.own(id).is_some_and(|name| names.contains(&name)))
+        .map(|id| own.name(id))
+        .collect();
+    if entries.is_empty() {
+        Place::json("system.speaker_joiner")
+    } else {
+        Place::json(entries.join(", "))
     }
 }
 
@@ -159,5 +182,11 @@ mod tests {
         assert_eq!(plate("＊Ｂ・春原"), "＊Ｂ y Rubio");
         assert_eq!(plate("＊Ｂ・美佐枝"), "＊Ｂ y Doña Misae");
         assert_eq!(plate("合唱部員２、３"), "Coro");
+        let entries = |shown| super::place(shown, &speakers.own, &speakers.joiner).entry;
+        assert_eq!(
+            entries("Doña Misae y Rubio"),
+            "speakers.Misae, speakers.Sunohara"
+        );
+        assert_eq!(entries("Nagisa y ＊Ｂ"), "system.speaker_joiner");
     }
 }

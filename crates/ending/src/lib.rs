@@ -13,6 +13,7 @@ mod text;
 pub use images::Rgba;
 pub use movie::{FRAME_COUNT, FRAME_DURATION, FRAME_SIZE, Movie};
 pub use roll::{CARDS, CreditImage, Credits, render as render_credits};
+use translation::Problem;
 
 /// The archive holding the staff-roll images.
 pub const IMGCG: &str = "imgcg";
@@ -43,10 +44,11 @@ pub enum Error {
     Layout { id: u32, reason: &'static str },
     #[error("the credits don't fit the staff-roll sheets at any line pitch")]
     TooLong,
-    #[error("{text}: the font has no {ch:?}")]
-    MissingGlyph { text: String, ch: char },
-    #[error("credits: {text:?} runs past the edge of the image {roll}. Shorten it")]
-    Overflow { roll: &'static str, text: String },
+    /// What the translator has to fix, all of it.
+    #[error("the credits have {} problems", .0.len())]
+    Problems(Vec<Problem>),
+    #[error("the title card {0} has no name")]
+    NoName(&'static str),
     #[error(transparent)]
     Art(#[from] images::Error),
 }

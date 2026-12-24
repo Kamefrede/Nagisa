@@ -10,13 +10,19 @@
 
 use ab_glyph::{Font, FontRef, GlyphId, PxScale, ScaleFont, point};
 use num_traits::ToPrimitive;
+use translation::{listed, shorten};
 
 use crate::icon::{Icon, Kind};
 use crate::raster::{Rgba, downscale};
-use crate::spec::{Align, Effect, ICON_PREFIX, Style, TextOptions};
+use crate::spec::{Align, Effect, ICON_PREFIX, Style, TextOptions, markup};
 
-/// The smallest shrink a block may get before it counts as not fitting.
+/// The smallest shrink a block may get before it counts as not fitting. Below it, a label stands
+/// out from those around it.
 const MIN_SHRINK: f32 = 0.6;
+/// The smallest size a block may shrink to, in pixels per em. The smallest text the shipped English
+/// has is 13.8 px, the Dangopedia page's button hints. Letters much smaller than that are hard to
+/// read on the Vita's 5-inch screen.
+const MIN_SIZE: f32 = 13.5;
 const SHRINK_STEP: f32 = 0.98;
 /// Icon `n` stands in the text as this character plus `n`, in Unicode's private use area.
 const FIRST_ICON: u32 = 0xE000;
@@ -50,17 +56,33 @@ pub struct Layer {
     pub pixels: Vec<[f32; 4]>,
 }
 
-/// Why a block can't be drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+/// Why a block can't be drawn. The messages follow the quoted text.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TextError {
-    #[error("its style has an unknown font")]
+    #[error("is in an unknown font.")]
     UnknownFont,
-    #[error("the image fonts have no {0:?}")]
-    MissingGlyph(char),
-    #[error("it has an unknown icon")]
-    UnknownIcon,
-    #[error("it doesn't fit its box, even at 60% of its size. Shorten it")]
-    TooLong,
+    #[error("has {}.", .0.join(", and "))]
+    Undrawable(Vec<String>),
+    #[error(
+        "is {width} px wide at the smallest size that is easy to read. The space is {room} px. {}",
+        shorten(*letters, *width, *room)
+    )]
+    TooWide {
+        /// The letters of the widest line.
+        letters: usize,
+        width: usize,
+        room: usize,
+    },
+    #[error(
+        "takes {lines} lines at the smallest size that is easy to read. The space is {room} \
+         lines. {}",
+        shorten(*letters, *lines, *room)
+    )]
+    TooTall {
+        letters: usize,
+        lines: usize,
+        room: usize,
+    },
 }
 
 /// What a laid-out character draws.
@@ -91,7 +113,8 @@ struct Placed {
 ///
 /// # Errors
 ///
-/// Fails when a font, glyph or icon is missing, or the text doesn't fit at 60% of its size.
+/// Fails when a font, glyph, style or icon is missing, or the text doesn't fit at the smallest size
+/// it may shrink to.
 pub fn draw(
     text: &str,
     styles: &[&Style],
@@ -103,15 +126,20 @@ pub fn draw(
         .iter()
         .map(|style| face(style.font).ok_or(TextError::UnknownFont))
         .collect::<Result<_, _>>()?;
-    let paragraphs = parse(text, styles, icons)?;
+    let paragraphs = parse(text, styles, icons);
+    let lacking = lacking(text, &paragraphs, &fonts, styles, icons);
+    if !lacking.is_empty() {
+        return Err(TextError::Undrawable(lacking));
+    }
     let (box_x, box_y, box_width, box_height) = rect;
     let width = to_f32(box_width);
     let height = to_f32(box_height);
 
+    let min_shrink = MIN_SHRINK.max(MIN_SIZE / styles[0].size).min(1.0);
     let mut shrink = 1.0_f32;
     loop {
         let lines = if options.wrap {
-            wrap(&paragraphs, &fonts, styles, icons, shrink, width)?
+            wrap(&paragraphs, &fonts, styles, icons, shrink, width)
         } else {
             paragraphs.clone()
         };
@@ -120,10 +148,11 @@ pub fn draw(
         let widths: Vec<f32> = lines
             .iter()
             .map(|line| measure(line, &fonts, styles, icons, shrink))
-            .collect::<Result<_, _>>()?;
+            .collect();
         let block_height = pitch * to_f32(lines.len());
         let widest = widths.iter().copied().fold(0.0, f32::max);
-        if widest <= width && block_height <= pitch.mul_add(0.25, height) {
+        let max_height = pitch.mul_add(0.25, height);
+        if widest <= width && block_height <= max_height {
             let placed = place(
                 &lines,
                 &fonts,
@@ -132,7 +161,7 @@ pub fn draw(
                 shrink,
                 options,
                 (width, height),
-            )?;
+            );
             return Ok(rasterise(
                 &placed,
                 &fonts,
@@ -141,17 +170,62 @@ pub fn draw(
                 (box_x, box_y, box_width, box_height),
             ));
         }
-        shrink *= SHRINK_STEP;
-        if shrink < MIN_SHRINK {
-            return Err(TextError::TooLong);
+        if shrink * SHRINK_STEP < min_shrink {
+            let shown = |line: &[(usize, String)]| -> usize {
+                line.iter().map(|(_, run)| run.chars().count()).sum()
+            };
+            let widest_line = lines.iter().zip(&widths).max_by(|a, b| a.1.total_cmp(b.1));
+            return Err(if widest > width {
+                TextError::TooWide {
+                    letters: widest_line.map_or(0, |(line, _)| shown(line)),
+                    width: to_usize(widest.ceil()),
+                    room: box_width,
+                }
+            } else {
+                TextError::TooTall {
+                    letters: lines.iter().map(|line| shown(line)).sum(),
+                    lines: lines.len(),
+                    room: to_usize(max_height / pitch),
+                }
+            });
         }
+        shrink *= SHRINK_STEP;
     }
 }
 
 /// Lines of `(style index, text)` runs.
 type Lines = Vec<Vec<(usize, String)>>;
 
-fn parse(text: &str, styles: &[&Style], icons: &[Icon]) -> Result<Lines, TextError> {
+/// What `text`, laid out in `paragraphs`, names or shows that can't be drawn: styles, icons and
+/// letters.
+fn lacking(
+    text: &str,
+    paragraphs: &Lines,
+    fonts: &[FontRef<'static>],
+    styles: &[&Style],
+    icons: &[Icon],
+) -> Vec<String> {
+    let is_icon = |name: &str| icons.iter().any(|icon| icon.name == name);
+    let is_style = |name: &str| styles.iter().any(|style| style.name == name);
+    let names = markup(text)
+        .filter(|name| {
+            !name
+                .strip_prefix(ICON_PREFIX)
+                .map_or_else(|| is_style(name), is_icon)
+        })
+        .map(|name| format!("{{{name}}}, which is no style or icon"));
+    let undrawn = paragraphs.iter().flatten().flat_map(|(style, run)| {
+        run.chars().filter(|&ch| {
+            let has_glyph = ch.is_whitespace() || fonts[*style].glyph_id(ch).0 != 0;
+            !has_glyph && icon_of(ch).is_none_or(|index| index >= icons.len())
+        })
+    });
+    let letters = listed(undrawn).map(|letters| format!("{letters}, which the image fonts lack"));
+    names.chain(letters).collect()
+}
+
+/// Splits `text` into lines and styles. A style or icon that doesn't exist is left out.
+fn parse(text: &str, styles: &[&Style], icons: &[Icon]) -> Lines {
     let mut lines: Lines = vec![Vec::new()];
     let mut current = 0;
     let mut rest = text;
@@ -165,15 +239,14 @@ fn parse(text: &str, styles: &[&Style], icons: &[Icon]) -> Result<Lines, TextErr
             && let Some((name, tail)) = after.split_once('}')
         {
             if let Some(icon) = name.strip_prefix(ICON_PREFIX) {
-                let index = icons
+                let mark = icons
                     .iter()
                     .position(|candidate| candidate.name == icon)
-                    .ok_or(TextError::UnknownIcon)?;
-                let mark = u32::try_from(index)
-                    .ok()
-                    .and_then(|index| char::from_u32(FIRST_ICON + index))
-                    .ok_or(TextError::UnknownIcon)?;
-                push(&mut lines, current, &mark.to_string());
+                    .and_then(|index| u32::try_from(index).ok())
+                    .and_then(|index| char::from_u32(FIRST_ICON + index));
+                if let Some(mark) = mark {
+                    push(&mut lines, current, &mark.to_string());
+                }
                 rest = tail;
                 continue;
             }
@@ -196,7 +269,7 @@ fn parse(text: &str, styles: &[&Style], icons: &[Icon]) -> Result<Lines, TextErr
         push(&mut lines, current, &rest[..end]);
         rest = &rest[end..];
     }
-    Ok(lines)
+    lines
 }
 
 /// Appends `text` in `style` to the last line.
@@ -229,14 +302,6 @@ fn scale_of(font: &FontRef<'static>, style: &Style, shrink: f32) -> PxScale {
     PxScale::from(style.size * shrink * font.height_unscaled() / units_per_em)
 }
 
-fn glyph(font: &FontRef<'static>, ch: char) -> Result<GlyphId, TextError> {
-    let id = font.glyph_id(ch);
-    if id.0 == 0 && !ch.is_whitespace() {
-        return Err(TextError::MissingGlyph(ch));
-    }
-    Ok(id)
-}
-
 /// Advances of a line's characters, with kerning and tracking.
 fn advances(
     line: &[(usize, String)],
@@ -244,7 +309,7 @@ fn advances(
     styles: &[&Style],
     icons: &[Icon],
     shrink: f32,
-) -> Result<Vec<(usize, Mark, f32, f32)>, TextError> {
+) -> Vec<(usize, Mark, f32, f32)> {
     let mut out = Vec::new();
     let mut pen = 0.0;
     let mut previous: Option<(usize, GlyphId)> = None;
@@ -253,8 +318,7 @@ fn advances(
         let scaled = font.as_scaled(scale_of(font, styles[*style], shrink));
         for ch in text.chars() {
             if let Some(index) = icon_of(ch) {
-                let icon = icons.get(index).ok_or(TextError::UnknownIcon)?;
-                let (width, height) = icon_size(icon, styles[*style], shrink);
+                let (width, height) = icon_size(&icons[index], styles[*style], shrink);
                 let mark = Mark::Icon {
                     index,
                     width,
@@ -265,7 +329,7 @@ fn advances(
                 previous = None;
                 continue;
             }
-            let id = glyph(font, ch)?;
+            let id = font.glyph_id(ch);
             if let Some((previous_style, previous_id)) = previous
                 && previous_style == *style
             {
@@ -278,7 +342,7 @@ fn advances(
             previous = Some((*style, id));
         }
     }
-    Ok(out)
+    out
 }
 
 fn measure(
@@ -287,9 +351,9 @@ fn measure(
     styles: &[&Style],
     icons: &[Icon],
     shrink: f32,
-) -> Result<f32, TextError> {
-    let glyphs = advances(line, fonts, styles, icons, shrink)?;
-    Ok(glyphs.last().map_or(0.0, |&(_, _, x, advance)| x + advance))
+) -> f32 {
+    let glyphs = advances(line, fonts, styles, icons, shrink);
+    glyphs.last().map_or(0.0, |&(_, _, x, advance)| x + advance)
 }
 
 fn wrap(
@@ -299,7 +363,7 @@ fn wrap(
     icons: &[Icon],
     shrink: f32,
     width: f32,
-) -> Result<Lines, TextError> {
+) -> Lines {
     let mut lines = Vec::new();
     for paragraph in paragraphs {
         // Words keep their style runs; a word ends after a space, unless the space follows an
@@ -320,7 +384,7 @@ fn wrap(
             let mut candidate = line.clone();
             candidate.extend(word.iter().cloned());
             if !line.is_empty()
-                && measure(&trimmed(&candidate), fonts, styles, icons, shrink)? > width
+                && measure(&trimmed(&candidate), fonts, styles, icons, shrink) > width
             {
                 lines.push(trimmed(&line));
                 line = word;
@@ -330,7 +394,7 @@ fn wrap(
         }
         lines.push(trimmed(&line));
     }
-    Ok(lines)
+    lines
 }
 
 fn trimmed(line: &[(usize, String)]) -> Vec<(usize, String)> {
@@ -358,7 +422,7 @@ fn place(
     shrink: f32,
     options: TextOptions,
     (width, height): (f32, f32),
-) -> Result<Vec<Placed>, TextError> {
+) -> Vec<Placed> {
     let base = styles[0];
     let pitch = base.size * shrink * base.line;
     let cap = cap_height(&fonts[0], scale_of(&fonts[0], base, shrink));
@@ -371,7 +435,7 @@ fn place(
     let mut placed = Vec::new();
     for (index, line) in lines.iter().enumerate() {
         let baseline = pitch.mul_add(to_f32(index), top) + pitch / 2.0 + cap / 2.0;
-        let marks = advances(line, fonts, styles, icons, shrink)?;
+        let marks = advances(line, fonts, styles, icons, shrink);
         let line_width = marks.last().map_or(0.0, |&(_, _, x, advance)| x + advance);
         let left = match options.align {
             Align::Left => 0.0,
@@ -388,7 +452,7 @@ fn place(
             });
         }
     }
-    Ok(placed)
+    placed
 }
 
 fn rasterise(
@@ -718,6 +782,7 @@ pub fn to_i64(value: f32) -> i64 {
     value.floor().to_i64().unwrap_or(0)
 }
 
+#[must_use]
 pub fn to_usize(value: f32) -> usize {
     value.max(0.0).to_usize().unwrap_or(usize::MAX)
 }
@@ -785,17 +850,15 @@ mod tests {
         let body = style("man-body");
         let fonts = [face(body.font).unwrap()];
         let icons = [square()];
-        let paragraphs = parse("press the {@□} button", &[&body], &icons).unwrap();
+        let paragraphs = parse("press the {@□} button", &[&body], &icons);
         let width = measure(
-            &parse("press the", &[&body], &icons).unwrap()[0],
+            &parse("press the", &[&body], &icons)[0],
             &fonts,
             &[&body],
             &icons,
             1.0,
-        )
-        .unwrap()
-            + 30.0;
-        let lines = wrap(&paragraphs, &fonts, &[&body], &icons, 1.0, width).unwrap();
+        ) + 30.0;
+        let lines = wrap(&paragraphs, &fonts, &[&body], &icons, 1.0, width);
         let texts: Vec<String> = lines
             .iter()
             .map(|line| line.iter().map(|(_, text)| text.as_str()).collect())
@@ -804,18 +867,44 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_icon_fails() {
+    fn everything_a_text_cannot_show_is_told_at_once() {
         let body = style("man-body");
+        let text = "{@△} {man-emm}botón ő, Ж, ő";
+        let error = draw(text, &[&body], &[square()], OPTIONS, (0, 0, 200, 40)).err();
         assert_eq!(
-            draw(
-                "{@△} button",
-                &[&body],
-                &[square()],
-                OPTIONS,
-                (0, 0, 200, 40)
+            error.map(|error| error.to_string()).as_deref(),
+            Some(
+                "has {@△}, which is no style or icon, and {man-emm}, which is no style or icon, \
+                 and 'ő', 'Ж', which the image fonts lack."
             )
-            .err(),
-            Some(TextError::UnknownIcon)
+        );
+    }
+
+    #[test]
+    fn a_text_shrinks_only_while_it_is_easy_to_read() {
+        let error = |name: &str, text: &str, options| {
+            let error = draw(text, &[&style(name)], &[], options, (0, 0, 200, 40)).err();
+            error.map(|error| error.to_string())
+        };
+        let one_line = TextOptions {
+            wrap: false,
+            ..OPTIONS
+        };
+        assert_eq!(style("man-body").size, 17.0);
+        assert_eq!(error("man-body", &"m".repeat(18), one_line), None);
+        assert_eq!(
+            error("man-body", &"m".repeat(19), one_line).as_deref(),
+            Some(
+                "is 209 px wide at the smallest size that is easy to read. The space is 200 px. \
+                 Shorten it by about 1 letter."
+            )
+        );
+        assert_eq!(
+            error("man-body", &"word ".repeat(30), OPTIONS).as_deref(),
+            Some(
+                "takes 6 lines at the smallest size that is easy to read. The space is 2 lines. \
+                 Shorten it by about 96 letters."
+            )
         );
     }
 }

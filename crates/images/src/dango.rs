@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use translation::Translation;
+use translation::{Place, Problem, Translation};
 
 use crate::icon::{self, Icon};
 use crate::raster::{Rgba, downscale, to_f64};
@@ -312,7 +312,8 @@ fn hints(page: &mut Rgba, icons: &[Icon], translation: &Translation) -> Result<(
             .ok_or_else(|| layout("styles.tsv has no dango-hint style"))
     };
     let texts = translation.image(TEXTS)?;
-    let used: Vec<&Style> = used_styles(HINT_STYLE, texts, HINTS_TEXT, &styles)?
+    let text = texts.get(HINTS_TEXT)?;
+    let used: Vec<&Style> = used_styles(HINT_STYLE, text, &styles)
         .into_iter()
         .map(find)
         .collect::<Result<_, _>>()?;
@@ -322,13 +323,10 @@ fn hints(page: &mut Rgba, icons: &[Icon], translation: &Translation) -> Result<(
         top: false,
         rotate: 0.0,
     };
-    let layer =
-        text::draw(texts.get(HINTS_TEXT)?, &used, icons, options, HINTS).map_err(|source| {
-            Error::Text {
-                text: texts.name(HINTS_TEXT),
-                source,
-            }
-        })?;
+    let layer = text::draw(text, &used, icons, options, HINTS).map_err(|error| {
+        let place = Place::json(texts.name(HINTS_TEXT));
+        Error::Problems(vec![Problem::of_text(place, text, &error.to_string())])
+    })?;
     composite(page, &layer, 0.0, HINTS);
     Ok(())
 }

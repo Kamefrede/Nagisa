@@ -16,7 +16,6 @@
 use translation::{Texts, Translation};
 
 use crate::Error;
-use crate::icon;
 
 const STYLES: &str = include_str!("styles.tsv");
 const TABLE: &str = include_str!("render.tsv");
@@ -207,7 +206,7 @@ pub fn styles() -> Result<Vec<Style>, Error> {
 /// # Errors
 ///
 /// Fails when a row is malformed, names an unknown style, or comes before any `image` row, or
-/// when `translation` lacks a text or uses an unknown style or icon in one.
+/// when `translation` lacks a text.
 pub fn specs(translation: &Translation) -> Result<Vec<Spec>, Error> {
     let styles = styles()?;
     let mut specs: Vec<Spec> = Vec::new();
@@ -272,7 +271,7 @@ pub fn specs(translation: &Translation) -> Result<Vec<Spec>, Error> {
                 let texts = texts.ok_or_else(|| bad("the image row names no texts"))?;
                 Operation::Text {
                     name: texts.name(text),
-                    styles: used_styles(base, texts, text, &styles)?,
+                    styles: used_styles(base, texts.get(text)?, &styles),
                     options,
                     text: texts.get(text)?.to_owned(),
                 }
@@ -313,51 +312,29 @@ pub fn rows(table: &'static str) -> impl Iterator<Item = (usize, &'static str)> 
         .filter(|(_, line)| !line.is_empty() && !line.starts_with('#'))
 }
 
-/// `base` and then each style the text `id` of `texts` switches to.
-///
-/// # Errors
-///
-/// Fails when the text names a style or an icon that doesn't exist.
-pub fn used_styles(
-    base: &'static str,
-    texts: &Texts,
-    id: &str,
-    styles: &[Style],
-) -> Result<Vec<&'static str>, Error> {
-    let icons = icon::sources()?;
+/// `base` and then each style that `text` switches to. Drawing the text reports a name that is no
+/// style or icon.
+#[must_use]
+pub fn used_styles(base: &'static str, text: &str, styles: &[Style]) -> Vec<&'static str> {
     let mut used = vec![base];
-    for name in markup(texts.get(id)?) {
-        if let Some(icon) = name.strip_prefix(ICON_PREFIX) {
-            if !icons.iter().any(|known| known.name == icon) {
-                return Err(unknown_markup(texts, id, name));
-            }
-            continue;
-        }
-        let style = styles
-            .iter()
-            .find(|style| style.name == name)
-            .ok_or_else(|| unknown_markup(texts, id, name))?;
-        if !used[1..].contains(&style.name) {
-            used.push(style.name);
-        }
+    for name in markup(text) {
+        let style = styles.iter().find(|style| style.name == name);
+        used.extend(
+            style
+                .map(|style| style.name)
+                .filter(|name| !used[1..].contains(name)),
+        );
     }
-    Ok(used)
+    used
 }
 
 /// The style and icon names in a text's braces, without the empty ones that switch back.
-fn markup(text: &str) -> impl Iterator<Item = &str> {
+pub fn markup(text: &str) -> impl Iterator<Item = &str> {
     text.split('{')
         .skip(1)
         .filter_map(|piece| piece.split_once('}'))
         .map(|(name, _)| name)
         .filter(|name| !name.is_empty())
-}
-
-fn unknown_markup(texts: &Texts, id: &str, name: &str) -> Error {
-    Error::Markup {
-        text: texts.name(id),
-        name: name.to_owned(),
-    }
 }
 
 /// `style,option,...`: alignment `l`, `c` or `r`, `wrap`, `top` and `rot=<degrees>`.
@@ -484,17 +461,5 @@ mod tests {
         }
         let english = Translation::english().unwrap();
         assert_eq!(used, english.drawn_texts().collect());
-    }
-
-    #[test]
-    fn unknown_markup_names_the_text() {
-        let shipped = include_str!("../../../translation/translation.json");
-        let broken = shipped.replace("{note-mark}", "{note-mork}");
-        let translation = Translation::parse(&broken).unwrap();
-        assert_eq!(
-            specs(&translation).unwrap_err().to_string(),
-            "translation.json: images.violin_note.message names {note-mork}, which is no style or \
-             icon"
-        );
     }
 }

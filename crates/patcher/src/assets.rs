@@ -3,11 +3,13 @@ use std::collections::btree_map::Entry;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::thread::ScopedJoinHandle;
 
+use builder::BuildError;
 use builder::archive::{RepackError, repack};
 use images::{Output, Target};
 use native::{MovieError, Recipe};
-use translation::{Texts, Translation};
+use translation::{Problem, Translation};
 
 use crate::{Movie, Steam};
 
@@ -39,6 +41,8 @@ pub const ENDING: Recipe<'static> = Recipe {
 
 #[derive(Debug, thiserror::Error)]
 pub enum AssetError {
+    #[error("the translation has {} problems", .0.len())]
+    Translation(Vec<Problem>),
     #[error("text and game code: {0}")]
     Builder(#[from] builder::BuildError),
     #[error("images: {0}")]
@@ -70,12 +74,13 @@ pub enum AssetError {
 /// and `license` the player's `NoNpDrm` license file.
 /// `translation` holds the text that isn't the Steam release's.
 ///
-/// The opening and ending movies encode on their own threads while the rest builds. `on_step`
-/// gets a short description of each step as it starts.
+/// Everything the translation's texts go into is drawn first, which finds all that is wrong with
+/// them. Only then do the opening and ending movies encode, on their own threads while the rest
+/// builds. `on_step` gets a short description of each step as it starts.
 ///
 /// # Errors
 ///
-/// When any part fails to build or write.
+/// When any part fails to build or write, or with every problem of the translation.
 pub fn build(
     vita: &Path,
     steam: &Steam,
@@ -84,15 +89,15 @@ pub fn build(
     out: &Path,
     on_step: &(impl Fn(&str) + Sync),
 ) -> Result<(), AssetError> {
-    on_step("Credits");
-    let credits = ending::render_credits(vita, &translation.credits)?;
+    on_step("Text, game code and credits");
+    let drawn = draw(vita, steam, license, translation, out)?;
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
             on_step("Opening movie. This is one of the two longest steps.");
             match &steam.overrides().opening {
                 Some(movie) => replace_movie(movie, opening::FRAME_COUNT, vita, "op00.mp4", out)
                     .map_err(AssetError::Opening)?,
-                None => build_opening(vita, steam.dir(), &translation.opening_cards, out)?,
+                None => build_opening(vita, steam.dir(), &drawn.names, out)?,
             }
             on_step("Opening movie done");
             Ok::<(), AssetError>(())
@@ -102,19 +107,13 @@ pub fn build(
             match &steam.overrides().ending {
                 Some(movie) => replace_movie(movie, ending::FRAME_COUNT, vita, "ed00.mp4", out)
                     .map_err(AssetError::EndingMovie)?,
-                None => build_ending(vita, steam, &credits, out)?,
+                None => build_ending(vita, steam, &drawn.credits, out)?,
             }
             on_step("Ending movie done");
             Ok::<(), AssetError>(())
         });
-        let rest =
-            build_text_eboot_and_images(vita, steam, license, translation, &credits, out, on_step);
-        let opening = opening
-            .join()
-            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
-        let ending = ending
-            .join()
-            .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        let rest = build_archives(vita, steam, &drawn, out, on_step);
+        let (opening, ending) = (joined(opening), joined(ending));
         rest.and(opening).and(ending)
     })
 }
@@ -167,9 +166,13 @@ fn build_ending(
 
 /// Encodes `op00.mp4` with new name cards: one pass over the movie rebuilds the band
 /// behind each card's kanji, then the encode draws the names over every frame with a card.
-fn build_opening(vita: &Path, steam: &Path, cards: &Texts, out: &Path) -> Result<(), AssetError> {
+fn build_opening(
+    vita: &Path,
+    steam: &Path,
+    names: &[String],
+    out: &Path,
+) -> Result<(), AssetError> {
     let video = steam.join("mov").join("op00_kfx.wmv");
-    let names = opening::names(steam, cards)?;
     let mut capture = opening::Capture::new();
     let mut failed = None;
     native::decode_movie(&video, OPENING.filters, &mut |index, picture| {
@@ -182,7 +185,7 @@ fn build_opening(vita: &Path, steam: &Path, cards: &Texts, out: &Path) -> Result
     if let Some(error) = failed {
         return Err(error.into());
     }
-    let cards = capture.finish(&names)?;
+    let cards = capture.finish(names)?;
     let failed = std::sync::Mutex::new(None);
     native::encode_movie(
         &video,
@@ -208,28 +211,112 @@ fn build_opening(vita: &Path, steam: &Path, cards: &Texts, out: &Path) -> Result
 // The choice art has a tall button for every line count the build-time choice check allows.
 const _: () = assert!(builder::wrap::choice::CHOICE_LINES_MAX == images::choice::LINES_MAX);
 
-fn build_text_eboot_and_images(
+/// Everything that shows the translation's own texts.
+struct Drawn {
+    credits: ending::Credits,
+    /// The names on the opening's cards. Empty when the translation has its own opening.
+    names: Vec<String>,
+    built: builder::Built,
+    rendered: Vec<images::Rendered>,
+    dangopedia: [(u32, pt2::Image); 2],
+}
+
+/// Writes and draws every text of the translation, and `eboot.bin` into `out`.
+///
+/// # Errors
+///
+/// With every problem of the translation, those already found when it was read included, or when
+/// any part fails to build.
+fn draw(
     vita: &Path,
     steam: &Steam,
     license: &Path,
     translation: &Translation,
-    credits: &ending::Credits,
+    out: &Path,
+) -> Result<Drawn, AssetError> {
+    let (credits, names, built, rendered, dangopedia) = std::thread::scope(|scope| {
+        let credits = scope.spawn(|| ending::render_credits(vita, &translation.credits));
+        let names = scope.spawn(|| match &steam.overrides().opening {
+            Some(_) => Ok(Vec::new()),
+            None => opening::names(steam.dir(), &translation.opening_cards),
+        });
+        let rendered = scope.spawn(|| images::render_all(vita, steam.dir(), translation));
+        let dangopedia = scope.spawn(|| images::dango::files(vita, &steam.art(), translation));
+        let built = builder::build(vita, steam.dir(), license, translation, out);
+        (
+            joined(credits),
+            joined(names),
+            built,
+            joined(rendered),
+            joined(dangopedia),
+        )
+    });
+    let mut problems = translation.problems.clone();
+    problems.extend_from_slice(&steam.overrides().problems);
+    let built = without_problems(built, &mut problems)?;
+    let credits = without_problems(credits, &mut problems)?;
+    let names = without_problems(names, &mut problems)?;
+    let rendered = without_problems(rendered, &mut problems)?;
+    let dangopedia = without_problems(dangopedia, &mut problems)?;
+    match (credits, names, built, rendered, dangopedia) {
+        (Some(credits), Some(names), Some(built), Some(rendered), Some(dangopedia))
+            if problems.is_empty() =>
+        {
+            Ok(Drawn {
+                credits,
+                names,
+                built,
+                rendered,
+                dangopedia,
+            })
+        }
+        _ => Err(AssetError::Translation(problems)),
+    }
+}
+
+fn joined<T>(thread: ScopedJoinHandle<'_, T>) -> T {
+    thread
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+}
+
+/// What a part built, or `None` when the translation's problems kept it from building, which go to
+/// `problems`.
+fn without_problems<T>(
+    part: Result<T, impl Into<AssetError>>,
+    problems: &mut Vec<Problem>,
+) -> Result<Option<T>, AssetError> {
+    match part.map_err(Into::into) {
+        Ok(part) => Ok(Some(part)),
+        Err(
+            AssetError::Builder(BuildError::Problems(found))
+            | AssetError::Images(images::Error::Problems(found))
+            | AssetError::OpeningCards(opening::Error::Problems(found))
+            | AssetError::Ending(ending::Error::Problems(found)),
+        ) => {
+            problems.extend(found);
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+fn build_archives(
+    vita: &Path,
+    steam: &Steam,
+    drawn: &Drawn,
     out: &Path,
     on_step: &impl Fn(&str),
 ) -> Result<(), AssetError> {
-    on_step("Text and game code");
-    let built = builder::build(vita, steam.dir(), license, translation, out)?;
-    let mut archives = built.archives;
-
     on_step("Images");
-    let art = steam.art();
-    for converted in images::convert_all(vita, &art)? {
+    let mut archives = drawn.built.archives.clone();
+    for converted in images::convert_all(vita, &steam.art())? {
         let plan = &converted.plan;
         replace(&mut archives, plan.archive, plan.id, &converted.image)?;
     }
     let manual = out.join(MANUAL);
     fs::create_dir_all(&manual).map_err(write_error(&manual))?;
-    for rendered in images::render_all(vita, steam.dir(), translation)? {
+    for rendered in &drawn.rendered {
         match (rendered.spec.target, &rendered.output) {
             (Target::Archive { archive, id }, Output::Archive(image)) => {
                 replace(&mut archives, archive, id, image)?;
@@ -241,10 +328,10 @@ fn build_text_eboot_and_images(
             _ => unreachable!("render_all outputs each target in its own kind"),
         }
     }
-    for (id, image) in images::dango::files(vita, &art, translation)? {
-        replace(&mut archives, "imgsys", id, &image)?;
+    for (id, image) in &drawn.dangopedia {
+        replace(&mut archives, "imgsys", *id, image)?;
     }
-    for item in &credits.images {
+    for item in &drawn.credits.images {
         replace(&mut archives, ending::IMGCG, item.id, &item.image)?;
     }
 

@@ -3,6 +3,7 @@
 use ab_glyph::{Font, FontVec, GlyphId, PxScale, ScaleFont, VariableFont, point};
 use images::{Rgba, to_i64};
 use num_traits::ToPrimitive;
+use translation::listed;
 
 use crate::Error;
 
@@ -28,9 +29,9 @@ impl Face {
         Ok(Self { font })
     }
 
-    /// The first letter of `text` that the font lacks.
-    pub fn missing(&self, text: &str) -> Option<char> {
-        text.chars().find(|&ch| self.font.glyph_id(ch).0 == 0)
+    /// The letters of `text` that the font lacks, listed for a message.
+    pub fn missing(&self, text: &str) -> Option<String> {
+        listed(text.chars().filter(|&ch| self.font.glyph_id(ch).0 == 0))
     }
 
     /// `ab_glyph` scales by the font's line height; this is the scale for `em` pixels per em.

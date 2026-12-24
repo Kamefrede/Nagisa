@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use images::SteamArt;
 
+use crate::Overrides;
 use crate::known::{Hash, STEAM_DANGOPEDIA_G00, STEAM_ENDING_G00, STEAM_FILES, STEAM_G00, sha256};
-use crate::{OverrideProblem, Overrides};
 
 /// The player's Steam CLANNAD folder, the one holding `Seen.txt`, and the translator's files that
 /// stand in for some of its pictures and for the movies.
@@ -46,16 +46,13 @@ impl Steam {
         })
     }
 
-    /// Adds the files of the `overrides` folder at `folder`, which may be missing.
-    ///
-    /// # Errors
-    ///
-    /// Returns every problem in the folder, as [`Overrides::load`] does.
-    pub fn with_overrides(self, folder: &Path) -> Result<Self, Vec<OverrideProblem>> {
-        Ok(Self {
-            overrides: Overrides::load(folder, &self.dir)?,
+    /// Adds the pictures and movies of the folder `translation`, as [`Overrides::load`] finds them.
+    #[must_use]
+    pub fn with_overrides(self, translation: &Path) -> Self {
+        Self {
+            overrides: Overrides::load(translation, &self.dir),
             ..self
-        })
+        }
     }
 
     /// Checks every file of Steam's that the patch reads against the known checksums, calling

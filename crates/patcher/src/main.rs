@@ -4,17 +4,20 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use clap::Parser;
-use patcher::{Card, License, OutputDir, Steam, Vita, third_party_licenses, write_patch};
+use patcher::{
+    Card, License, OutputDir, OutputError, Steam, Vita, report, third_party_licenses, write_patch,
+};
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
-use translation::Translation;
+use translation::{Problem, Translation};
 
 #[derive(Parser)]
 #[command(
     name = "nagisa",
     version,
-    about = "Builds the English CLANNAD Vita patch from your Vita game and your Steam CLANNAD.",
-    long_about = "Builds the English CLANNAD Vita patch from your Vita game and your Steam \
-                  CLANNAD.\n\nRun it with no arguments, or drop the game folder and the Steam \
+    about = "Builds a CLANNAD Vita patch from your Vita game and your Steam CLANNAD.",
+    long_about = "Builds a CLANNAD Vita patch from your Vita game and your Steam CLANNAD. The \
+                  patch is in the language of the translation folder next to the patcher, or in \
+                  English without one.\n\nRun it with no arguments, or drop the game folder and the Steam \
                   folder onto it, to pick everything in dialogs. With VitaShell's USB mode on, it \
                   finds the game on the memory card by itself. Pass --vita, --steam and --out to \
                   run without dialogs."
@@ -70,6 +73,9 @@ const NO_DIALOGS: &str = "The patcher couldn't open a dialog here. On Linux the 
      --steam <Steam CLANNAD folder> --out <output folder>, plus --license <.rif> for a bought \
      game.";
 
+/// The file that lists everything wrong with a translation, next to the `translation` folder.
+const PROBLEMS_FILE: &str = "translation-problems.txt";
+
 const NO_LICENSE: &str = "This game's own license, sce_sys/package/work.bin, is bound to one \
      console, so the patcher can't decrypt the game with it. Pass the NoNpDrm license with \
      --license: ux0:nonpdrm/license/app/PCSG00415/6488b73b912a753a492e2714e9b38bc7.rif.";
@@ -112,7 +118,7 @@ fn run(cli: Cli) -> Result<(), String> {
         println!("Cancelled. Nothing was written.");
         return Ok(());
     };
-    choices.steam = load_overrides(choices.steam, &folder)?;
+    choices.steam = load_overrides(choices.steam, &folder);
 
     let started = Instant::now();
     let work = tempfile::Builder::new()
@@ -133,7 +139,7 @@ fn run(cli: Cli) -> Result<(), String> {
         .verify(|name| println!("  {name}"))
         .map_err(|error| error.to_string())?;
 
-    println!("Building the patch. This takes a few minutes.");
+    println!("Checking the translation and building the patch. This takes a few minutes.");
     let repatch = write_patch(
         &game,
         &choices.steam,
@@ -143,7 +149,12 @@ fn run(cli: Cli) -> Result<(), String> {
         &work.path().join("build"),
         &|step: &str| println!("  {step}"),
     )
-    .map_err(|error| error.to_string())?;
+    .map_err(|error| match error {
+        OutputError::Translation(problems) => told(&problems, &folder),
+        error => error.to_string(),
+    })?;
+    // The list of an earlier run, whose problems are fixed now.
+    let _ = std::fs::remove_file(folder.with_file_name(PROBLEMS_FILE));
     let seconds = started.elapsed().as_secs();
     if choices.out.on_card() {
         println!(
@@ -211,14 +222,28 @@ fn load_translation(folder: &Path) -> Result<Translation, String> {
     Ok(translation)
 }
 
+/// The report of the translation's `problems`, with the full list in a file next to the translation
+/// `folder`.
+fn told(problems: &[Problem], folder: &Path) -> String {
+    let list = folder.with_file_name(PROBLEMS_FILE);
+    let full = match std::fs::write(&list, report::full(problems)) {
+        Ok(()) => format!("The full list is in {}.", list.display()),
+        Err(error) => format!(
+            "Couldn't write the full list to {}: {error}.",
+            list.display()
+        ),
+    };
+    format!(
+        "{}\n{full} Fix the files in {}, then run the patcher again. It may then find problems \
+         that these ones hide.",
+        report::short(problems),
+        folder.display()
+    )
+}
+
 /// Adds the translation's own pictures and movies to `steam`, and says which there are.
-fn load_overrides(steam: Steam, translation: &Path) -> Result<Steam, String> {
-    let steam = steam
-        .with_overrides(&translation.join("overrides"))
-        .map_err(|problems| {
-            let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
-            lines.join("\n")
-        })?;
+fn load_overrides(steam: Steam, translation: &Path) -> Steam {
+    let steam = steam.with_overrides(translation);
     let pictures = steam.overrides().pictures.len();
     if pictures > 0 {
         println!("The translation's own pictures: {pictures}");
@@ -229,7 +254,7 @@ fn load_overrides(steam: Steam, translation: &Path) -> Result<Steam, String> {
             println!("  Its sound is ignored. The patch keeps the game's own.");
         }
     }
-    Ok(steam)
+    steam
 }
 
 /// Says how many texts stay in English, with a few of them.

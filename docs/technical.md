@@ -20,115 +20,59 @@ Addresses in these notes are virtual addresses in the decrypted eboot, whose cod
 
 ## The translation folder
 
-The patcher reads its text from a folder called `translation` next to the executable. `crates/translation` loads the folder. Each file in it is optional, and so is the folder:
-
-- `translation.json` holds the text that Nagisa writes itself, and can replace some of Steam's.
-- `Seen.txt` is a translated copy of Steam's script (see [The translated script](#the-translated-script)).
-- `overrides/` holds pictures and movies that replace Steam's and the game's (see [The overrides folder](#the-overrides-folder)).
+The patcher reads its text from a folder called `translation` next to the executable. [The translators' guide](translating.md) describes the folder for the people who fill it: the entries, tokens and pictures, and what fits where. These notes cover how the code uses it.
 
 A text comes from `translation.json` first, then from the translated `Seen.txt`, then from Steam's English or Nagisa's own. The player's original Steam folder is always needed.
 
-The repo's `translation/translation.json` is Nagisa's own English, and the patcher embeds it. It also defines the IDs, by which the builder's tables name texts. A translator's file may leave an entry out or blank, and that entry stays in English. The patcher prints how many do, unless the file is the repo's own. An unknown ID or token, a backslash or a control character fails the build, and the error names the entry.
+`crates/translation` loads the folder. The repo's `translation/translation.json` is Nagisa's own English, and the patcher embeds it. It also defines the IDs, by which the builder's tables name texts. It leaves `save_labels`, `speakers`, `glossary`, `opening_cards`, the notice and the names in `system` blank. They are Steam's text, which never enters the repo.
 
-| Section | Contents | Used by |
-|---|---|---|
-| `language` | The name the patcher prints | `crates/patcher/src/main.rs` |
-| `characters` | What the characters of the translated `Seen.txt` stand for | `reallive::Item::replace_characters` |
-| `system` | The eboot's prompts and labels, and the honorifics added to the player's name | `crates/builder/src/strings.rs` |
-| `system.glossary_notice`, `system.name_...` | The notice of a new Dangopedia entry, and the names that `％Ａ` to `％Ｄ` show | `crates/builder/src/payload.rs` |
-| `dates` | Month and weekday names, and the form of a save label's date | `crates/builder/src/text/labels.rs` |
-| `dates.short_months`, `dates.save_slot` | The month names and the form of a save slot's date | `crates/builder/src/payload.rs` |
-| `save_labels` | Save labels that are no date | `crates/builder/src/text/labels.rs` |
-| `speakers` | Speaker names, by the English name Steam shows | `crates/builder/src/text/speakers.rs` |
-| `lines` | Story lines, by script archive ID in hex and message ID | `crates/builder/src/text/overrides.rs` |
-| `glossary` | `term` and `text` of each Dangopedia entry, by the number the page shows | `crates/builder/src/dango.rs` |
-| `opening_cards` | The names on the opening's cards | `crates/opening/src/cards.rs` |
-| `images` | Text of the redrawn images | `crates/images/src/render.tsv` |
-| `manual` | Text of the manual pages | `crates/images/src/render.tsv` |
-| `credits` | Headings, roles and characters of the staff rolls | `crates/ending/src/credits.txt` |
+| Section | Used by |
+|---|---|
+| `language` | `crates/patcher/src/main.rs` and `output.rs` |
+| `characters` | `reallive::Item::replace_characters` |
+| `system` | `crates/builder/src/strings.rs` |
+| `system.glossary_notice`, `system.name_...`, `system.honorific_...` | `crates/builder/src/payload.rs` |
+| `dates`, `save_labels` | `crates/builder/src/text/labels.rs` |
+| `dates.short_months`, `dates.save_slot` | `crates/builder/src/payload.rs` |
+| `speakers` | `crates/builder/src/text/speakers.rs` |
+| `lines` | `crates/builder/src/text/overrides.rs` |
+| `glossary` | `crates/builder/src/dango.rs` |
+| `opening_cards` | `crates/opening/src/cards.rs` |
+| `images`, `manual` | `crates/images/src/render.tsv` |
+| `credits` | `crates/ending/src/credits.txt` |
 
-The repo's file leaves `save_labels`, `speakers`, `glossary`, `opening_cards`, the notice and the names in `system` blank. They are Steam's text, which never enters the repo.
+`crates/translation/src/tokens.rs` turns the tokens in braces into each consumer's control codes. The style and icon names in `images` and `manual` are those of `styles.tsv` and `icons.tsv` in `crates/images/src`.
 
-`lines` may replace any story message, not only those the repo's file lists. An ID that names no story message fails the build. The text can't mark a Dangopedia term, so a term in it doesn't show in red. Reading the message still unlocks the term's entry.
+### Validation
 
-Control codes are written as tokens in braces:
+A translator has to see everything that is wrong at once, before the movies encode. So a mistake in the translation is no error where it is found. It is a `translation::Problem`: the file, the entry and a message. The part that finds it goes on with something harmless in place of the text, such as the English entry, Steam's own scene, or `?` for a letter without a code. The later checks then still have something to measure.
 
-| Token | Where | Meaning |
-|---|---|---|
-| `{break}` | `system`, `lines`, `images`, `manual` | Line break |
-| `{center}` | `system`, `lines` | Centres the line |
-| `{click}` | `lines` | Where a partial reveal pauses |
-| `{size:156}` | `lines` | Text size in percent |
-| `{surname}`, `{given_name}` | `lines` | The player's name |
-| `{month}`, `{day}`, `{weekday}` | `dates.label` | The parts of the date |
-| `{month}`, `{day}`, `{year}` | `dates.save_slot` | The parts of the date, with the month from `dates.short_months` |
-| `{man-em}` | `images`, `manual` | Switches to the style of that name in `styles.tsv`, and `{}` switches back |
-| `{@L}` | `images`, `manual` | The button icon of that name in `icons.tsv` |
+`crates/patcher/src/assets.rs` first builds everything that shows the translation's texts: the scripts, fonts and game code, the rendered images, the credits and the opening's names. Each crate fails with all of its problems in one error, and the patcher joins the lists. The movies and the converted images start only when there are none. Nothing is built twice for the check. `report.rs` groups the list by file.
+
+Two limits decide how far a drawn text may shrink:
+
+- Images and the manual stop at 60% of the style's size or at 13.5 px per em, whichever is larger. The smallest shipped English is 13.8 px, the Dangopedia page's button hints. The next smallest is 14 px.
+- The ending's title cards stop at 12 px. The shipped English goes down to 14 px there, on a card that has no room left. A 14 px limit would reject any role longer than "Original Picture".
 
 ### The translated script
 
-Fan translations of the Steam release replace its `Seen.txt`. The patch uses such a file only as a source of text. Every message is still matched on Steam's own English, because the [alignment](#alignment)'s cues are tuned to English. Matching a Spanish script directly left 5 messages without a line. The translated line then comes from the same scene and place. So the translated file must keep every scene, line, choice and voice of the original, and as many titles, character names and glossary entries in each scene. `crates/builder/src/text/translated.rs` checks that, and describes the first scenes that differ. Speaker tags may differ, since the patch reads the original's.
-
-`Seen.txt` is Shift-JIS, which has no accented letters. A fan translation stores them as half-width katakana, and replaces Steam's font with one that draws those as the letters. The `characters` section of `translation.json` undoes this, such as `"｢": "é"`. It applies to `Seen.txt` alone. Every other text is plain Unicode.
+Fan translations of the Steam release replace its `Seen.txt`. The patch uses such a file only as a source of text. Every message is still matched on Steam's own English, because the [alignment](#alignment)'s cues are tuned to English. Matching a Spanish script directly left 5 messages without a line. The translated line then comes from the same scene and place. So the translated file must keep every scene, line, choice and voice of the original, and as many titles, character names and glossary entries in each scene. `crates/builder/src/text/translated.rs` checks that. Speaker tags may differ, since the patch reads the original's.
 
 The translated file also gives the Dangopedia's entries, its notice and the names that `％Ａ` to `％Ｄ` show. Steam's page reads `dangopedia.dbs`, but scene 9820 defines every entry again, for the notice. Those definitions aren't numbered like the database: they hold one more entry in the middle, and one for unknown IDs at the end. So the patch finds each database term in the original scene, and takes the text at the same place of the translated scene. The names come from the `SetLocalName` calls that `crates/builder/src/payload.rs` lists.
 
 The save labels are the exception to `characters`. Steam also shows a `title()` string in the title bar of its window, so fan translations write it as Windows-1252. The patch always reads titles that way, and Steam's English titles are ASCII.
 
+A line of `lines` can't mark a Dangopedia term. Reading the message still unlocks the term's entry, because the builder keeps the unlocks of the Steam line it replaces.
+
 ### The overrides folder
 
-`overrides/` replaces pictures and movies that text in `translation.json` can't reach. `crates/patcher/src/overrides.rs` checks the folder before anything slow runs, and reports every problem at once. The player's own Steam files must still match their checksums.
+`crates/patcher/src/overrides.rs` checks the folder and its files. The player's own Steam files must still match their checksums. A picture replaces Steam's g00 of the same name wherever the patch reads it: the images of [the image map](#the-image-map), the [Dangopedia page](#dangopedia)'s art, and the CGs and lyrics of [the ending](#the-ending). `crates/patcher/src/known.rs` lists them, and a test keeps the guide's list equal to it.
 
-| File | Replaces |
-|---|---|
-| `g00/<name>.png` or `g00/<name>.g00` | Steam's `g00/<name>.g00`, wherever the patch reads it |
-| `op00.mp4` | The whole opening, with its lyrics and name cards |
-| `ed00.mp4` | The whole ending movie, with its lyrics, title cards and credits |
+The patch reads the Dangopedia page's buttons and tabs region by region. A PNG takes the places of Steam's regions. A `.g00` must have the same regions. The ticked and unticked states of the two checkboxes sit in the same place, so those can't be PNGs.
 
-Any other file or folder is an error, except the ones operating systems leave behind, such as `.DS_Store`, `Thumbs.db` and `desktop.ini`.
+Six pictures hold lines too long for the Vita's image, which the image map cuts at a word gap and stacks. A pixel counts as ink from an alpha of 32, so a faint glow may cross a cut. The poem `SZZD20` is read only at the columns of its pieces, so ink outside them would vanish and is an error too. The titles of the Illusionary World (`SFWEC*`) and `SPAPA00` and `SPAPA10` are also read in strips. Those strips are the frames of a fade, one above the other, so no column is cut.
 
-A picture must:
-
-- Have the name of a g00 that the patch reads, with the same capitals. Those are the images of [the image map](#the-image-map), the [Dangopedia page](#dangopedia)'s art, and the CGs and lyrics of [the ending](#the-ending). `crates/patcher/src/known.rs` lists them.
-- Have the size of Steam's picture.
-- Be there once, as `.png` or as `.g00`.
-- Keep Steam's regions, when it is a `.g00` for the Dangopedia page. The patch reads that page's buttons and tabs region by region. A PNG takes the places of Steam's regions.
-- Be a `.g00` for `MN_DANGO_HL_TERMS` and `MN_DANGO_NOTIF`. Their ticked and unticked states sit in the same place, so one PNG can't hold both.
-
-The patch doesn't show every part of every picture. For a full-screen narration (`FGMS*`), it reads columns 128 to 1151 and rows 118 to 842. For a date card (`SCLA*`, `SCLB*`), it reads rows 8 to 71.
-
-#### Pictures that are cut
-
-Six pictures hold lines too long for the Vita's image. The patch cuts them at a gap between two words and stacks the pieces. A replacement must have its own gap at the same place. Columns and rows count from 0 at the top left.
-
-| Picture | Rows | Cut | Must be clear |
-|---|---|---|---|
-| `KTC01_02` | all | 458 | Columns 457 and 458 |
-| `KTC01_03` | all | 495 | Columns 494 and 495 |
-| `KTC01_05` | all | 298 | Columns 297 and 298 |
-| `KTC03_03` | all | 418 | Columns 417 and 418 |
-| `KTC03_04` | all | 339 | Columns 338 and 339 |
-| `SZZD20` | 0 to 3 | none | The whole width |
-| `SZZD20` | 4 to 43 | none | All but columns 300 to 396 |
-| `SZZD20` | 44 to 83 | none | All but columns 181 to 515 |
-| `SZZD20` | 84 to 123 | 326 to 338 | All but columns 44 to 325 and 339 to 654 |
-| `SZZD20` | 124 to 163 | 330 to 336 | All but columns 102 to 329 and 337 to 594 |
-| `SZZD20` | 164 to 203 | none | All but columns 190 to 507 |
-| `SZZD20` | 204 to 239 | 313 to 322 | All but columns 78 to 312 and 323 to 618 |
-
-`SZZD20` is a poem of six lines, and its stacked version reads only the columns listed. Ink outside them would vanish, so it is an error too. A pixel counts as ink from an alpha of 32, so a faint glow may cross a cut. The titles of the Illusionary World (`SFWEC*`) and `SPAPA00` and `SPAPA10` are also read in strips. Those strips are the frames of a fade, one above the other, so no column is cut.
-
-#### Replaced movies
-
-A replaced movie is used whole. The patch draws no lyrics, name cards or credits on it. The in-game staff rolls are images, so they stay Nagisa's.
-
-- The file must be a video that the bundled FFmpeg decodes, such as H.264 or HEVC. AV1 isn't.
-- Its length must be within a second of the original's: 152.4 s for `op00.mp4` and 282.0 s for `ed00.mp4`. A shorter movie holds its last frame, and a longer one is trimmed.
-- Its shape must be close to 16:9 or 960×544, between 1.73 and 1.81. The picture is stretched to 960×544, which is under 1% for 16:9.
-- Any frame rate becomes 30000/1001, by repeating or dropping frames, with 4,566 and 8,452 frames.
-- Its sound is ignored, and the patcher says so. The game's own track is copied, as in [the opening](#the-opening).
-
-The colours are converted to BT.709 limited range from the matrix and range that the file names. A file that names no matrix is read as BT.709, because both games' movies are, while FFmpeg would assume BT.601. Transfer curves and primaries aren't converted. The encode uses the opening's x264 settings.
+A replaced movie is used whole, with 4,566 or 8,452 frames at 30000/1001 and the picture stretched to 960×544. That is under 1% for 16:9. The game's own track is copied, as in [the opening](#the-opening). The colours are converted to BT.709 limited range from the matrix and range that the file names. A file that names no matrix is read as BT.709, because both games' movies are, while FFmpeg would assume BT.601. Transfer curves and primaries aren't converted. The encode uses the opening's x264 settings.
 
 ## File formats
 
@@ -346,7 +290,7 @@ The engine stores 8 bytes per name in variables 3000 to 3003. The payload's sett
 
 The engine's name expansion `0x8108fd24` has an overflow bug. After each bounded copy, it advances by the source's `strlen`, not by what it copied. Once a name is cut short, the remaining room wraps to about 65,000, and later copies smash the stack. Japanese names never reach it. The payload's `substitute` replaces the function. It also fills `％Ａ` to `％Ｆ`, which the engine builds in Japanese from `mov` immediates, with the values Steam sets through `SetLocalName`.
 
-The builder supplies those values, the honorifics, the save slot's date and the Dangopedia's notice as data after the payload (`struct texts` in `payload/payload.h`). The payload cuts a text that outgrows its buffer, so the build fails first:
+The builder supplies those values, the honorifics, the save slot's date and the Dangopedia's notice as data after the payload (`struct texts` in `payload/payload.h`). The payload cuts a text that outgrows its buffer, so the builder reports it first:
 
 - A name may take 31 bytes, because some callers of `substitute` have a 32-byte buffer. An honorific may take 15, after a 16-letter name.
 - The date may be 182 px wide, because the message preview starts right of it. Its buffer holds 128 bytes on the stack of `0x8101ad9a`.
@@ -395,7 +339,7 @@ These facts make the move safe:
 
 - No string reaches a Sony dialog. `sceSaveDataDialogInit` uses system messages, which the system writes. Every prompt is the engine's own dialog, drawn from Shift-JIS by the text sprite, so word wrap covers it. `\c` centres each wrapped line.
 - The dialog constructor `0x81016f26` copies its message with `strlen` and `malloc`, so moved strings have no length limit.
-- Fixed-length copies exist only for the skip line (43 bytes) and the save data titles, so the build fails when a translation of those outgrows its room.
+- Fixed-length copies exist only for the skip line (43 bytes) and the save data titles, so a translation of those must fit its room.
 - The line-break rule tables at `0x810b4b74` to `0x810b4ccc`, the speaker brackets and debug labels from another Key title stay as they are.
 
 ## Text
@@ -432,7 +376,7 @@ The conversion rests on these facts:
 
 ### Split messages
 
-The English sometimes needs a 4th line, especially with 16-letter names. `crates/builder/src/split.rs` splits such a message into boxes at build time. Every box must fit 3 lines for every pair of name lengths from 1 to 16 letters of the widest letter, and for every `％` value. The build fails otherwise.
+The English sometimes needs a 4th line, especially with 16-letter names. `crates/builder/src/split.rs` splits such a message into boxes at build time. Every box must fit 3 lines and 255 bytes for every pair of name lengths from 1 to 16 letters of the widest letter, and for every `％` value. A message that needs more than 4 boxes is a problem of the translation. One cut is chosen by hand, for Steam's English of that message alone.
 
 A later box is a message of its own, inserted after the first:
 
@@ -450,7 +394,7 @@ The voice plays from box 1 only. Two hooks carry it:
 - Opcode 14 fades the voice and clears its name when a box ends. The detour keeps both when a continuation follows. A save on box 2 then holds the voice name, and loading it replays the voice.
 - Opcode 11 plays the stored voice when the channel is idle and the box is unread, or in auto mode. Its voice check reports a busy channel once after a carried box, so a finished voice doesn't start again.
 
-The window's name expansion gets a 1 KiB buffer, but every message stays within 255 bytes after expansion. The backlog's expansions (`0x8106037e`, `0x810644e8`) still copy into 256-byte buffers of unknown callers. The golden test asserts the limit.
+The window's name expansion gets a 1 KiB buffer, but every message stays within 255 bytes after expansion. The backlog's expansions (`0x8106037e`, `0x810644e8`) still copy into 256-byte buffers of unknown callers. `wrap::fits_box` keeps every box within them.
 
 ### Partial reveals
 
@@ -500,7 +444,7 @@ The manual's button icons are cut from the player's own pages at build time, and
 
 ### Letters Shift-JIS lacks
 
-The engine reads the bytes `0xA1` to `0xDF` as single characters, half-width katakana. No Latin text needs those 63 codes, so accented letters take them. `font::charmap` fixes 15 of the codes, such as `é`. A translation's other letters take the 48 free ones, in the order the builder meets the letters. That covers `¿`, `ó` or `É`. The builder encodes every text first and then draws the font, so the font holds exactly the letters the translation uses. One letter too many fails the build, as does one that Literata lacks. The error names the letter and the first text that uses it.
+The engine reads the bytes `0xA1` to `0xDF` as single characters, half-width katakana. No Latin text needs those 63 codes, so accented letters take them. `font::charmap` fixes 15 of the codes, such as `é`. A translation's other letters take the 48 free ones, in the order the builder meets the letters. That covers `¿`, `ó` or `É`. The builder encodes every text first and then draws the font, so the font holds exactly the letters the translation uses. A letter too many is a problem of the translation, as is one that Literata lacks. The report names the letter and the first text that uses it.
 
 - Shift-JIS has Greek and Cyrillic as double-byte characters. They keep the game's full-width Japanese glyphs, so a translation into those scripts needs more work.
 - Most accented capitals reach a row or two above the 32 px cell, and a `.pro` offset only moves a cell down. `crates/font/src/raster.rs` squashes such a letter onto the baseline until it fits.

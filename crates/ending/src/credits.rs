@@ -24,17 +24,25 @@ const ROLLS: [&str; 9] = [
     "sr_als_5",
 ];
 
+/// A piece of a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Text<'a> {
+    pub text: &'a str,
+    /// The ID in the `credits` section. `None` for what the list spells out itself.
+    pub id: Option<&'static str>,
+}
+
 /// One line of a roll, top to bottom.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Entry<'a> {
-    Heading(&'a str),
+    Heading(Text<'a>),
     /// A line of the two-column layout. Either side may be empty.
     Pair {
-        role: &'a str,
+        role: Text<'a>,
         name: Name<'a>,
     },
     /// A line of three name columns.
-    Row([&'a str; 3]),
+    Row([&'static str; 3]),
     /// The space between two blocks.
     Gap,
     /// The end of the first sheet.
@@ -44,9 +52,9 @@ pub enum Entry<'a> {
 /// The right-hand side of a [`Entry::Pair`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Name<'a> {
-    Text(&'a str),
+    Text(Text<'a>),
     /// A sub-role and a name, such as a song's lyricist.
-    Split(&'a str, &'a str),
+    Split(Text<'a>, Text<'a>),
     Logo,
 }
 
@@ -98,8 +106,8 @@ fn parse<'a>(line: &'static str, texts: &'a Texts) -> Result<Option<Entry<'a>>, 
         return Ok(Some(Entry::Heading(resolve(heading, texts)?)));
     }
     if let Some(row) = line.strip_prefix("* ") {
-        let columns: Vec<&str> = row.split(" | ").map(str::trim).collect();
-        return Ok(<[&str; 3]>::try_from(columns).ok().map(Entry::Row));
+        let columns: Vec<&'static str> = row.split(" | ").map(str::trim).collect();
+        return Ok(<[&'static str; 3]>::try_from(columns).ok().map(Entry::Row));
     }
     let Some((role, name)) = line.split_once('|') else {
         return Ok(None);
@@ -119,15 +127,14 @@ fn parse<'a>(line: &'static str, texts: &'a Texts) -> Result<Option<Entry<'a>>, 
 }
 
 /// A column of the list: the text an `{id}` names, or the column itself.
-fn resolve<'a>(column: &'static str, texts: &'a Texts) -> Result<&'a str, Error> {
+fn resolve<'a>(column: &'static str, texts: &'a Texts) -> Result<Text<'a>, Error> {
     let column = column.trim();
-    match text_id(column) {
-        Some(id) => Ok(texts.get(id)?),
-        None => Ok(column),
-    }
+    let id = text_id(column);
+    let text = id.map_or(Ok(column), |id| texts.get(id))?;
+    Ok(Text { text, id })
 }
 
-fn text_id(column: &str) -> Option<&str> {
+fn text_id(column: &'static str) -> Option<&'static str> {
     column.strip_prefix('{')?.strip_suffix('}')
 }
 

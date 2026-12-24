@@ -7,13 +7,11 @@
 //! `translation.json`. Every other label takes its text in the `save_labels` section, or, when
 //! that is blank, the string of the Steam `title()` call that [`TITLES`] names, from `Seen.txt`.
 
-use std::collections::BTreeMap;
+use psb::{Instruction, Script, SjisString};
+use translation::{Dates, Place, Translation};
 
-use psb::{Instruction, Script};
-use reallive::Seen;
-use translation::{Dates, Translation};
-
-use crate::charset::{Charset, CharsetError};
+use super::seen::Titles;
+use crate::charset::Charset;
 
 /// Sets the save label to the string pushed before it.
 pub(crate) const SET_LABEL: u8 = 0x01;
@@ -64,70 +62,33 @@ pub(super) const TITLES: [(&str, &str, u16, usize); 37] = [
     ("kouko_and_fuko", "公子・風子", 6802, 4),
 ];
 
-/// Steam's `title()` strings by scene, in code order.
-#[derive(Debug, Default)]
-pub struct Titles {
-    scenes: BTreeMap<u16, Vec<String>>,
-}
-
-impl Titles {
-    /// Reads the `title()` calls of every scene of `Seen.txt`.
-    ///
-    /// # Errors
-    ///
-    /// Fails when a scene does not decompress or walk.
-    pub fn new(seen: &Seen) -> Result<Self, reallive::Error> {
-        let mut scenes = BTreeMap::new();
-        for number in seen.scene_numbers() {
-            let Some(scene) = seen.scene(number)? else {
-                continue;
-            };
-            scenes.insert(number, scene.titles()?);
-        }
-        Ok(Self { scenes })
-    }
-
-    /// How many `title()` calls a scene has.
-    #[must_use]
-    pub fn count(&self, scene: u16) -> usize {
-        self.scenes.get(&scene).map_or(0, Vec::len)
-    }
-
-    fn get(&self, scene: u16, index: usize) -> Option<&str> {
-        self.scenes.get(&scene)?.get(index).map(String::as_str)
-    }
-}
-
 #[derive(Debug, thiserror::Error)]
 pub enum LabelError {
     #[error("script {script:#x}: no English for the save label {label:?}")]
     Unknown { script: u32, label: String },
     #[error(transparent)]
     Translation(#[from] translation::Error),
-    #[error(transparent)]
-    Charset(#[from] CharsetError),
 }
 
-/// A save label's new text and where it comes from, for error messages.
+/// A save label's new text and where it comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Label {
     pub text: String,
-    pub place: String,
+    pub place: Place,
 }
 
-/// Translates every save label of `scripts`. Returns how many it changed.
+/// Translates every save label of `scripts`. Returns the place of each one it changed.
 ///
 /// # Errors
 ///
-/// Fails on a label that is neither a date nor in [`TITLES`], whose Steam title is missing, or
-/// that does not encode.
+/// Fails on a label that is neither a date nor in [`TITLES`], or whose Steam title is missing.
 pub fn translate(
     scripts: &mut [(u32, Script)],
     titles: &Titles,
     translation: &Translation,
     charset: &mut Charset,
-) -> Result<usize, LabelError> {
-    let mut changed = 0;
+) -> Result<Vec<(SjisString, Place)>, LabelError> {
+    let mut changed = Vec::new();
     for (id, script) in scripts {
         let labels: Vec<usize> = script
             .instructions
@@ -149,8 +110,9 @@ pub fn translate(
                     script: *id,
                     label: japanese.clone(),
                 })?;
-            script.instructions[at] = Instruction::Str(charset.encode(&label.text, &label.place)?);
-            changed += 1;
+            let text = charset.encode(&label.text, &label.place);
+            script.instructions[at] = Instruction::Str(text.clone());
+            changed.push((text, label.place));
         }
     }
     Ok(changed)
@@ -169,7 +131,7 @@ pub fn label(
     if let Some(date) = date(japanese) {
         return Ok(Some(Label {
             text: date.write(&translation.dates)?,
-            place: "the dates section of translation.json".to_owned(),
+            place: Place::json(format!("dates.label with dates.months.{}", date.month + 1)),
         }));
     }
     let Some(&(id, _, scene, index)) = TITLES.iter().find(|(_, label, ..)| *label == japanese)
@@ -180,12 +142,16 @@ pub fn label(
     if let Some(own) = labels.own(id) {
         return Ok(Some(Label {
             text: own.to_owned(),
-            place: labels.name(id),
+            place: Place::json(labels.name(id)),
         }));
     }
-    Ok(titles.get(scene, index).map(|title| Label {
-        text: title.to_owned(),
-        place: format!("title {index} of Seen.txt scene {scene}"),
+    let title = titles.get(&scene).and_then(|titles| titles.get(index));
+    Ok(title.map(|title| Label {
+        text: title.clone(),
+        place: Place::seen(format!(
+            "scene {scene}, title {index} ({})",
+            labels.name(id)
+        )),
     }))
 }
 
@@ -270,7 +236,7 @@ mod tests {
 
     /// Puts a made-up title at each scene and index [`TITLES`] names.
     fn titles() -> Titles {
-        let mut scenes: BTreeMap<u16, Vec<String>> = BTreeMap::new();
+        let mut scenes = Titles::new();
         for (_, _, scene, index) in TITLES {
             let calls = scenes.entry(scene).or_default();
             if calls.len() <= index {
@@ -278,7 +244,7 @@ mod tests {
             }
             calls[index] = format!("Title {scene}/{index}");
         }
-        Titles { scenes }
+        scenes
     }
 
     fn text(japanese: &str, titles: &Titles, translation: &Translation) -> Option<String> {
@@ -323,7 +289,7 @@ mod tests {
     fn a_missing_title_leaves_the_label_unknown() {
         let (_, japanese, scene, _) = TITLES[0];
         let mut titles = titles();
-        titles.scenes.remove(&scene);
+        titles.remove(&scene);
         let shipped = Translation::english().expect("the shipped translation");
         assert_eq!(text(japanese, &titles, &shipped), None);
     }
@@ -354,7 +320,7 @@ mod tests {
                 ],
             },
         )];
-        assert_eq!(translate(&mut scripts).expect("translates"), 1);
+        assert_eq!(translate(&mut scripts).expect("translates").len(), 1);
         assert_eq!(
             scripts[0].1.instructions[0],
             push(&format!("Title {scene}/{index}"))

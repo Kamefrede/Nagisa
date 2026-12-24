@@ -1,6 +1,6 @@
 [package]
 name = "patcher"
-description = "Builds the English CLANNAD Vita patch from the player's Vita game and Steam release"
+description = "Builds the CLANNAD Vita patch from the player's Vita game and Steam release"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -20,17 +20,19 @@ use std::path::{Path, PathBuf};
 use charset::Charset;
 use dango::DangoError;
 use eboot::EbootError;
+use font::Pro;
 use fonts::{FontError, Fonts};
 use names::ClashError;
 use payload::{PayloadError, PayloadTexts};
+use psb::SjisString;
 use reallive::Seen;
 use split::{Split, SplitError};
-use strings::{SPEAKER_JOINER, StringsError};
-use text::insert::Report;
-use text::{Inserted, TextError};
-use translation::Translation;
-use wrap::choice::ChoiceError;
-use wrap::plate::PlateError;
+use strings::SPEAKER_JOINER;
+use text::insert::{Report, line_entry};
+use text::{Inserted, TextError, speakers};
+use translation::{Place, Problem, Translation, too_wide};
+use wrap::plate::{LABEL_WIDTH, Plate, label_width};
+use wrap::{Misfit, Names};
 
 /// Steam's Dangopedia database, relative to the Steam folder.
 pub const DANGOPEDIA: &str = "dat/dangopedia.dbs";
@@ -40,14 +42,15 @@ pub const NAME_MAX: usize = 16;
 
 #[derive(Debug, thiserror::Error)]
 pub enum BuildError {
+    /// What the translator has to fix, all of it.
+    #[error("the translation has {} problems", .0.len())]
+    Problems(Vec<Problem>),
     #[error(transparent)]
     Translation(#[from] translation::Error),
     #[error(transparent)]
     Text(#[from] TextError),
     #[error(transparent)]
     Eboot(#[from] EbootError),
-    #[error(transparent)]
-    Strings(#[from] StringsError),
     #[error(transparent)]
     Payload(#[from] PayloadError),
     #[error(transparent)]
@@ -60,15 +63,6 @@ pub enum BuildError {
     Clashes(#[from] ClashError),
     #[error("couldn't split a long message into boxes: {0}")]
     Split(#[from] SplitError),
-    #[error(transparent)]
-    Choice(#[from] ChoiceError),
-    #[error(transparent)]
-    Label(#[from] PlateError),
-    #[error("{source}. Its speakers are {speakers:?}")]
-    Plate {
-        speakers: String,
-        source: PlateError,
-    },
     #[error("couldn't read {}: {source}", path.display())]
     Read { path: PathBuf, source: io::Error },
     #[error("couldn't write {}: {source}", path.display())]
@@ -97,24 +91,26 @@ struct Written {
     joiner: Vec<u8>,
     charset: Charset,
     fonts: Fonts,
+    /// What is wrong so far. The texts must still be measured in the font.
+    problems: Vec<Problem>,
 }
 
 /// Encodes every text, then draws the font that shows them.
 fn write_text(vita: &Path, steam: &Path, translation: &Translation) -> Result<Written, BuildError> {
     let mut charset = Charset::default();
     let mut text = text::insert_all(vita, steam, translation, &mut charset)?;
-    let strings = strings::encode(&translation.system, &mut charset)?;
+    let mut problems = std::mem::take(&mut text.report.problems);
+    let strings = strings::encode(&translation.system, &mut charset, &mut problems)?;
     let entries =
         reallive::dangopedia(&read(steam.join(DANGOPEDIA))?).map_err(BuildError::Dangopedia)?;
     let dangopedia = dango::encode(&entries, &text.steam, translation, &mut charset)?;
-    let payload = PayloadTexts::encode(translation, &text.steam, &mut charset)?;
-    let joiner = charset
-        .encode(translation.system.get(SPEAKER_JOINER)?, &SPEAKER_JOINER)
-        .map_err(StringsError::from)?
-        .as_bytes()
-        .to_vec();
-    let fonts = fonts::build(vita, fonts::SHADOW, &charset)?;
-    payload.check(&fonts.merged)?;
+    let payload = PayloadTexts::encode(translation, &text.steam, &mut charset, &mut problems)?;
+    let joiner = translation.system.get(SPEAKER_JOINER)?;
+    let joiner_place = Place::json(translation.system.name(SPEAKER_JOINER));
+    let joiner = charset.encode(joiner, &joiner_place).as_bytes().to_vec();
+    let mut fonts = fonts::build(vita, fonts::SHADOW, &charset)?;
+    problems.append(&mut charset.problems);
+    problems.append(&mut fonts.problems);
     text.fit_reveals(&fonts.merged, &payload.names)?;
     Ok(Written {
         text,
@@ -124,6 +120,7 @@ fn write_text(vita: &Path, steam: &Path, translation: &Translation) -> Result<Wr
         joiner,
         charset,
         fonts,
+        problems,
     })
 }
 
@@ -141,11 +138,11 @@ fn read(path: PathBuf) -> Result<Vec<u8>, BuildError> {
 ///
 /// # Errors
 ///
-/// Fails when an input does not read, the license does not decrypt the eboot, the font can't draw
-/// a text's characters, a story message does not split into boxes that fit the message window, a
-/// choice does not fit the screen (`wrap::choice`), a speaker plate keeps Japanese or does not fit
-/// its tab or the save preview (`wrap::plate`), a text of the payload does not fit (`payload`), or
-/// an output does not write.
+/// Fails when an input does not read, the license does not decrypt the eboot or an output does not
+/// write. Fails with every problem of the translation at once: characters the font can't draw, and
+/// texts that don't fit the message window (`split`), the choices (`wrap::choice`), the speaker
+/// plate or the save screen (`wrap::plate`), the Dangopedia page (`dango`) or the game's own
+/// buffers (`strings` and `payload`).
 pub fn build(
     vita: &Path,
     steam: &Path,
@@ -165,22 +162,36 @@ pub fn build(
         joiner,
         charset,
         fonts,
+        mut problems,
     } = write_text(vita, steam, translation)?;
-    let splits = split::split(&mut scripts, &fonts.merged, &payload.names)?;
+    problems.extend(payload.check(&fonts.merged, &charset));
+    problems.extend(dango::check(&dangopedia, &fonts.merged, &charset));
+    let (splits, mut misfits) = split::split(&mut scripts, &fonts.merged, &payload.names)?;
     let longest = vec![wrap::widest_letter(&fonts.merged); NAME_MAX];
     let longest_names = wrap::widest_names(&longest, &payload.names, &fonts.merged);
     for choice in wrap::choice::choices(&scripts, &fonts.merged, longest_names) {
-        choice.check()?;
+        misfits.extend(choice.check());
     }
-    for plate in wrap::plate::plates(&scripts, &joiner) {
-        plate
-            .check(&fonts.merged, longest_names)
-            .map_err(|source| BuildError::Plate {
-                speakers: charset.decode(&plate.text),
-                source,
-            })?;
+    for Misfit { at, text, what } in misfits {
+        let place = report.places.get(&at).cloned();
+        let place = place.unwrap_or_else(|| Place::json(line_entry(at)));
+        problems.push(Problem::of_text(place, &charset.decode(&text), &what));
     }
-    wrap::plate::check_labels(&scripts, &fonts.merged, &charset)?;
+    let plates = wrap::plate::plates(&scripts, &joiner);
+    problems.extend(misfit_plates(
+        &plates,
+        longest_names,
+        &fonts.merged,
+        |plate| {
+            let text = charset.decode(plate);
+            let place = speakers::place(&text, &translation.speakers, &charset.decode(&joiner));
+            (text, place)
+        },
+    ));
+    problems.extend(wide_labels(&report, &fonts.merged, &charset));
+    if !problems.is_empty() {
+        return Err(BuildError::Problems(problems));
+    }
     let encoded = text::encode(&scripts)?;
 
     let seen = Seen::new(read(steam.join("Seen.txt"))?).map_err(ClashError::from)?;
@@ -205,4 +216,53 @@ pub fn build(
         text: report,
         splits,
     })
+}
+
+/// The speaker plates that can't be shown with `names`: the longest one of each place, since a
+/// speaker's name shows alone and joined with others. `read` gives a plate's text and place.
+fn misfit_plates(
+    plates: &[Plate],
+    names: Names,
+    pro: &Pro,
+    read: impl Fn(&[u8]) -> (String, Place),
+) -> Vec<Problem> {
+    let texts: BTreeMap<&[u8], &Plate> = plates
+        .iter()
+        .map(|plate| (plate.text.as_slice(), plate))
+        .collect();
+    let mut longest: BTreeMap<String, (usize, Problem)> = BTreeMap::new();
+    for (text, plate) in texts {
+        let Some(what) = plate.check(pro, names) else {
+            continue;
+        };
+        let (shown, place) = read(text);
+        let entry = place.entry.clone();
+        if longest.get(&entry).is_none_or(|(len, _)| *len < text.len()) {
+            longest.insert(entry, (text.len(), Problem::of_text(place, &shown, &what)));
+        }
+    }
+    longest.into_values().map(|(_, problem)| problem).collect()
+}
+
+/// The save labels that leave the save screen's speaker row no room: the widest one of each place,
+/// since a month's name appears in many dates.
+fn wide_labels(report: &Report, pro: &Pro, charset: &Charset) -> Vec<Problem> {
+    let mut widest: BTreeMap<&str, (i32, &SjisString, &Place)> = BTreeMap::new();
+    for (label, place) in &report.save_labels {
+        let width = label_width(label.as_bytes(), pro);
+        let seen = widest.entry(&place.entry).or_insert((width, label, place));
+        if width > seen.0 {
+            *seen = (width, label, place);
+        }
+    }
+    widest
+        .into_values()
+        .filter(|&(width, ..)| width > LABEL_WIDTH)
+        .map(|(width, label, place)| {
+            let label = charset.decode(label.as_bytes());
+            let (width, room) = (width.unsigned_abs(), LABEL_WIDTH.unsigned_abs());
+            let what = too_wide(&label, width as usize, room as usize);
+            Problem::of_text(place.clone(), &label, &what)
+        })
+        .collect()
 }

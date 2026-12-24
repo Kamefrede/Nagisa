@@ -2,8 +2,10 @@
 //! to the right.
 
 use ab_glyph::{Font, FontRef, GlyphId, PxScale, ScaleFont, point};
-use images::{blur_mask, to_f32, to_i64};
+use images::{blur_mask, to_f32, to_i64, to_usize};
+use translation::{listed, too_wide};
 
+use crate::cards::Anchor;
 use crate::{Error, WIDTH};
 
 /// Crimson Pro Regular, SIL Open Font License 1.1, shipped by the images crate. Its strokes
@@ -35,56 +37,66 @@ pub struct Lettering {
     pub letters: Vec<(Vec<f32>, f32)>,
 }
 
-/// Where a name goes: its left or right end, and its baseline, in frame pixels.
-#[derive(Debug, Clone, Copy)]
-pub enum Anchor {
-    Left(usize),
-    Right(usize),
+/// Everything that keeps `name` from being drawn at `anchor`: letters the font lacks, and a width
+/// that leaves the frame. The messages follow the quoted name.
+///
+/// # Errors
+///
+/// When the bundled font doesn't load.
+pub fn check(name: &str, anchor: Anchor) -> Result<Vec<String>, Error> {
+    let font = FontRef::try_from_slice(CRIMSON_PRO_REGULAR).map_err(|_| Error::Font)?;
+    let missing = name.chars().filter(|&ch| font.glyph_id(ch).0 == 0);
+    let mut problems: Vec<String> = listed(missing)
+        .map(|letters| format!("has {letters}, which the cards' font lacks."))
+        .into_iter()
+        .collect();
+    let (_, width) = pens(&font, name);
+    let room = match anchor {
+        Anchor::Left(x) => WIDTH - x,
+        Anchor::Right(x) => x,
+    };
+    if width > to_f32(room) {
+        problems.push(too_wide(name, to_usize(width.ceil()), room));
+    }
+    Ok(problems)
+}
+
+fn scale(font: &FontRef) -> PxScale {
+    let units_per_em = font.units_per_em().unwrap_or(1000.0);
+    PxScale::from(EM * font.height_unscaled() / units_per_em)
+}
+
+/// The glyph of each letter of `name` with its pen position, and the width of the whole.
+fn pens(font: &FontRef, name: &str) -> (Vec<(GlyphId, f32)>, f32) {
+    let scaled = font.as_scaled(scale(font));
+    let mut pens = Vec::new();
+    let mut pen = 0.0;
+    let mut previous: Option<GlyphId> = None;
+    for ch in name.chars() {
+        let id = scaled.glyph_id(ch);
+        if let Some(previous) = previous {
+            pen += scaled.kern(previous, id) + TRACKING;
+        }
+        pens.push((id, pen));
+        pen += scaled.h_advance(id);
+        previous = Some(id);
+    }
+    (pens, pen)
 }
 
 impl Lettering {
-    /// Lays out `name`, the name of the card called `card`, with its end at `anchor` and its
-    /// baseline on row `baseline`.
+    /// Lays out `name` with its end at `anchor` and its baseline on row `baseline`.
     ///
     /// # Errors
     ///
-    /// When the bundled font doesn't load or lacks a letter, or the name leaves the frame.
-    pub fn new(
-        card: &'static str,
-        name: &str,
-        anchor: Anchor,
-        baseline: usize,
-    ) -> Result<Self, Error> {
+    /// When the bundled font doesn't load.
+    pub fn new(name: &str, anchor: Anchor, baseline: usize) -> Result<Self, Error> {
         let font = FontRef::try_from_slice(CRIMSON_PRO_REGULAR).map_err(|_| Error::Font)?;
-        let units_per_em = font.units_per_em().unwrap_or(1000.0);
-        let scale = PxScale::from(EM * font.height_unscaled() / units_per_em);
+        let scale = scale(&font);
         let scaled = font.as_scaled(scale);
-        let mut pens = Vec::new();
-        let mut pen = 0.0;
-        let mut previous: Option<GlyphId> = None;
-        for ch in name.chars() {
-            let id = scaled.glyph_id(ch);
-            if id.0 == 0 {
-                return Err(Error::MissingGlyph { card, ch });
-            }
-            if let Some(previous) = previous {
-                pen += scaled.kern(previous, id) + TRACKING;
-            }
-            pens.push((id, pen));
-            pen += scaled.h_advance(id);
-            previous = Some(id);
-        }
-        let name_width = pen;
+        let (pens, name_width) = pens(&font, name);
         let ascent = scaled.ascent();
         let descent = -scaled.descent();
-        let room = match anchor {
-            Anchor::Left(x) => WIDTH.saturating_sub(x),
-            Anchor::Right(x) => x,
-        };
-        if name_width > to_f32(room) {
-            let name = name.to_owned();
-            return Err(Error::TooWide { card, name });
-        }
         let width = usize::try_from(to_i64(name_width.ceil())).unwrap_or(0) + 2 * MARGIN;
         let height = usize::try_from(to_i64((ascent + descent).ceil())).unwrap_or(0) + 2 * MARGIN;
         let name_left = match anchor {
@@ -162,17 +174,19 @@ impl Lettering {
 
 #[cfg(test)]
 mod tests {
-    use super::{Anchor, Lettering};
+    use super::check;
+    use crate::cards::Anchor;
 
     #[test]
-    fn a_name_that_cannot_be_drawn_is_named_with_the_reason() {
-        let lay_out = |name: &str| Lettering::new("fuko_ibuki", name, Anchor::Left(140), 100);
-        lay_out("Fúko Íbuki").unwrap();
-        let error = |name: &str| lay_out(name).unwrap_err().to_string();
+    fn a_name_that_cannot_be_drawn_is_told_with_every_reason() {
+        let check = |name: &str| check(name, Anchor::Left(140)).expect("the font loads");
+        assert_eq!(check("Fúko Íbuki"), [""; 0]);
         assert_eq!(
-            error("Фуко"),
-            "opening_cards.fuko_ibuki: the font has no 'Ф'"
+            check(&"Фуко ".repeat(12)),
+            [
+                "has 'Ф', 'к', 'о', 'у', which the cards' font lacks.",
+                "is 1296 px wide. The space is 820 px. Shorten it by about 23 letters.",
+            ]
         );
-        assert!(error(&"Fuko ".repeat(20)).contains("doesn't fit the frame"));
     }
 }

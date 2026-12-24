@@ -13,10 +13,10 @@
 
 use std::path::Path;
 
-use images::{Rgba, to_f32};
-use translation::Texts;
+use images::{Rgba, to_f32, to_usize};
+use translation::{Place, Problem, Texts, too_wide};
 
-use crate::credits::{self, Entry, Name};
+use crate::credits::{self, Entry, Name, Text};
 use crate::text::Face;
 use crate::{Error, IMGCG};
 
@@ -88,6 +88,9 @@ pub const CARDS: [(&str, u32); 5] = [
 /// Title cards' largest glyph size, the Vita's 22 px kanji.
 const CARD_MAX_EM: f32 = 22.0;
 const CARD_PAD: f32 = 2.0;
+/// The smallest glyph size that is still easy to read. The shipped English goes down to 14 px, on a
+/// card that its role and name fill.
+const CARD_MIN_EM: f32 = 12.0;
 
 /// A new `imgcg` image next to the original it replaces.
 #[derive(Debug, Clone)]
@@ -115,8 +118,9 @@ pub struct Credits {
 ///
 /// # Errors
 ///
-/// When `imgcg` doesn't read, `texts` lacks a text of the credits list or has a letter the font
-/// lacks, an original isn't the RGBA image expected, or the credits don't fit the sheets.
+/// When `imgcg` doesn't read, `texts` lacks a text of the credits list or an original isn't the RGBA
+/// image expected. Texts with a letter the font lacks, or too wide for their place, are told all at
+/// once.
 pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
     let path = vita_dir.join("imgcg.tbl");
     let mut archive = tblpak::Archive::open(&path).map_err(|source| Error::Archive {
@@ -131,10 +135,12 @@ pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
         pt2::Image::decode(&bytes).map_err(|source| Error::Image { id, source })
     };
     let face = Face::literata()?;
+    let mut problems = Vec::new();
     for id in texts.ids() {
-        if let Some(ch) = face.missing(texts.get(id)?) {
-            let text = texts.name(id);
-            return Err(Error::MissingGlyph { text, ch });
+        let text = texts.get(id)?;
+        if let Some(letters) = face.missing(text) {
+            let what = format!("has {letters}, which the credits' font lacks.");
+            problems.push(Problem::of_text(Place::json(texts.name(id)), text, &what));
         }
     }
     let logo = {
@@ -166,14 +172,16 @@ pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
             })
         })
         .ok_or(Error::TooLong)?;
+    let widths = metrics.too_wide(&face, &rolls);
+    problems.extend(widths.into_iter().map(|wide| wide.problem(texts)));
 
     let mut images = Vec::new();
     let mut movie_roll = None;
     for (sheets, first, rest, _) in &rolls {
         let mut stack = Rgba::new(SHEET_WIDTH, STACK_HEIGHT);
         let first_top = SHEET_HEIGHT - metrics.gap - metrics.height(first);
-        metrics.draw(&face, &mut stack, first, first_top, &logo, sheets.name)?;
-        metrics.draw(&face, &mut stack, rest, SHEET_HEIGHT, &logo, sheets.name)?;
+        metrics.draw(&face, &mut stack, first, first_top, &logo);
+        metrics.draw(&face, &mut stack, rest, SHEET_HEIGHT, &logo);
 
         let cut =
             |top: usize, height: usize| stack.crop_padded(0, as_i64(top), SHEET_WIDTH, height);
@@ -198,15 +206,19 @@ pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
     let mut cards = Vec::with_capacity(CARDS.len());
     for (name, id) in CARDS {
         let card_original = original(id)?;
-        let card = draw_card(
-            &face,
-            &credits::entries(name, texts)?,
+        let entries = credits::entries(name, texts)?;
+        let size = (
             usize::from(card_original.width),
             usize::from(card_original.height),
-            name,
-        )?;
+        );
+        let layout = CardLayout::new(&face, &entries, size).ok_or(Error::NoName(name))?;
+        problems.extend(layout.too_wide().map(|wide| wide.problem(texts)));
+        let card = layout.draw(&face);
         images.push(credit_image(id, card_original, &card)?);
         cards.push(card);
+    }
+    if !problems.is_empty() {
+        return Err(Error::Problems(problems));
     }
     Ok(Credits {
         images,
@@ -288,7 +300,7 @@ impl Metrics {
                 Entry::Pair {
                     name: Name::Split(sub, _),
                     ..
-                } => Some(face.width(sub, em)),
+                } => Some(face.width(sub.text, em)),
                 _ => None,
             })
             .fold(0.0, f32::max);
@@ -327,111 +339,193 @@ impl Metrics {
         entries.iter().map(|entry| self.advance(entry)).sum()
     }
 
-    /// Draws `entries` from row `top` down, checking that every text fits the sheet.
-    fn draw(
+    /// The texts of `rolls` that run past their place on the sheet. The names people and companies
+    /// go by are the list's own and fit.
+    fn too_wide<'a>(
         &self,
         face: &Face,
-        canvas: &mut Rgba,
-        entries: &[Entry<'_>],
-        top: usize,
-        logo: &Rgba,
-        roll: &'static str,
-    ) -> Result<(), Error> {
+        rolls: &[(&SheetRoll, Vec<Entry<'a>>, Vec<Entry<'a>>, usize)],
+    ) -> Vec<TooWide<'a>> {
+        let entries = || {
+            rolls
+                .iter()
+                .flat_map(|(_, first, rest, _)| first.iter().chain(rest))
+        };
+        let right = to_f32(SHEET_WIDTH) - MARGIN;
+        let name_room = right - f32::from(NAME_LEFT);
+        let widest_split_name = entries()
+            .filter_map(|entry| match entry {
+                Entry::Pair {
+                    name: Name::Split(_, name),
+                    ..
+                } => Some(face.width(name.text, self.em)),
+                _ => None,
+            })
+            .fold(0.0, f32::max);
+        let sub_room = self.em.mul_add(-0.8, name_room - widest_split_name);
+        entries()
+            .flat_map(|entry| match *entry {
+                Entry::Heading(heading) => vec![(heading, right - MARGIN)],
+                Entry::Pair { role, name } => {
+                    let mut texts = vec![(role, ROLE_RIGHT - MARGIN)];
+                    match name {
+                        Name::Text(name) => texts.push((name, name_room)),
+                        Name::Split(sub, _) => texts.push((sub, sub_room)),
+                        Name::Logo => {}
+                    }
+                    texts
+                }
+                Entry::Row(_) | Entry::Gap | Entry::Break => Vec::new(),
+            })
+            .filter_map(|(text, room)| {
+                TooWide::new(
+                    text,
+                    "in the staff roll",
+                    face.width(text.text, self.em),
+                    room,
+                )
+            })
+            .collect()
+    }
+
+    /// Draws `entries` from row `top` down.
+    fn draw(&self, face: &Face, canvas: &mut Rgba, entries: &[Entry<'_>], top: usize, logo: &Rgba) {
         let mut y = top;
         for entry in entries {
             let baseline = to_f32(y) + self.baseline;
-            let mut text = |text: &str, x: f32| -> Result<(), Error> {
-                let width = face.width(text, self.em);
-                if x < MARGIN || x + width > to_f32(SHEET_WIDTH) - MARGIN {
-                    return Err(Error::Overflow {
-                        roll,
-                        text: text.to_owned(),
-                    });
-                }
-                face.draw(canvas, text, x, baseline, self.em);
-                Ok(())
-            };
+            let mut text = |text: &str, x: f32| face.draw(canvas, text, x, baseline, self.em);
             match *entry {
-                Entry::Heading(heading) => {
-                    text(heading, CENTRE - face.width(heading, self.em) / 2.0)?;
+                Entry::Heading(Text { text: heading, .. }) => {
+                    text(heading, CENTRE - face.width(heading, self.em) / 2.0);
                 }
                 Entry::Pair { role, name } => {
-                    if !role.is_empty() {
-                        text(role, ROLE_RIGHT - face.width(role, self.em))?;
-                    }
+                    text(role.text, ROLE_RIGHT - face.width(role.text, self.em));
                     match name {
-                        Name::Text("") => {}
-                        Name::Text(name) => text(name, f32::from(NAME_LEFT))?,
+                        Name::Text(name) => text(name.text, f32::from(NAME_LEFT)),
                         Name::Split(sub, name) => {
-                            text(sub, f32::from(NAME_LEFT))?;
-                            text(name, self.split_left)?;
+                            text(sub.text, f32::from(NAME_LEFT));
+                            text(name.text, self.split_left);
                         }
                         Name::Logo => over(canvas, logo, usize::from(NAME_LEFT), y),
                     }
                 }
                 Entry::Row(names) => {
                     for (name, x) in names.into_iter().zip(self.columns) {
-                        text(name, x)?;
+                        text(name, x);
                     }
                 }
                 Entry::Gap | Entry::Break => {}
             }
             y += self.advance(entry);
         }
-        Ok(())
+    }
+}
+
+/// A text that is wider than its place.
+struct TooWide<'a> {
+    text: Text<'a>,
+    /// Where it shows, to follow the quoted text.
+    shown: &'static str,
+    width: usize,
+    room: usize,
+}
+
+impl<'a> TooWide<'a> {
+    /// `None` when the text fits, or is one the translator can't change.
+    fn new(text: Text<'a>, shown: &'static str, width: f32, room: f32) -> Option<Self> {
+        (width > room && text.id.is_some()).then(|| Self {
+            text,
+            shown,
+            width: to_usize(width.ceil()),
+            room: to_usize(room),
+        })
+    }
+
+    fn problem(&self, texts: &Texts) -> Problem {
+        let Text { text, id } = self.text;
+        let place = Place::json(texts.name(id.unwrap_or_default()));
+        let too_wide = too_wide(text, self.width, self.room);
+        Problem::of_text(place, text, &format!("{} {too_wide}", self.shown))
     }
 }
 
 /// A title card: the role, then one name per line in a second column, as large as fits.
-fn draw_card(
-    face: &Face,
-    entries: &[Entry<'_>],
-    width: usize,
-    height: usize,
-    card: &'static str,
-) -> Result<Rgba, Error> {
-    let lines: Vec<(&str, &str)> = entries
-        .iter()
-        .filter_map(|entry| match entry {
-            Entry::Pair {
-                role,
+struct CardLayout<'a> {
+    role: Text<'a>,
+    names: Vec<&'a str>,
+    size: (usize, usize),
+    /// Widths at 1 px per em, which grow linearly with the glyph size.
+    unit_role: f32,
+    unit_names: f32,
+    em: f32,
+}
+
+impl<'a> CardLayout<'a> {
+    /// `None` when `entries` hold no name.
+    fn new(face: &Face, entries: &[Entry<'a>], size: (usize, usize)) -> Option<Self> {
+        let mut role = None;
+        let mut names = Vec::new();
+        for entry in entries {
+            if let Entry::Pair {
+                role: text,
                 name: Name::Text(name),
-            } => Some((*role, *name)),
-            _ => None,
+            } = entry
+            {
+                role.get_or_insert(*text);
+                names.push(name.text);
+            }
+        }
+        let role = role?;
+        let unit_role = face.width(role.text, 1.0);
+        let unit_names = names
+            .iter()
+            .map(|name| face.width(name, 1.0))
+            .fold(0.0, f32::max);
+        let em = CARD_MAX_EM
+            .min(card_room(size) / (unit_role + 0.8 + unit_names))
+            .floor();
+        Some(Self {
+            role,
+            names,
+            size,
+            unit_role,
+            unit_names,
+            em,
         })
-        .collect();
-    let Some(&(role, _)) = lines.first() else {
-        return Err(Error::Overflow {
-            roll: card,
-            text: String::new(),
-        });
-    };
-    // Widths grow linearly with the glyph size, so measure at 1 px per em and scale.
-    let unit_role = face.width(role, 1.0);
-    let unit_names = lines
-        .iter()
-        .map(|(_, name)| face.width(name, 1.0))
-        .fold(0.0, f32::max);
-    let room = 2.0f32.mul_add(-CARD_PAD, to_f32(width));
-    let em = CARD_MAX_EM
-        .min(room / (unit_role + 0.8 + unit_names))
-        .floor();
-    let pitch = to_f32(height / lines.len());
-    if em < 8.0 || pitch < em {
-        return Err(Error::Overflow {
-            roll: card,
-            text: role.to_owned(),
-        });
     }
-    let baseline = f32::midpoint(pitch, face.cap_height(em)).round();
-    let names_left = (unit_role + 0.8).mul_add(em, CARD_PAD).round();
-    let mut canvas = Rgba::new(width, height);
-    for (line, (role, name)) in lines.iter().enumerate() {
-        let y = to_f32(line).mul_add(pitch, baseline);
-        face.draw(&mut canvas, role, CARD_PAD, y, em);
-        face.draw(&mut canvas, name, names_left, y, em);
+
+    /// The role, when the card would be drawn smaller than [`CARD_MIN_EM`] for it.
+    fn too_wide(&self) -> Option<TooWide<'a>> {
+        if self.em >= CARD_MIN_EM {
+            return None;
+        }
+        let room = (self.unit_names + 0.8).mul_add(-CARD_MIN_EM, card_room(self.size));
+        TooWide::new(
+            self.role,
+            "on its title card",
+            self.unit_role * CARD_MIN_EM,
+            room,
+        )
     }
-    Ok(canvas)
+
+    fn draw(&self, face: &Face) -> Rgba {
+        let (width, height) = self.size;
+        let pitch = to_f32(height / self.names.len());
+        let baseline = f32::midpoint(pitch, face.cap_height(self.em)).round();
+        let names_left = (self.unit_role + 0.8).mul_add(self.em, CARD_PAD).round();
+        let mut canvas = Rgba::new(width, height);
+        face.draw(&mut canvas, self.role.text, CARD_PAD, baseline, self.em);
+        for (line, name) in self.names.iter().enumerate() {
+            let y = to_f32(line).mul_add(pitch, baseline);
+            face.draw(&mut canvas, name, names_left, y, self.em);
+        }
+        canvas
+    }
+}
+
+/// The width a card's texts may take.
+fn card_room((width, _): (usize, usize)) -> f32 {
+    2.0f32.mul_add(-CARD_PAD, to_f32(width))
 }
 
 /// Lays `piece` over `canvas` with its top-left corner at (`x`, `y`), clipped to the canvas.

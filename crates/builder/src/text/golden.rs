@@ -23,9 +23,10 @@ use super::align::{
 };
 use super::english::{TERM_MARK, TERM_MARK_END};
 use super::insert::{InsertError, Missing, Report};
-use super::labels::{self, SET_LABEL, TITLES, Titles};
+use super::labels::{self, SET_LABEL, TITLES};
 use super::overrides::MessageRef;
 use super::reveal::reveals;
+use super::seen::Titles;
 use super::speakers::Speakers;
 use super::{SCRIPTS, TextError, encode, read_scripts, read_steam};
 use crate::archive::repack;
@@ -207,7 +208,8 @@ fn inputs() -> Option<Inputs> {
     let scripts = read_scripts(Path::new(&vita_dir)).expect("Vita scripts");
     assert_eq!(scripts.len(), SCRIPT_COUNT);
     let english = Translation::english().expect("the shipped translation");
-    let (steam, names) = read_steam(Path::new(&steam_dir), &english).expect("Steam scenes");
+    let (steam, names) =
+        read_steam(Path::new(&steam_dir), &english, &mut Vec::new()).expect("Steam scenes");
     Some(Inputs {
         scripts,
         steam,
@@ -669,7 +671,7 @@ fn english_goes_into_every_story_script() {
     assert_eq!(report.from_steam, FROM_STEAM);
     assert_eq!(report.mapped_reveals, MAPPED_REVEALS);
     assert_eq!(report.whole_reveals, WHOLE_REVEALS);
-    assert_eq!(report.save_labels, SAVE_LABELS);
+    assert_eq!(report.save_labels.len(), SAVE_LABELS);
     assert!(report.unmapped_speakers.is_empty());
     check_terms(&scripts, &report);
     check_label_titles(steam.titles(), &speakers, &translation);

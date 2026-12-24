@@ -10,16 +10,16 @@
 //! `Seen.txt` when there is one ([`Steam::shown`]).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 
-use psb::{EditError, Instruction, Message, Script};
+use psb::{EditError, Instruction, Message, Script, SjisString};
 use reallive::{Item, Line};
+use translation::{Place, Problem};
 
 use super::align::{Entry, Kind, Steam, SteamRef, TEST_SCRIPTS, Target, Unmatched};
 use super::english::{self, Honorifics, Sizing};
 use super::overrides::{MessageRef, Override};
 use super::speakers::Speakers;
-use crate::charset::{Charset, CharsetError};
+use crate::charset::Charset;
 
 /// Shows the message pushed before it.
 const SHOW: u8 = 0x10;
@@ -75,8 +75,12 @@ pub struct Report {
     /// Partial-reveal messages that show their whole text at once, because their English has no
     /// pauses that fit the Japanese's segments ([`super::reveal`]).
     pub whole_reveals: usize,
-    /// Save labels put into English ([`super::labels`]).
-    pub save_labels: usize,
+    /// The new save labels ([`super::labels`]), each with its place.
+    pub save_labels: Vec<(SjisString, Place)>,
+    /// Where each message and choice took its text from.
+    pub places: BTreeMap<MessageRef, Place>,
+    /// Entries of `lines` that name no story message.
+    pub problems: Vec<Problem>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -85,15 +89,8 @@ pub enum InsertError {
     MissingOverrides(Vec<Missing>),
     #[error("overrides.tsv names messages no story script has: {0:x?}")]
     UnusedOverrides(Vec<MessageRef>),
-    #[error(
-        "translation.json: no story message is named {}. Check the script and message IDs",
-        named(.0)
-    )]
-    UnknownLines(Vec<MessageRef>),
     #[error("script {:#x} message {}: Steam {}:{} is not a line", .at.0, .at.1, .line.scene, .line.item)]
     NotALine { at: MessageRef, line: SteamRef },
-    #[error(transparent)]
-    Charset(#[from] CharsetError),
     #[error("script {:#x} message {}: {source}", .at.0, .at.1)]
     Edit { at: MessageRef, source: EditError },
 }
@@ -106,29 +103,9 @@ pub struct Sources<'a> {
     pub honorifics: Honorifics<'a>,
 }
 
-/// Where a message's text comes from, for error messages.
-enum Place {
-    /// The `lines` section of `translation.json`.
-    Own(MessageRef),
-    Steam(SteamRef),
-}
-
-impl fmt::Display for Place {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Own((script, message)) => write!(f, "lines.{script:07x}:{message}"),
-            Self::Steam(SteamRef { scene, item }) => write!(f, "Seen.txt {scene}:{item}"),
-        }
-    }
-}
-
-/// The names of the entries in `lines`.
-fn named(lines: &[MessageRef]) -> String {
-    let entries: Vec<String> = lines
-        .iter()
-        .map(|&line| Place::Own(line).to_string())
-        .collect();
-    entries.join(", ")
+/// The entry of `translation.json` that names a story message.
+pub(crate) fn line_entry((script, message): MessageRef) -> String {
+    format!("lines.{script:07x}:{message}")
 }
 
 /// Writes the new text into every story script, given each script's alignment from
@@ -136,8 +113,7 @@ fn named(lines: &[MessageRef]) -> String {
 ///
 /// # Errors
 ///
-/// Fails when a story message has no text, an override names no message, or `charset` cannot
-/// hold a text.
+/// Fails when a story message has no text, or `overrides.tsv` names no message.
 pub fn insert(
     scripts: &mut [(u32, Script)],
     aligned: &[(u32, Vec<Entry>)],
@@ -147,6 +123,7 @@ pub fn insert(
     let mut report = Report::default();
     let mut missing = Vec::new();
     let mut used = BTreeSet::new();
+    let mut choices = BTreeSet::new();
     for ((id, script), (_, entries)) in scripts.iter_mut().zip(aligned) {
         if TEST_SCRIPTS.contains(id) {
             continue;
@@ -163,7 +140,10 @@ pub fn insert(
         for entry in entries {
             match entry.kind {
                 Kind::Message => writer.message(entry)?,
-                Kind::Choice => writer.choice(entry)?,
+                Kind::Choice => {
+                    choices.insert((*id, entry.id));
+                    writer.choice(entry);
+                }
                 Kind::Menu => {}
             }
         }
@@ -176,13 +156,21 @@ pub fn insert(
         .iter()
         .filter(|(at, _)| !used.contains(*at))
         .partition(|(_, row)| matches!(row, Override::Own(_)));
-    let messages = |unused: Vec<(&MessageRef, _)>| unused.into_iter().map(|(at, _)| *at).collect();
-    if !own.is_empty() {
-        return Err(InsertError::UnknownLines(messages(own)));
-    }
     if !steams.is_empty() {
-        return Err(InsertError::UnusedOverrides(messages(steams)));
+        let messages = steams.into_iter().map(|(&at, _)| at).collect();
+        return Err(InsertError::UnusedOverrides(messages));
     }
+    report.problems = own
+        .into_iter()
+        .map(|(at, _)| {
+            let what = if choices.contains(at) {
+                "names a choice, which only a translated Seen.txt can change. Remove it."
+            } else {
+                "names no story message. Check the script and message IDs."
+            };
+            Problem::new(Place::json(line_entry(*at)), what)
+        })
+        .collect();
     Ok(report)
 }
 
@@ -207,11 +195,9 @@ impl<'a> ScriptWriter<'a> {
         let at = (self.id, entry.id);
         let parts = extra_parts(self.script, entry.at);
         if let Some((english, place)) = self.english(at, entry, &message, !parts.is_empty())? {
-            let text = self.charset.encode(&english, &place)?;
+            let text = self.charset.encode(&english, &place);
+            self.report.places.insert(at, place);
             let speaker = self.speaker(&message.speaker);
-            let speaker = self
-                .charset
-                .encode(&speaker, &format!("speaker {speaker}"))?;
             let edit = |source| InsertError::Edit { at, source };
             self.script.set_text(entry.at, text).map_err(edit)?;
             self.script.set_speaker(entry.at, speaker).map_err(edit)?;
@@ -233,7 +219,7 @@ impl<'a> ScriptWriter<'a> {
         has_parts: bool,
     ) -> Result<Option<(String, Place)>, InsertError> {
         if let Some(overridden) = self.overridden(at, &message.speaker, &message.text)? {
-            if let Place::Own(_) = overridden.1 {
+            if matches!(self.sources.overrides.get(&at), Some(Override::Own(_))) {
                 self.keep_unlocks(at, entry, &message.text);
             }
             return Ok(Some(overridden));
@@ -260,7 +246,7 @@ impl<'a> ScriptWriter<'a> {
         let lines = self.shown_lines(lines);
         let english = self.steam_english(at, &lines, &message.text);
         self.report.from_steam += 1;
-        Ok(Some((english, Place::Steam(first))))
+        Ok(Some((english, self.steam_place(first, at))))
     }
 
     fn shown_lines(&self, lines: &[SteamRef]) -> Vec<&'a Line> {
@@ -308,24 +294,22 @@ impl<'a> ScriptWriter<'a> {
             return Ok(());
         };
         let speaker = self.speaker(&speaker);
-        let text = self.charset.encode(&english, &place)?;
-        let speaker = self
-            .charset
-            .encode(&speaker, &format!("speaker {speaker}"))?;
+        let text = self.charset.encode(&english, &place);
+        self.report.places.insert(at, place);
         self.script.instructions[index] = Instruction::Str(text);
         self.script.instructions[index + 1] = Instruction::Str(speaker);
         Ok(())
     }
 
-    fn choice(&mut self, entry: &Entry) -> Result<(), InsertError> {
+    fn choice(&mut self, entry: &Entry) {
         let Target::Steam { lines, .. } = &entry.target else {
-            return Ok(());
+            return;
         };
         let Some(&line) = lines.first() else {
-            return Ok(());
+            return;
         };
         let Some(Item::Choice(choice)) = self.sources.steam.shown(line) else {
-            return Ok(());
+            return;
         };
         let at = (self.id, entry.id);
         let options: Vec<usize> = self.script.instructions[entry.at + 1..]
@@ -337,14 +321,20 @@ impl<'a> ScriptWriter<'a> {
             .collect();
         if options.len() != choice.options.len() {
             self.report.skipped_choices.push(at);
-            return Ok(());
+            return;
         }
+        let place = Place::seen(line.to_string());
         for (index, option) in options.into_iter().zip(&choice.options) {
-            let option = self.charset.encode(option, &Place::Steam(line))?;
+            let option = self.charset.encode(option, &place);
             self.script.instructions[index] = Instruction::Str(option);
         }
+        self.report.places.insert(at, place);
         self.report.choices += 1;
-        Ok(())
+    }
+
+    /// The place of the text that the message `at` takes from Steam's `line`.
+    fn steam_place(&self, line: SteamRef, at: MessageRef) -> Place {
+        self.sources.steam.place(&line.to_string(), &line_entry(at))
     }
 
     fn overridden(
@@ -358,13 +348,13 @@ impl<'a> ScriptWriter<'a> {
         };
         self.used.insert(at);
         let (english, place) = match row {
-            Override::Own(own) => (own.clone(), Place::Own(at)),
+            Override::Own(own) => (own.clone(), Place::json(line_entry(at))),
             &Override::Steam(line) => {
                 let Some(Item::Line(shown)) = self.sources.steam.shown(line) else {
                     return Err(InsertError::NotALine { at, line });
                 };
                 let english = self.steam_english(at, &[shown], japanese);
-                (english, Place::Steam(line))
+                (english, self.steam_place(line, at))
             }
         };
         self.report.overridden.push(Overridden {
@@ -397,15 +387,18 @@ impl<'a> ScriptWriter<'a> {
         });
     }
 
-    fn speaker(&mut self, speaker: &str) -> String {
-        self.sources.speakers.english(speaker).unwrap_or_else(|| {
+    /// The new plate of `speaker`, encoded.
+    fn speaker(&mut self, speaker: &str) -> SjisString {
+        let speakers = self.sources.speakers;
+        let plate = speakers.english(speaker).unwrap_or_else(|| {
             *self
                 .report
                 .unmapped_speakers
                 .entry(speaker.to_owned())
                 .or_default() += 1;
             speaker.to_owned()
-        })
+        });
+        self.charset.encode(&plate, &speakers.place(&plate))
     }
 }
 
@@ -508,9 +501,7 @@ mod tests {
         let (script, entries) = script();
         let mut scripts = [(SCRIPT, script)];
         let mut steam = Steam::new(scene("Hello.", "tea"), Vec::new());
-        steam
-            .translate(scene("Hola.", "té"))
-            .expect("the same structure");
+        steam.translate(scene("Hola.", "té"));
         let translation = Translation::english().expect("the shipped translation");
         let overrides = lines
             .iter()
@@ -545,17 +536,22 @@ mod tests {
     }
 
     #[test]
-    fn a_line_that_names_no_message_is_an_error_naming_it() {
-        let error = |lines| insert_with(lines).expect_err("unknown").to_string();
+    fn each_line_that_names_no_message_is_a_problem() {
+        let lines = [((SCRIPT, 1), "x"), ((SCRIPT, 3), "x"), ((0xB, 1), "x")];
+        let (texts, report) = insert_with(&lines).expect("inserts");
+        assert_eq!(texts[0], "x");
+        let problems: Vec<String> = report.problems.iter().map(ToString::to_string).collect();
         assert_eq!(
-            error(&[((SCRIPT, 1), "x"), ((SCRIPT, 3), "x")]),
-            "translation.json: no story message is named lines.000000a:3. Check the script and \
-             message IDs"
+            problems,
+            [
+                "lines.000000a:3: names no story message. Check the script and message IDs.",
+                "lines.000000b:1: names no story message. Check the script and message IDs.",
+            ]
         );
+        assert_eq!(report.places[&(SCRIPT, 1)], Place::json("lines.000000a:1"));
         assert_eq!(
-            error(&[((SCRIPT, 3), "x"), ((0xB, 1), "x")]),
-            "translation.json: no story message is named lines.000000a:3, lines.000000b:1. Check \
-             the script and message IDs"
+            report.places[&(SCRIPT, 2)],
+            Place::seen("scene 1, line 1 (lines.000000a:2)")
         );
     }
 }

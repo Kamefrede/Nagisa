@@ -3,32 +3,26 @@
 //! Messages are matched to Steam's own English, and a translated line is then taken from the
 //! same place in the translated script. So that place must hold the same line.
 
-use std::fmt::Write as _;
+use std::collections::BTreeMap;
 
 use reallive::Item;
+use translation::{Place, Problem, quoted};
 
 use super::seen::SeenText;
 
-/// How many differing scenes the error describes.
-const DESCRIBED_MAX: usize = 5;
-
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error(
-    "translation/Seen.txt doesn't have the structure of Steam's Seen.txt. Translate a copy of \
-     that file, and change only its text.{0}"
-)]
-pub struct StructureError(String);
-
-/// Checks that `translated` has the scenes of `original`, each with the same lines, choices,
-/// voices, option counts, titles, names and glossary entries.
-///
-/// # Errors
-///
-/// Fails with the first difference in each of the first scenes that differ.
-pub fn check(original: &SeenText, translated: &SeenText) -> Result<(), StructureError> {
-    let missing = original.scenes.iter().filter_map(|(&scene, items)| {
+/// The first difference in each scene of `translated` that differs from that of `original`: other
+/// lines, choices, voices or option counts, or another number of titles, names or glossary
+/// entries.
+#[must_use]
+pub fn check(original: &SeenText, translated: &SeenText) -> BTreeMap<u16, Problem> {
+    let problem = |scene: u16, what: String| {
+        let place = Place::seen(format!("scene {scene}"));
+        (scene, Problem::new(place, what))
+    };
+    let differing = original.scenes.iter().filter_map(|(&scene, items)| {
         let Some(other) = translated.scenes.get(&scene) else {
-            return Some((scene, "is missing".to_owned()));
+            let what = "is missing. Translate a copy of Steam's Seen.txt, and keep every scene.";
+            return Some(problem(scene, what.to_owned()));
         };
         let counts = counts(original, scene)
             .into_iter()
@@ -37,31 +31,19 @@ pub fn check(original: &SeenText, translated: &SeenText) -> Result<(), Structure
             let ((what, count), (_, other)) = counts
                 .into_iter()
                 .find(|((_, count), (_, other))| count != other)?;
-            Some(format!("sets {other} {what} instead of {count}"))
+            Some(format!("sets {other} {what}, but Steam's sets {count}"))
         })?;
-        Some((scene, what))
+        Some(problem(
+            scene,
+            format!("{what}. Change only the text of a scene."),
+        ))
     });
     let added = translated
         .scenes
         .keys()
         .filter(|scene| !original.scenes.contains_key(scene))
-        .map(|&scene| (scene, "isn't in Steam's file".to_owned()));
-    let differing: Vec<(u16, String)> = missing.chain(added).collect();
-    if differing.is_empty() {
-        return Ok(());
-    }
-    let mut message = String::new();
-    for (scene, what) in differing.iter().take(DESCRIBED_MAX) {
-        let _ = write!(message, "\n  Scene {scene} {what}.");
-    }
-    if differing.len() > DESCRIBED_MAX {
-        let _ = write!(
-            message,
-            "\n  {} more scenes differ.",
-            differing.len() - DESCRIBED_MAX
-        );
-    }
-    Err(StructureError(message))
+        .map(|&scene| problem(scene, "isn't in Steam's Seen.txt. Remove it.".to_owned()));
+    differing.chain(added).collect()
 }
 
 /// How many of each kind of text a scene has outside its lines.
@@ -69,7 +51,7 @@ fn counts(text: &SeenText, scene: u16) -> [(&'static str, usize); 3] {
     let names = text.local_names.get(&scene).map_or(0, Vec::len);
     let definitions = text.definitions.get(&scene).map_or(0, Vec::len);
     [
-        ("titles", text.titles.count(scene)),
+        ("titles", text.titles.get(&scene).map_or(0, Vec::len)),
         ("character names", names),
         ("glossary entries", definitions),
     ]
@@ -77,33 +59,40 @@ fn counts(text: &SeenText, scene: u16) -> [(&'static str, usize); 3] {
 
 /// The first difference between a scene's items and their translation.
 fn difference(original: &[Item], translated: &[Item]) -> Option<String> {
+    let voice =
+        |koe: Option<u32>| koe.map_or_else(|| "no voice".to_owned(), |koe| format!("voice {koe}"));
     let mut pairs = original.iter().zip(translated).enumerate();
     let item = pairs.find_map(|(at, pair)| match pair {
         (Item::Line(line), Item::Line(other)) => (line.koe != other.koe).then(|| {
-            let voice = |koe: Option<u32>| {
-                koe.map_or_else(|| "no voice".to_owned(), |koe| format!("voice {koe}"))
-            };
             format!(
-                "has {} at line {at} instead of {}",
+                "has {} at line {at}, {}, but Steam's has {}",
                 voice(other.koe),
+                quoted(&other.plain_text()),
                 voice(line.koe)
             )
         }),
         (Item::Choice(choice), Item::Choice(other)) => {
-            let (count, other) = (choice.options.len(), other.options.len());
-            (count != other).then(|| format!("has {other} options at line {at} instead of {count}"))
+            let (count, other_count) = (choice.options.len(), other.options.len());
+            (count != other_count).then(|| {
+                format!(
+                    "has {other_count} options at line {at}, {}, but Steam's has {count}",
+                    quoted(&other.options.join(" / "))
+                )
+            })
         }
-        (Item::Line(_), Item::Choice(_)) => {
-            Some(format!("has a choice at line {at} instead of text"))
-        }
-        (Item::Choice(_), Item::Line(_)) => {
-            Some(format!("has text at line {at} instead of a choice"))
-        }
+        (Item::Line(_), Item::Choice(other)) => Some(format!(
+            "has a choice at line {at}, {}, but Steam's has text",
+            quoted(&other.options.join(" / "))
+        )),
+        (Item::Choice(_), Item::Line(other)) => Some(format!(
+            "has text at line {at}, {}, but Steam's has a choice",
+            quoted(&other.plain_text())
+        )),
     });
     item.or_else(|| {
         (original.len() != translated.len()).then(|| {
             format!(
-                "has {} lines instead of {}",
+                "has {} lines, but Steam's has {}",
                 translated.len(),
                 original.len()
             )
@@ -148,13 +137,17 @@ mod tests {
         };
         let check = |translated: &BTreeMap<u16, Vec<Item>>, names: &[&str]| {
             check(&script(&original, &["Girl"]), &script(translated, names))
-                .map_err(|error| error.to_string())
+                .values()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
         };
-        assert_eq!(check(&translated, &["Chica"]), Ok(()));
-        assert!(
-            check(&translated, &[])
-                .expect_err("differs")
-                .ends_with("\n  Scene 7 sets 0 character names instead of 1.")
+        assert_eq!(check(&translated, &["Chica"]), [""; 0]);
+        assert_eq!(
+            check(&translated, &[]),
+            [
+                "scene 7: sets 0 character names, but Steam's sets 1. Change only the text of a \
+              scene."
+            ]
         );
 
         let edit = |items: Option<&mut Vec<Item>>, at: usize, item| {
@@ -165,19 +158,19 @@ mod tests {
         edit(translated.get_mut(&3), 2, line(None, "Sí"));
         translated.get_mut(&4).expect("a scene").pop();
         translated.remove(&5);
-        translated.remove(&6);
         translated.insert(9, Vec::new());
-        let message = check(&translated, &["Chica"]).expect_err("differs");
-        let details: Vec<&str> = message.lines().skip(1).collect();
         assert_eq!(
-            details,
+            check(&translated, &["Chica"]),
             [
-                "  Scene 1 has voice 6 at line 0 instead of voice 5.",
-                "  Scene 2 has 1 options at line 2 instead of 2.",
-                "  Scene 3 has text at line 2 instead of a choice.",
-                "  Scene 4 has 2 lines instead of 3.",
-                "  Scene 5 is missing.",
-                "  2 more scenes differ.",
+                "scene 1: has voice 6 at line 0, \"Sí\", but Steam's has voice 5. Change only the \
+                 text of a scene.",
+                "scene 2: has 1 options at line 2, \"Sí\", but Steam's has 2. Change only the text \
+                 of a scene.",
+                "scene 3: has text at line 2, \"Sí\", but Steam's has a choice. Change only the \
+                 text of a scene.",
+                "scene 4: has 2 lines, but Steam's has 3. Change only the text of a scene.",
+                "scene 5: is missing. Translate a copy of Steam's Seen.txt, and keep every scene.",
+                "scene 9: isn't in Steam's Seen.txt. Remove it.",
             ]
         );
     }

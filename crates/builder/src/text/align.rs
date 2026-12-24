@@ -18,15 +18,16 @@
 //! no script took. `docs/technical.md#alignment` has the method.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 use std::ops::Range;
 
 use psb::{Instruction, Script};
 use reallive::{Item, Segment};
+use translation::{Place, Problem};
 
 use super::cues::{self, Cues};
-use super::labels::Titles;
-use super::seen::SeenText;
-use super::translated::{self, StructureError};
+use super::seen::{SeenText, Titles};
+use super::translated;
 
 /// Ends a choice: `F1[id] 'option' #n ... #count #1 #var 1F`.
 const CHOICE_END: u8 = 0x1F;
@@ -74,6 +75,12 @@ pub struct SteamRef {
     pub item: usize,
 }
 
+impl fmt::Display for SteamRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "scene {}, line {}", self.scene, self.item)
+    }
+}
+
 /// The Steam release's script, with its lines and choices indexed by voice.
 ///
 /// Everything is matched on Steam's own English, which the cues are tuned to. The text to show
@@ -111,15 +118,26 @@ impl Steam {
         }
     }
 
-    /// Shows the text of a translated copy of the script.
-    ///
-    /// # Errors
-    ///
-    /// Fails when the copy has other lines than Steam's script.
-    pub fn translate(&mut self, translated: SeenText) -> Result<(), StructureError> {
-        translated::check(&self.original, &translated)?;
+    /// Shows the text of a translated copy of the script. Scenes whose lines differ from those of
+    /// Steam's script stay English, and are the problems returned.
+    pub fn translate(&mut self, mut translated: SeenText) -> Vec<Problem> {
+        let differing = translated::check(&self.original, &translated);
+        for &scene in differing.keys() {
+            translated.take_scene(&self.original, scene);
+        }
         self.translated = Some(translated);
-        Ok(())
+        differing.into_values().collect()
+    }
+
+    /// Where a text of the script shown sits, given its place there and the entry of
+    /// `translation.json` that can replace it.
+    #[must_use]
+    pub fn place(&self, place: &str, own: &str) -> Place {
+        if self.translated.is_some() {
+            Place::seen(format!("{place} ({own})"))
+        } else {
+            Place::json(format!("{own} (Steam's {place})"))
+        }
     }
 
     /// The script whose text shows: the translated one when there is one.
@@ -1080,7 +1098,7 @@ mod tests {
                 .collect()
         };
         let mut steam = Steam::new(seen(&english), Vec::new());
-        steam.translate(seen(&spanish)).expect("the same structure");
+        assert_eq!(steam.translate(seen(&spanish)), []);
         let right = [
             "El inicio.",
             "¡No me digas que es así!",

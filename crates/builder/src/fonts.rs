@@ -10,6 +10,8 @@ use std::path::Path;
 
 use font::{Fnt, Metrics, Pro, Rasteriser, Shadow};
 
+use translation::{Place, Problem};
+
 use crate::charset::Charset;
 
 /// Literata, SIL Open Font License 1.1 (`fonts/OFL.txt`), from `github.com/googlefonts/literata`.
@@ -38,14 +40,6 @@ pub enum FontError {
     Font(#[from] font::Error),
     #[error("{ch:?} steps {step} px, more than merged.pro stores")]
     Step { ch: char, step: i32 },
-    #[error("{place} has {ch:?}, which the message font can't draw: {source}")]
-    Undrawable {
-        ch: char,
-        place: String,
-        source: font::Error,
-    },
-    #[error("{place} has {ch:?}, which the game's fonts lack")]
-    Lacking { ch: char, place: String },
 }
 
 /// The rebuilt font files.
@@ -54,6 +48,8 @@ pub struct Fonts {
     pub files: BTreeMap<u32, Vec<u8>>,
     /// The rebuilt `merged.pro`, which the engine measures lines with.
     pub merged: Pro,
+    /// The characters of the text that the fonts can't show.
+    pub problems: Vec<Problem>,
 }
 
 /// Draws the Latin characters of `charset` into every font slot of the Vita's imgsys, with
@@ -61,35 +57,34 @@ pub struct Fonts {
 ///
 /// # Errors
 ///
-/// Fails when imgsys does not read, or the fonts can't show a character of `charset`.
+/// Fails when imgsys does not read.
 pub fn build(vita: &Path, shadow: Shadow, charset: &Charset) -> Result<Fonts, FontError> {
     let rasteriser = Rasteriser::new(LITERATA.to_vec(), EM, shadow)?;
-    let chars = charset.drawn();
+    let mut chars = charset.drawn();
+    let mut problems = Vec::new();
+    let mut lacks = |ch: char, place: &Place| {
+        let message = format!("has '{ch}', which the game's text font can't show.");
+        problems.push(Problem::new(place.clone(), message));
+    };
     for (ch, code, place) in charset.used() {
-        if chars.contains(&(ch, code)) {
-            rasteriser
-                .render(ch)
-                .map_err(|source| FontError::Undrawable {
-                    ch,
-                    place: place.to_owned(),
-                    source,
-                })?;
+        if chars.contains(&(ch, code)) && rasteriser.render(ch).is_err() {
+            chars.retain(|&(drawn, _)| drawn != ch);
+            lacks(ch, place);
         }
     }
     let mut imgsys = tblpak::Archive::open(&vita.join("imgsys.tbl"))?;
     let mut files = BTreeMap::new();
     let mut pros = Vec::with_capacity(SLOTS.len());
-    for (fnt_id, pro_id) in SLOTS {
+    for (slot, (fnt_id, pro_id)) in SLOTS.into_iter().enumerate() {
         let mut fnt = Fnt::parse(&imgsys.read(fnt_id)?)?;
         let mut pro = Pro::parse(&imgsys.read(pro_id)?)?;
-        if let Some((ch, _, place)) = charset
-            .used()
-            .find(|(_, code, _)| fnt.codes().binary_search(code).is_err())
-        {
-            return Err(FontError::Lacking {
-                ch,
-                place: place.to_owned(),
-            });
+        // The four slots hold the same characters.
+        if slot == 0 {
+            for (ch, code, place) in charset.used() {
+                if fnt.codes().binary_search(&code).is_err() {
+                    lacks(ch, place);
+                }
+            }
         }
         font::build(&mut fnt, &mut pro, &rasteriser, &chars)?;
         files.insert(fnt_id, fnt.to_bytes());
@@ -115,7 +110,11 @@ pub fn build(vita: &Path, shadow: Shadow, charset: &Charset) -> Result<Fonts, Fo
         )?;
     }
     files.insert(MERGED_PRO, merged.to_bytes());
-    Ok(Fonts { files, merged })
+    Ok(Fonts {
+        files,
+        merged,
+        problems,
+    })
 }
 
 #[cfg(test)]

@@ -3,9 +3,9 @@
 
 use images::{to_f32, to_f64, to_u8};
 
-use crate::cards::{Align, BAND, Card, Exit};
+use crate::cards::{BAND, Card, Exit};
 use crate::solve::{Geometry, Row, Solved, Strengths, fit_strengths, solve_rows};
-use crate::text::{Anchor, Lettering};
+use crate::text::Lettering;
 use crate::{HEIGHT, WIDTH};
 
 /// BT.709 limited-range black, which the kanji are, per plane.
@@ -165,12 +165,8 @@ impl Drawn {
         let (spans, rows) = glyph_spans(&drawn.alpha[0]);
         drawn.measure_glyphs(capture, &spans);
         drawn.measure_exit(capture);
-        let anchor = match card.align {
-            Align::Left => Anchor::Left(spans.first().map_or(card.columns.0, |span| span.0)),
-            Align::Right => Anchor::Right(spans.last().map_or(card.columns.1, |span| span.1 + 1)),
-        };
         let baseline = BAND.0 + rows.1.saturating_sub(BASELINE_RISE);
-        drawn.lettering = Lettering::new(card.id, name, anchor, baseline)?;
+        drawn.lettering = Lettering::new(name, card.anchor, baseline)?;
         Ok(drawn)
     }
 

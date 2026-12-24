@@ -15,6 +15,7 @@
 //! break within a word or to the space before it, where the payload breaks the line anyway.
 
 use font::Pro;
+use psb::SjisString;
 
 pub mod choice;
 pub mod plate;
@@ -31,6 +32,9 @@ const FONT_SIZE: i32 = 32;
 /// The gap between lines. A line is as tall as its largest glyph, plus this gap.
 const LINE_GAP: i32 = 9;
 const PERCENT: i32 = 100;
+/// The longest text the backlog shows, in bytes with the names expanded. It copies a box into a
+/// buffer of 256 bytes.
+pub const BOX_BYTES: usize = 255;
 
 const IDEOGRAPHIC_SPACE: u16 = 0x8140;
 const FULL_WIDTH_ASTERISK: u16 = 0x8196;
@@ -157,6 +161,30 @@ pub fn placeholders(text: &[u8]) -> Vec<Placeholder> {
     found
 }
 
+/// A text of a message or choice that has no room in the game.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Misfit {
+    /// The message or choice: its script's archive ID and its ID.
+    pub at: (u32, u32),
+    pub text: Vec<u8>,
+    /// What is wrong, to follow the quoted text.
+    pub what: String,
+}
+
+/// How many letters of `text` show.
+pub(crate) fn letters(text: &[u8]) -> usize {
+    SjisString::from_bytes(text.to_vec()).map_or(0, |text| translation::letters(&text.decode()))
+}
+
+/// Says what a text's size was measured with, when it holds a name.
+pub(crate) fn with_names(text: &[u8]) -> &'static str {
+    if placeholders(text).is_empty() {
+        ""
+    } else {
+        " with the longest names"
+    }
+}
+
 /// Whether `byte` starts a 2-byte Shift-JIS character.
 #[must_use]
 pub const fn is_lead_byte(byte: u8) -> bool {
@@ -263,12 +291,14 @@ pub fn lines(text: &[u8], pro: &Pro) -> usize {
 }
 
 /// Whether `text`, with names already expanded, fits the message window: [`BOX_LINES`] lines,
-/// no taller than they are at the default size.
+/// no taller than they are at the default size, in [`BOX_BYTES`] bytes.
 #[must_use]
 pub fn fits_box(text: &[u8], pro: &Pro) -> bool {
     let lines = layout(text, pro);
     let heights: Vec<i32> = lines.iter().map(|line| line.height).collect();
-    lines.len() <= BOX_LINES && height(&heights) <= height(&[FONT_SIZE; BOX_LINES])
+    text.len() <= BOX_BYTES
+        && lines.len() <= BOX_LINES
+        && height(&heights) <= height(&[FONT_SIZE; BOX_LINES])
 }
 
 /// The height of lines laid out one under another, from the first line's top to the last
@@ -462,6 +492,15 @@ mod tests {
         assert!(fits_box(b"\\s125a\\Nb", &pro));
         assert!(!fits_box(b"a\\Nb\\s125\\Nc", &pro));
         assert!(fits_box(b"a\\Nb\\Nc", &pro));
+    }
+
+    #[test]
+    fn a_box_must_fit_the_backlogs_buffer() {
+        let pro = pro();
+        // At 50 % a line holds 106 glyphs.
+        let small = |count: usize| [b"\\s50".to_vec(), vec![b'a'; count]].concat();
+        assert!(fits_box(&small(251), &pro));
+        assert!(!fits_box(&small(252), &pro));
     }
 
     #[test]

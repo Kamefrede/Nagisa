@@ -36,25 +36,27 @@
 //! ever sets one. A script without enough of them takes IDs inside its count that no message or
 //! choice uses.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use font::Pro;
 use psb::{Instruction, Script, SjisString};
+use translation::shorten;
 
 use crate::NAME_MAX;
 use crate::text::align::TEST_SCRIPTS;
 use crate::text::reveal;
-use crate::wrap::{self, BOX_WIDTH, FixedNames, Names, Placeholder};
+use crate::wrap::{self, BOX_BYTES, BOX_LINES, BOX_WIDTH, FixedNames, Misfit, Names, Placeholder};
 
 /// The most boxes a message splits into.
 pub const BOXES_MAX: usize = 4;
 
-/// Cuts chosen by hand, by script, message and where the next box starts.
+/// Cuts chosen by hand for Steam's English, by script, message, the length of the English and where
+/// the next box starts. A translation of the message has another length, and is scored.
 ///
 /// `0xFF97995` 247 reveals its Japanese in 3 parts at points in its voice, and its box 2 starts
 /// at the last part. The scoring would cut earlier, leaving a near-empty box 1 on screen through
 /// the voice's waits.
-pub const CHOSEN: [(u32, u32, usize); 1] = [(0x0FF9_7995, 247, 23)];
+pub const CHOSEN: [(u32, u32, usize, usize); 1] = [(0x0FF9_7995, 247, 46, 23)];
 
 /// The read-flag ranges start on these boundaries.
 const READ_FLAG_ALIGN: u32 = 128;
@@ -161,25 +163,6 @@ pub struct Split {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SplitError {
-    #[error(
-        "script {script:#x} message {message}: doesn't fit {BOXES_MAX} message boxes with the \
-         longest names"
-    )]
-    TooLong { script: u32, message: u32 },
-    #[error(
-        "script {script:#x} message {message}: the chosen cut at byte {start} is no place to cut"
-    )]
-    Chosen {
-        script: u32,
-        message: u32,
-        start: usize,
-    },
-    #[error("script {script:#x} message {message}: box {index} overflows with some names")]
-    Overflow {
-        script: u32,
-        message: u32,
-        index: usize,
-    },
     #[error("script {script:#x} message {message}: needs a split, but shows in {reveals} parts")]
     PartialReveal {
         script: u32,
@@ -188,12 +171,6 @@ pub enum SplitError {
     },
     #[error("script {script:#x} message {message}: no end to its sequence")]
     NoEnd { script: u32, message: u32 },
-    #[error("script {script:#x}: needs {needed} new read flags but has {free} free")]
-    ReadFlags {
-        script: u32,
-        needed: usize,
-        free: usize,
-    },
     #[error("script {script:#x} message {message}: {source}")]
     Text {
         script: u32,
@@ -203,25 +180,28 @@ pub enum SplitError {
 }
 
 /// Splits every story message of `scripts` that doesn't fit one box with some names, measured
-/// with the metrics `pro` and the values `names` of `％Ａ` to `％Ｄ`. Returns the split messages.
+/// with the metrics `pro` and the values `names` of `％Ａ` to `％Ｄ`.
+///
+/// Returns the split messages, and those that can't be split: too long for [`BOXES_MAX`] boxes, or
+/// in a script without enough read flags for its boxes.
 ///
 /// The developer test scripts keep their Japanese and are left alone.
 ///
 /// # Errors
 ///
-/// Fails when a box of a message doesn't fit with some names, a message that needs a split shows
-/// in partial reveals, or a script runs out of read flags.
+/// Fails when a message that needs a split shows in partial reveals or has no end.
 pub fn split(
     scripts: &mut [(u32, Script)],
     pro: &Pro,
     names: &FixedNames,
-) -> Result<Vec<Split>, SplitError> {
+) -> Result<(Vec<Split>, Vec<Misfit>), SplitError> {
     let fit = Fit::new(pro, names);
     let bases: BTreeSet<u32> = scripts
         .iter()
         .map(|(_, script)| script.read_flag_base)
         .collect();
     let mut splits = Vec::new();
+    let mut misfits = Vec::new();
     for (id, script) in scripts.iter_mut() {
         if TEST_SCRIPTS.contains(id) {
             continue;
@@ -235,45 +215,39 @@ pub fn split(
             if fit.fits_every_name(text) {
                 continue;
             }
-            let (script, at) = (*id, message.id);
-            let chosen = CHOSEN
-                .iter()
-                .find(|chosen| (chosen.0, chosen.1) == (script, at));
-            let cuts = if let Some(&(_, _, start)) = chosen {
-                let cut = cuts(text).into_iter().find(|cut| cut.start == start);
-                vec![cut.ok_or(SplitError::Chosen {
-                    script,
-                    message: at,
-                    start,
-                })?]
-            } else {
-                plan(text, &fit).ok_or(SplitError::TooLong {
-                    script,
-                    message: at,
-                })?
+            let cuts = match choose(*id, message.id, text, &fit) {
+                Ok(cuts) => cuts,
+                Err(what) => {
+                    misfits.push(Misfit {
+                        at: (*id, message.id),
+                        text: text.to_vec(),
+                        what,
+                    });
+                    continue;
+                }
             };
             let boxes = box_texts(text, &cuts);
-            if let Some(index) = boxes.iter().position(|text| !fit.fits_every_name(text)) {
-                return Err(SplitError::Overflow {
-                    script,
-                    message: at,
-                    index,
-                });
-            }
             found.push((message, boxes, cuts));
         }
         if found.is_empty() {
             continue;
         }
-        let needed = found.iter().map(|(_, boxes, _)| boxes.len() - 1).sum();
+        let needed: usize = found.iter().map(|(_, boxes, _)| boxes.len() - 1).sum();
         let mut flags = free_read_flags(script, &bases).into_iter();
         let free = flags.len();
         if free < needed {
-            return Err(SplitError::ReadFlags {
-                script: *id,
-                needed,
-                free,
-            });
+            let what = format!(
+                "needs another message box. The {} texts of its script that do take {needed}, but \
+                 the script has room for {free}. Shorten them to fit one box, until {} are left.",
+                found.len(),
+                free.min(found.len()),
+            );
+            misfits.extend(found.iter().map(|(message, boxes, _)| Misfit {
+                at: (*id, message.id),
+                text: boxes.join(&b' '),
+                what: what.clone(),
+            }));
+            continue;
         }
         let ids: Vec<Vec<u32>> = found
             .iter()
@@ -290,7 +264,48 @@ pub fn split(
             cuts,
         }));
     }
-    Ok(splits)
+    Ok((splits, misfits))
+}
+
+/// The cuts that split `text`, the text of `message` in `script`, into boxes that fit with every
+/// name, or why there are none.
+fn choose(script: u32, message: u32, text: &[u8], fit: &Fit) -> Result<Vec<Cut>, String> {
+    let chosen = CHOSEN
+        .iter()
+        .find(|chosen| (chosen.0, chosen.1, chosen.2) == (script, message, text.len()))
+        .and_then(|chosen| cuts(text).into_iter().find(|cut| cut.start == chosen.3));
+    let cuts = if let Some(cut) = chosen {
+        vec![cut]
+    } else {
+        let lines = fit.long(text).lines;
+        let room = BOXES_MAX * BOX_LINES;
+        if lines > room {
+            return Err(format!(
+                "takes {lines} lines{}. A message has room for {room}, in {BOXES_MAX} boxes. {}",
+                wrap::with_names(text),
+                shorten(wrap::letters(text), lines, room)
+            ));
+        }
+        plan(text, fit).ok_or_else(|| {
+            format!(
+                "doesn't break into {BOXES_MAX} message boxes of {BOX_LINES} lines and {BOX_BYTES} \
+                 bytes{}. Shorten it, or give it more spaces to break at.",
+                wrap::with_names(text)
+            )
+        })?
+    };
+    if box_texts(text, &cuts)
+        .iter()
+        .all(|text| fit.fits_every_name(text))
+    {
+        Ok(cuts)
+    } else {
+        Err(
+            "overflows its message boxes with some lengths of the player's name. Shorten it by a \
+             few letters."
+                .to_owned(),
+        )
+    }
 }
 
 /// The names a text is measured with, for the metrics `pro`.
@@ -422,12 +437,17 @@ fn fixed_names<'a>(names: &'a FixedNames, placeholders: &[Placeholder]) -> Vec<[
 /// The set of cuts that splits `text` into the fewest boxes that fit with the longest names, at
 /// the lowest cost, or `None` when no set of fewer than [`BOXES_MAX`] cuts does.
 fn plan(text: &[u8], fit: &Fit) -> Option<Vec<Cut>> {
-    let cuts = cuts(text);
+    let mut boxes = Boxes {
+        text,
+        cuts: cuts(text),
+        fit,
+        measured: HashMap::new(),
+    };
     let fits_one_box = fit.short(text).fill_min <= ONE_BOX_FILL;
-    (1..BOXES_MAX).find_map(|count| {
-        let mut best: Option<(f64, Vec<Cut>)> = None;
-        for chosen in combinations(&cuts, count) {
-            let Some(cost) = cost(text, &chosen, fit, fits_one_box) else {
+    let best = (1..BOXES_MAX).find_map(|count| {
+        let mut best: Option<(f64, Vec<usize>)> = None;
+        for chosen in boxes.combinations(None, count) {
+            let Some(cost) = boxes.cost(&chosen, fits_one_box) else {
                 continue;
             };
             if best.as_ref().is_none_or(|(lowest, _)| cost < *lowest) {
@@ -435,33 +455,76 @@ fn plan(text: &[u8], fit: &Fit) -> Option<Vec<Cut>> {
             }
         }
         best.map(|(_, chosen)| chosen)
-    })
+    })?;
+    Some(best.into_iter().map(|cut| boxes.cuts[cut]).collect())
 }
 
-/// Every way to choose `count` of `cuts`, in order.
-fn combinations(cuts: &[Cut], count: usize) -> Vec<Vec<Cut>> {
-    if count == 0 {
-        return vec![Vec::new()];
-    }
-    (0..cuts.len())
-        .flat_map(|first| {
-            combinations(&cuts[first + 1..], count - 1)
-                .into_iter()
-                .map(move |rest| [vec![cuts[first]], rest].concat())
+/// The boxes a text may be cut into, each measured once.
+struct Boxes<'a> {
+    text: &'a [u8],
+    cuts: Vec<Cut>,
+    fit: &'a Fit<'a>,
+    /// By the cuts before and after the box. `None` when it doesn't fit with the longest names.
+    measured: HashMap<(Option<usize>, Option<usize>), Option<Measures>>,
+}
+
+/// A box measured with short and with long names.
+#[derive(Debug, Clone, Copy)]
+struct Measures {
+    short: Measure,
+    long: Measure,
+}
+
+impl Boxes<'_> {
+    fn measure(&mut self, before: Option<usize>, after: Option<usize>) -> Option<Measures> {
+        *self.measured.entry((before, after)).or_insert_with(|| {
+            let cut = |index: Option<usize>| index.map(|index| &self.cuts[index]);
+            let text = box_text(self.text, cut(before), cut(after));
+            self.fit.fits_longest(&text).then(|| Measures {
+                short: self.fit.short(&text),
+                long: self.fit.long(&text),
+            })
         })
-        .collect()
+    }
+
+    /// Every way to choose `count` of the cuts after the cut `before`, in order, whose boxes fit
+    /// with the longest names.
+    fn combinations(&mut self, before: Option<usize>, count: usize) -> Vec<Vec<usize>> {
+        if count == 0 {
+            let last = self.measure(before, None);
+            return last.map(|_| Vec::new()).into_iter().collect();
+        }
+        let mut found = Vec::new();
+        for next in before.map_or(0, |cut| cut + 1)..self.cuts.len() {
+            // A box that ends later only holds more.
+            if self.measure(before, Some(next)).is_none() {
+                break;
+            }
+            let rest = self.combinations(Some(next), count - 1);
+            found.extend(rest.into_iter().map(|rest| [vec![next], rest].concat()));
+        }
+        found
+    }
+
+    /// The cost of cutting the text at `chosen`, or `None` when a box doesn't fit with the longest
+    /// names.
+    fn cost(&mut self, chosen: &[usize], fits_one_box: bool) -> Option<f64> {
+        let ends = || chosen.iter().copied().map(Some);
+        let boxes: Vec<Measures> = std::iter::once(None)
+            .chain(ends())
+            .zip(ends().chain([None]))
+            .map(|(before, after)| self.measure(before, after))
+            .collect::<Option<_>>()?;
+        let short: Vec<Measure> = boxes.iter().map(|measures| measures.short).collect();
+        let long: Vec<Measure> = boxes.iter().map(|measures| measures.long).collect();
+        let cuts: Vec<Cut> = chosen.iter().map(|&cut| self.cuts[cut]).collect();
+        Some(cost(&cuts, &short, &long, fits_one_box))
+    }
 }
 
-/// The cost of cutting `text` at `cuts`, or `None` when a box doesn't fit with the longest
-/// names.
-fn cost(text: &[u8], cuts: &[Cut], fit: &Fit, fits_one_box: bool) -> Option<f64> {
-    let boxes = box_texts(text, cuts);
-    if !boxes.iter().all(|text| fit.fits_longest(text)) {
-        return None;
-    }
-    let short: Vec<Measure> = boxes.iter().map(|text| fit.short(text)).collect();
-    let long: Vec<Measure> = boxes.iter().map(|text| fit.long(text)).collect();
-
+/// The cost of cutting a text at `cuts` into boxes that measure `short` with short names and
+/// `long` with long ones.
+fn cost(cuts: &[Cut], short: &[Measure], long: &[Measure], fits_one_box: bool) -> f64 {
     let mut cost = 0.0;
     for cut in cuts {
         cost += cut.kind.cost();
@@ -483,8 +546,8 @@ fn cost(text: &[u8], cuts: &[Cut], fit: &Fit, fits_one_box: bool) -> Option<f64>
         let pick = |(plain, authored_cost): (f64, f64)| {
             if authored { authored_cost } else { plain }
         };
-        let lonely = [&short, &long].into_iter().any(|boxes| {
-            boxes[index].lines == 1 && boxes.iter().any(|other| other.lines == wrap::BOX_LINES)
+        let lonely = [short, long].into_iter().any(|boxes| {
+            boxes[index].lines == 1 && boxes.iter().any(|other| other.lines == BOX_LINES)
         });
         if measure.fill_min < STUB_FILL {
             cost += pick(STUB_COST);
@@ -497,7 +560,7 @@ fn cost(text: &[u8], cuts: &[Cut], fit: &Fit, fits_one_box: bool) -> Option<f64>
     let short_fills: Vec<f64> = short.iter().map(|measure| measure.fill_min).collect();
     let long_fills: Vec<f64> = long.iter().map(|measure| measure.fill_max).collect();
     let spread = imbalance(&short_fills) + imbalance(&long_fills);
-    Some(IMBALANCE_COST.mul_add(spread, cost))
+    IMBALANCE_COST.mul_add(spread, cost)
 }
 
 /// The spread of `fills`, from 0 when they are equal to 1.
@@ -509,20 +572,21 @@ fn imbalance(fills: &[f64]) -> f64 {
 
 /// The text of each box when `text` is cut at `cuts`.
 fn box_texts(text: &[u8], cuts: &[Cut]) -> Vec<Vec<u8>> {
-    let mut boxes = Vec::new();
-    let mut start = 0;
-    let mut size = None;
-    for cut in cuts.iter().map(Some).chain([None]) {
-        let end = cut.map_or(text.len(), |cut| cut.end);
-        let mut part = size.map_or_else(Vec::new, |size| format!(r"\s{size}").into_bytes());
-        part.extend_from_slice(&text[start..end]);
-        boxes.push(part);
-        if let Some(cut) = cut {
-            start = cut.start;
-            size = cut.size;
-        }
-    }
-    boxes
+    let ends = || cuts.iter().map(Some);
+    std::iter::once(None)
+        .chain(ends())
+        .zip(ends().chain([None]))
+        .map(|(before, after)| box_text(text, before, after))
+        .collect()
+}
+
+/// The text of the box between two cuts of `text`, or from its start or to its end.
+fn box_text(text: &[u8], before: Option<&Cut>, after: Option<&Cut>) -> Vec<u8> {
+    let (start, size) = before.map_or((0, None), |cut| (cut.start, cut.size));
+    let end = after.map_or(text.len(), |cut| cut.end);
+    let mut part = size.map_or_else(Vec::new, |size| format!(r"\s{size}").into_bytes());
+    part.extend_from_slice(&text[start..end]);
+    part
 }
 
 /// What a piece of text shows as, for finding cuts.
@@ -943,7 +1007,7 @@ mod tests {
             ),
             (0x20, script(128, 1, &[message(0, "Other script.")])),
         ];
-        let splits = split(&mut scripts, &pro(), &names()).expect("splits");
+        let (splits, _) = split(&mut scripts, &pro(), &names()).expect("splits");
         assert_eq!(splits.len(), 1);
         assert_eq!((splits[0].script, splits[0].message), (0x10, 1));
         assert_eq!(splits[0].cuts[0].kind, Kind::Sentence);
@@ -1068,7 +1132,7 @@ mod tests {
         let mut messages = vec![message(0, &long), message(1, &long), message(4, &long)];
         messages.extend((5..126).map(|id| message(id, "x")));
         let mut scripts = vec![(0x10, script(0, 126, &messages))];
-        let splits = split(&mut scripts, &pro(), &names()).expect("splits");
+        let (splits, _) = split(&mut scripts, &pro(), &names()).expect("splits");
         assert_eq!(splits.len(), 3);
         let ids: Vec<u32> = scripts[0]
             .1
@@ -1082,10 +1146,13 @@ mod tests {
 
         let crowded: Vec<_> = (0..128).map(|id| message(id, &long)).collect();
         let mut scripts = vec![(0x10, script(0, 128, &crowded))];
-        assert!(matches!(
-            split(&mut scripts, &pro(), &names()),
-            Err(SplitError::ReadFlags { .. })
-        ));
+        let (splits, misfits) = split(&mut scripts, &pro(), &names()).expect("splits");
+        assert_eq!((splits.len(), misfits.len()), (0, 128));
+        assert_eq!(
+            misfits[0].what,
+            "needs another message box. The 128 texts of its script that do take 128, but the \
+             script has room for 0. Shorten them to fit one box, until 0 are left."
+        );
     }
 
     #[test]
@@ -1126,19 +1193,53 @@ mod tests {
     }
 
     #[test]
-    fn a_word_too_big_for_a_box_fails() {
-        let mut scripts = vec![(0x10, script(0, 1, &[message(0, &"a".repeat(170))]))];
-        assert!(matches!(
-            split(&mut scripts, &pro(), &names()),
-            Err(SplitError::TooLong { .. })
-        ));
+    fn texts_too_long_to_split_are_told_together() {
+        let messages = [
+            message(0, &"a".repeat(170)),
+            message(1, "Short."),
+            message(2, &format!("＊Ｂ {}", words(130))),
+        ];
+        let mut scripts = vec![(0x10, script(0, 3, &messages))];
+        let (splits, misfits) = split(&mut scripts, &pro(), &names()).expect("splits");
+        assert_eq!(splits, []);
+        let what: Vec<_> = misfits
+            .iter()
+            .map(|misfit| (misfit.at, misfit.what.as_str()))
+            .collect();
+        assert_eq!(
+            what,
+            [
+                (
+                    (0x10, 0),
+                    "doesn't break into 4 message boxes of 3 lines and 255 bytes. Shorten it, or \
+                     give it more spaces to break at."
+                ),
+                (
+                    (0x10, 2),
+                    "takes 14 lines with the longest names. A message has room for 12, in 4 \
+                     boxes. Shorten it by about 93 letters."
+                ),
+            ]
+        );
+    }
+
+    /// The cut chosen for the English of `0xFF97995` 247 is no place to cut most translations.
+    #[test]
+    fn a_translation_of_a_message_with_a_chosen_cut_is_scored() {
+        let (id, at, ..) = CHOSEN[0];
+        let text = format!("{}. Abcd {}", words(18), words(19));
+        let mut scripts = vec![(id, script(0, at + 1, &[message(at, &text)]))];
+        let (splits, misfits) = split(&mut scripts, &pro(), &names()).expect("splits");
+        assert_eq!(misfits, []);
+        assert_eq!(splits[0].cuts[0].kind, Kind::Sentence);
     }
 
     #[test]
     fn test_scripts_are_left_alone() {
         let long = words(70);
         let mut scripts = vec![(TEST_SCRIPTS[0], script(0, 1, &[message(0, &long)]))];
-        assert_eq!(split(&mut scripts, &pro(), &names()).expect("splits"), []);
+        let (splits, misfits) = split(&mut scripts, &pro(), &names()).expect("splits");
+        assert_eq!((splits, misfits), (Vec::new(), Vec::new()));
     }
 }
 
@@ -1160,9 +1261,6 @@ mod golden {
     use crate::wrap::{self, Names};
     use crate::{NAME_MAX, write_text};
 
-    /// The longest the message window's 256-byte buffer holds, and the backlog's.
-    const BUFFER_TEXT: usize = 255;
-
     #[test]
     fn story_messages_split_into_boxes_that_fit() {
         let (Some(vita), Some(steam)) = (
@@ -1175,7 +1273,9 @@ mod golden {
         let translation = Translation::english().expect("the shipped translation");
         let written = write_text(&vita, &steam, &translation).expect("English text");
         let (mut scripts, metrics) = (written.text.scripts, written.fonts.merged);
-        let splits = split(&mut scripts, &metrics, &written.payload.names).expect("splits");
+        let (splits, misfits) =
+            split(&mut scripts, &metrics, &written.payload.names).expect("splits");
+        assert_eq!(misfits, []);
 
         // 37 messages need a 4th line with two 16-letter names, and 2 large-print ones are too
         // tall (docs/technical.md#split-messages). None needs a 3rd box.
@@ -1196,7 +1296,7 @@ mod golden {
                 (Kind::Phrase, 1),
             ])
         );
-        for (script, message, start) in CHOSEN {
+        for (script, message, _, start) in CHOSEN {
             let chosen = splits
                 .iter()
                 .find(|split| (split.script, split.message) == (script, message));
@@ -1240,7 +1340,7 @@ mod golden {
              {message})",
             splits.len()
         );
-        assert!(bytes <= BUFFER_TEXT);
+        assert!(bytes <= wrap::BOX_BYTES);
 
         let mut tsv = String::from("script\tmessage\tboxes\tstarts\tkinds\n");
         for split in &splits {

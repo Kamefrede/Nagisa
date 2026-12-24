@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use font::Pro;
 use psb::Script;
 use reallive::Seen;
-use translation::Translation;
+use translation::{Place, Problem, Translation};
 
 use align::{Steam, TEST_SCRIPTS, align_all};
 use english::Honorifics;
@@ -35,7 +35,6 @@ use labels::LabelError;
 use overrides::OverrideError;
 use seen::SeenText;
 use speakers::Speakers;
-use translated::StructureError;
 
 use crate::charset::Charset;
 use crate::split::Fit;
@@ -60,10 +59,6 @@ pub enum TextError {
     Encode { id: u32, source: psb::EncodeError },
     #[error("Seen.txt: {0}")]
     Seen(#[from] reallive::Error),
-    #[error("translation/Seen.txt: {0}")]
-    TranslatedSeen(reallive::Error),
-    #[error(transparent)]
-    Structure(#[from] StructureError),
     #[error(transparent)]
     Translation(#[from] translation::Error),
     #[error(transparent)]
@@ -106,26 +101,55 @@ pub fn read_scripts(vita: &Path) -> Result<Vec<(u32, Script)>, TextError> {
 /// Steam's scenes, with the text of `translation`'s own `Seen.txt` when it has one, and
 /// `Gameexe.ini`'s speaker names. `steam` is the Steam CLANNAD folder.
 ///
+/// A scene of the translated script that is damaged or has other lines than Steam's stays English
+/// and is one of `problems`.
+///
 /// # Errors
 ///
-/// Fails when a `Seen.txt` or `Gameexe.ini` does not read, a scene does not walk, or the
-/// translated script has other lines than Steam's.
+/// Fails when a file does not read, or a scene of Steam's `Seen.txt` does not walk.
 pub fn read_steam(
     steam: &Path,
     translation: &Translation,
+    problems: &mut Vec<Problem>,
 ) -> Result<(Steam, Vec<(String, String)>), TextError> {
     let read = |path: PathBuf| fs::read(&path).map_err(|source| TextError::Read { path, source });
     let seen = Seen::new(read(steam.join("Seen.txt"))?)?;
     let names = reallive::names(&read(steam.join("Gameexe.ini"))?);
-    let mut steam = Steam::new(SeenText::new(&seen)?, names.clone());
-    if let Some(path) = &translation.seen {
-        let mut translated = Seen::new(read(path.clone())?)
-            .and_then(|seen| SeenText::new(&seen))
-            .map_err(TextError::TranslatedSeen)?;
-        translated.replace_characters(&translation.characters);
-        steam.translate(translated)?;
+    let original = SeenText::new(&seen)?;
+    let translated = match &translation.seen {
+        Some(path) => match Seen::new(read(path.clone())?) {
+            Ok(seen) => {
+                let mut translated = read_translated(&seen, &original, problems);
+                translated.replace_characters(&translation.characters);
+                Some(translated)
+            }
+            Err(error) => {
+                let what = format!("isn't a script of the Steam release: {error}.");
+                problems.push(Problem::new(Place::seen("Seen.txt"), what));
+                None
+            }
+        },
+        None => None,
+    };
+    let mut steam = Steam::new(original, names.clone());
+    if let Some(translated) = translated {
+        problems.extend(steam.translate(translated));
     }
     Ok((steam, names))
+}
+
+/// Reads every scene of a translated script. Each damaged one is a problem, and its text comes
+/// from `original`.
+fn read_translated(seen: &Seen, original: &SeenText, problems: &mut Vec<Problem>) -> SeenText {
+    let mut translated = SeenText::default();
+    for number in seen.scene_numbers() {
+        if let Err(error) = translated.read(seen, number) {
+            let place = Place::seen(format!("scene {number}"));
+            problems.push(Problem::new(place, format!("can't be read: {error}.")));
+            translated.take_scene(original, number);
+        }
+    }
+    translated
 }
 
 /// The Vita scripts with their new text.
@@ -145,8 +169,7 @@ pub struct Inserted {
 ///
 /// # Errors
 ///
-/// Fails when an input does not read, a story message has no text, a save label is unknown, or
-/// `charset` can't hold a text.
+/// Fails when an input does not read, a story message has no text or a save label is unknown.
 pub fn insert_all(
     vita: &Path,
     steam: &Path,
@@ -155,7 +178,8 @@ pub fn insert_all(
 ) -> Result<Inserted, TextError> {
     let japanese = read_scripts(vita)?;
     let mut scripts = japanese.clone();
-    let (steam, names) = read_steam(steam, translation)?;
+    let mut problems = Vec::new();
+    let (steam, names) = read_steam(steam, translation, &mut problems)?;
     let aligned = align_all(&scripts, &steam);
     let system = &translation.system;
     let [san, kun] = HONORIFICS;
@@ -169,6 +193,8 @@ pub fn insert_all(
         },
     };
     let mut report = insert::insert(&mut scripts, &aligned, &sources, charset)?;
+    problems.append(&mut report.problems);
+    report.problems = problems;
     report.save_labels = labels::translate(&mut scripts, steam.titles(), translation, charset)?;
     Ok(Inserted {
         scripts,

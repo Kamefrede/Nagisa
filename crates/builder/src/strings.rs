@@ -10,9 +10,9 @@
 //! The engine draws every one of them with its own message font, which reads Shift-JIS. The
 //! three save data titles go to the system's save data list instead, which reads UTF-8.
 
-use translation::Texts;
+use translation::{Place, Problem, Texts, shorten};
 
-use crate::charset::{Charset, CharsetError};
+use crate::charset::Charset;
 
 /// How the consumer reads the string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -164,46 +164,41 @@ pub const SYSTEM_STRINGS: &[SystemString] = &[
 /// [`crate::payload`]).
 pub const HONORIFICS: [&str; 2] = ["honorific_san", "honorific_kun"];
 
-#[derive(Debug, thiserror::Error)]
-pub enum StringsError {
-    #[error(transparent)]
-    Translation(#[from] translation::Error),
-    #[error(transparent)]
-    Charset(#[from] CharsetError),
-    #[error("translation.json: {entry} takes {bytes} bytes, but has room for only {room}")]
-    TooLong {
-        entry: String,
-        bytes: usize,
-        room: usize,
-    },
-}
-
-/// The bytes of every one of [`SYSTEM_STRINGS`], in order, without the closing zero.
+/// The bytes of every one of [`SYSTEM_STRINGS`], in order, without the closing zero. A string that
+/// outgrows a room it can't leave is one of `problems`.
 ///
 /// # Errors
 ///
-/// Fails when `system` lacks a string, or one doesn't encode or outgrows a room it can't leave.
-pub fn encode(system: &Texts, charset: &mut Charset) -> Result<Vec<Vec<u8>>, StringsError> {
+/// Fails when `system` lacks a string.
+pub fn encode(
+    system: &Texts,
+    charset: &mut Charset,
+    problems: &mut Vec<Problem>,
+) -> Result<Vec<Vec<u8>>, translation::Error> {
     SYSTEM_STRINGS
         .iter()
         .map(|string| {
             let text = system.get(string.id)?;
-            let entry = system.name(string.id);
+            let place = Place::json(system.name(string.id));
             let bytes = match string.encoding {
                 Encoding::Utf8 => text.as_bytes().to_vec(),
-                Encoding::ShiftJis => charset.encode(text, &entry)?.as_bytes().to_vec(),
+                Encoding::ShiftJis => charset.encode(text, &place).as_bytes().to_vec(),
             };
             let room = string.room - 1;
             if !string.moves && bytes.len() > room {
-                return Err(StringsError::TooLong {
-                    entry,
-                    bytes: bytes.len(),
-                    room,
-                });
+                problems.push(too_many_bytes(place, text, bytes.len(), room));
             }
             Ok(bytes)
         })
         .collect()
+}
+
+/// The problem of a `text` that takes `bytes` where the game keeps `room`.
+#[must_use]
+pub fn too_many_bytes(place: Place, text: &str, bytes: usize, room: usize) -> Problem {
+    let shorten = shorten(text.chars().count(), bytes, room);
+    let what = format!("takes {bytes} bytes. The space is {room} bytes. {shorten}");
+    Problem::of_text(place, text, &what)
 }
 
 #[cfg(test)]
@@ -233,18 +228,25 @@ mod tests {
         let encode = |system: &str| {
             let json = format!(r#"{{"language": "Test", "system": {{{system}}}}}"#);
             let translation = Translation::parse(&json).expect("parses");
-            encode(&translation.system, &mut Charset::default())
+            let mut problems = Vec::new();
+            encode(&translation.system, &mut Charset::default(), &mut problems)
+                .expect("has every string");
+            let problems: Vec<String> = problems.iter().map(ToString::to_string).collect();
+            problems
         };
         let long = "é".repeat(43);
-        assert!(encode(&format!(r#""skip_progress": "{long}", "yes": "{long}""#)).is_ok());
-        for (id, bytes, room) in [("skip_progress", 44, 43), ("save_list_system_data", 88, 23)] {
-            let error = encode(&format!(r#""{id}": "{long}é""#)).expect_err("too long");
+        let fits = format!(r#""skip_progress": "{long}", "yes": "{long}""#);
+        assert_eq!(encode(&fits), [""; 0]);
+        for (id, bytes, room, letters) in [
+            ("skip_progress", 44, 43, "1 letter"),
+            ("save_list_system_data", 88, 23, "33 letters"),
+        ] {
             assert_eq!(
-                error.to_string(),
-                format!(
-                    "translation.json: system.{id} takes {bytes} bytes, but has room for only \
-                     {room}"
-                )
+                encode(&format!(r#""{id}": "{long}é""#)),
+                [format!(
+                    "system.{id}: \"{long}é\" takes {bytes} bytes. The space is {room} bytes. \
+                     Shorten it by about {letters}."
+                )]
             );
         }
     }

@@ -11,10 +11,11 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use native::StreamKind;
 use patcher::{
-    Card, License, OutputDir, OutputError, Steam, SteamError, TITLE_ID, Vita, VitaError,
+    Card, License, OutputDir, OutputError, Steam, SteamError, TITLE_ID, Vita, VitaError, report,
     third_party_licenses, write_patch,
 };
 use tempfile::TempDir;
@@ -273,7 +274,7 @@ fn writes_only_the_games_patch_onto_the_memory_card() {
 
     let out = OutputDir::new(&card, &vita).unwrap();
     assert!(out.on_card(), "the card's root is outside app/PCSG00415");
-    let repatch = out.install(&fake_build(temp.path())).unwrap();
+    let repatch = out.install(&fake_build(temp.path()), "Español").unwrap();
 
     assert_eq!(repatch, card.join("rePatch"));
     assert_eq!(file_names(&card), before, "no README.txt or notices");
@@ -302,7 +303,9 @@ fn a_failed_copy_leaves_the_earlier_patch_as_it_was() {
     let unreadable = built.join("sce_sys");
     fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o000)).unwrap();
 
-    let installed = OutputDir::new(&card, &vita).unwrap().install(&built);
+    let installed = OutputDir::new(&card, &vita)
+        .unwrap()
+        .install(&built, "Español");
     fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o755)).unwrap();
 
     assert!(matches!(installed, Err(OutputError::Io { .. })));
@@ -327,7 +330,7 @@ fn writes_the_patch_readme_and_notices_into_another_folder() {
     let out = OutputDir::new(&folder, &vita).unwrap();
     assert!(!out.on_card());
 
-    out.install(&fake_build(temp.path())).unwrap();
+    out.install(&fake_build(temp.path()), "Español").unwrap();
     assert!(
         folder
             .join("rePatch")
@@ -335,7 +338,11 @@ fn writes_the_patch_readme_and_notices_into_another_folder() {
             .join("eboot.bin")
             .is_file()
     );
-    assert!(folder.join("README.txt").is_file());
+    let readme = fs::read_to_string(folder.join("README.txt")).unwrap();
+    assert!(
+        readme.starts_with("CLANNAD Vita patch, Español\n"),
+        "{readme}"
+    );
     assert_eq!(
         fs::read_to_string(folder.join("THIRD_PARTY_LICENSES.txt")).unwrap(),
         third_party_licenses()
@@ -487,6 +494,106 @@ fn builds_the_whole_patch_from_real_data() {
     assert_fonts_and_rendered_images_survive(game_dir, &steam_dir, &title);
 
     assert_movies_and_staff_rolls(game_dir, &title);
+}
+
+/// A translation that is wrong in every file is reported whole, before any movie encodes.
+#[test]
+fn a_broken_translation_has_all_its_problems_in_one_report() {
+    let Some((vita_dir, steam_dir)) = real_inputs() else {
+        return;
+    };
+    let temp = TempDir::new().unwrap();
+    let folder = temp.path().join("translation");
+    let pictures = folder.join("overrides/g00");
+    fs::create_dir_all(&pictures).unwrap();
+    fs::write(folder.join("notes.doc"), "").unwrap();
+    fs::write(pictures.join("SCLA0419.png"), "not a PNG").unwrap();
+    // Scene 7500 leaves the index, with an offset and a length of zero.
+    let mut seen = fs::read(steam_dir.join("Seen.txt")).unwrap();
+    seen[7500 * 8..][..8].fill(0);
+    fs::write(folder.join("Seen.txt"), seen).unwrap();
+    let json = format!(
+        r#"{{
+            "language": "Test",
+            "system": {{
+                "save_promt": "Save?",
+                "save_prompt": "{{centre}}Save?",
+                "skip_progress": "Skipping messages. Please wait for a moment."
+            }},
+            "dates": {{"months": ["", "", "", "A very long April", "", "", "", "", "", "", "", ""]}},
+            "speakers": {{"Nagisa": "Nagisa Furukawa of the Furukawa bakery"}},
+            "lines": {{"05a743b:496": "{}", "05a743b:9999": "Nobody says this."}},
+            "glossary": {{"1": {{"term": "{}"}}}},
+            "opening_cards": {{"fuko_ibuki": "Фуко"}},
+            "images": {{"config_text": {{"font": "The font that every message is in"}}}},
+            "manual": {{"page_001": {{"title": "Contents ő"}}}},
+            "credits": {{"original_picture": "Original pictures and characters"}}
+        }}"#,
+        "Congratulations! ".repeat(60),
+        "Term ".repeat(30),
+    );
+    fs::write(folder.join("translation.json"), json).unwrap();
+
+    let vita = Vita::identify(&vita_dir).unwrap();
+    let license = vita.own_license().unwrap().expect("a NoNpDrm work.bin");
+    let game = vita
+        .decrypt(&license, &temp.path().join("game"), |_| {})
+        .unwrap();
+    let steps = Mutex::new(Vec::new());
+    let out = temp.path().join("out");
+    let error = write_patch(
+        &game,
+        &Steam::identify(&steam_dir).unwrap().with_overrides(&folder),
+        &license,
+        &Translation::load(&folder).unwrap(),
+        &OutputDir::new(&out, &vita).unwrap(),
+        &temp.path().join("build"),
+        &|step: &str| steps.lock().unwrap().push(step.to_owned()),
+    )
+    .unwrap_err();
+    let OutputError::Translation(problems) = error else {
+        panic!("{error}");
+    };
+    assert_eq!(steps.into_inner().unwrap(), ["Text, game code and credits"]);
+    assert!(!out.exists(), "nothing is written");
+
+    let report = report::full(&problems);
+    let lines: Vec<&str> = report.lines().filter(|line| !line.is_empty()).collect();
+    let expected = [
+        ("The translation has 15 problems.", ""),
+        ("translation folder: 1 problem", ""),
+        ("  notes.doc: ", "is nothing Nagisa can use"),
+        ("translation.json: 12 problems", ""),
+        ("  system.save_prompt: ", "has {centre}, which is no token"),
+        ("  system.save_promt: ", "is no entry of this patch"),
+        ("  lines.05a743b:9999: ", "names no story message"),
+        ("  system.skip_progress: ", "The space is 43 bytes."),
+        ("  glossary.1.term: ", "The space is 2 lines."),
+        ("  lines.05a743b:496: ", "A message has room for 12"),
+        ("  speakers.Nagisa: ", "The space is 39 bytes."),
+        (
+            "  dates.label with dates.months.4: ",
+            "The space is 215 px.",
+        ),
+        ("  credits.original_picture: ", "on its title card"),
+        (
+            "  opening_cards.fuko_ibuki: ",
+            "which the cards' font lacks",
+        ),
+        ("  images.config_text.font: ", "The space is 264 px."),
+        (
+            "  manual.page_001.title: ",
+            "has 'ő', which the image fonts lack",
+        ),
+        ("Seen.txt: 1 problem", ""),
+        ("  scene 7500: ", "is missing"),
+        ("overrides: 1 problem", ""),
+        ("  overrides/g00/SCLA0419.png: ", "can't be read"),
+    ];
+    assert_eq!(lines.len(), expected.len(), "{report}");
+    for (line, (start, what)) in lines.into_iter().zip(expected) {
+        assert!(line.starts_with(start) && line.contains(what), "{line}");
+    }
 }
 
 /// Each archive holds the original's files, plus the Dangopedia page's new art in `imgsys`, and

@@ -85,13 +85,18 @@ pub fn fit(
     for message in script.messages().into_iter().rev() {
         let reveals = reveals(script, message.at);
         let segments = message.text.matches(CLICK).count() + 1;
-        if reveals.is_empty() || reveals.len() == segments {
+        let one_box = script
+            .text_at(message.at)
+            .is_some_and(|english| one_box(english.as_bytes()));
+        // Several segments would span the boxes of a message that splits.
+        let follows = reveals.len() == segments && (segments == 1 || one_box);
+        if reveals.is_empty() || follows {
             continue;
         }
         let plan = script
             .text_at(message.at)
             .map(SjisString::as_bytes)
-            .filter(|english| !WHOLE.contains(&(id, message.id)) && one_box(english))
+            .filter(|_| !WHOLE.contains(&(id, message.id)) && one_box)
             .zip(japanese.text_at(message.at))
             .and_then(|(english, original)| plan(original.as_bytes(), english, reveals.len()));
         if let Some(plan) = plan {

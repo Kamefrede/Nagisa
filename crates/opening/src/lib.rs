@@ -19,7 +19,7 @@ mod text;
 use std::path::{Path, PathBuf};
 
 pub use names::Kanji;
-use translation::Texts;
+use translation::{Place, Problem, Texts};
 
 /// The Vita movie's frame count, 152.352 s at 29.97 fps.
 pub const FRAME_COUNT: usize = 4566;
@@ -57,10 +57,9 @@ pub enum Error {
     },
     #[error("the bundled font doesn't load")]
     Font,
-    #[error("opening_cards.{card}: the font has no {ch:?}")]
-    MissingGlyph { card: &'static str, ch: char },
-    #[error("opening_cards.{card}: {name:?} doesn't fit the frame. Shorten it")]
-    TooWide { card: &'static str, name: String },
+    /// What the translator has to fix, all of it.
+    #[error("the name cards have {} problems", .0.len())]
+    Problems(Vec<Problem>),
     #[error("the movie frame isn't 960 × 544 YUV 4:2:0")]
     FrameSize,
 }
@@ -77,14 +76,25 @@ pub fn kanji() -> Vec<Kanji> {
 ///
 /// # Errors
 ///
-/// When `Gameexe.ini` or `Seen.txt` can't be read or lacks a name.
+/// When `Gameexe.ini` or `Seen.txt` can't be read or lacks a name, and with every name that has a
+/// letter the font lacks or doesn't fit the frame.
 pub fn names(steam: &Path, own: &Texts) -> Result<Vec<String>, Error> {
     let steam = names::english(steam, &kanji())?;
-    Ok(cards::CARDS
-        .iter()
-        .zip(steam)
-        .map(|(card, steam)| own.own(card.id).map_or(steam, str::to_owned))
-        .collect())
+    let mut names = Vec::new();
+    let mut problems = Vec::new();
+    for (card, steam) in cards::CARDS.iter().zip(steam) {
+        let name = own.own(card.id).map_or(steam, str::to_owned);
+        for what in text::check(&name, card.anchor)? {
+            let place = Place::json(own.name(card.id));
+            problems.push(Problem::of_text(place, &name, &what));
+        }
+        names.push(name);
+    }
+    if problems.is_empty() {
+        Ok(names)
+    } else {
+        Err(Error::Problems(problems))
+    }
 }
 
 /// The cards' bands, gathered while the movie is scanned frame by frame.
@@ -128,7 +138,7 @@ impl Capture {
     ///
     /// # Errors
     ///
-    /// When the font doesn't load, or a name has a letter it lacks or doesn't fit the frame.
+    /// When the font doesn't load.
     pub fn finish(self, names: &[String]) -> Result<Cards, Error> {
         let cards = self
             .cards

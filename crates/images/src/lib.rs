@@ -39,17 +39,17 @@ pub use spec::{
     Align, Effect, Erase, Fade, Operation, Rect, Spec, Step, Style, Target, TextOptions, specs,
     styles,
 };
-pub use text::{TextError, blur_mask, to_f32, to_i64};
+pub use text::{blur_mask, to_f32, to_i64, to_usize};
+use translation::Problem;
 
 /// Errors from building the images.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// What the translator has to fix, all of it.
+    #[error("the images' texts have {} problems", .0.len())]
+    Problems(Vec<Problem>),
     #[error(transparent)]
     Translation(#[from] translation::Error),
-    #[error("translation.json: {text} names {{{name}}}, which is no style or icon")]
-    Markup { text: String, name: String },
-    #[error("{text}: {source}")]
-    Text { text: String, source: TextError },
     #[error("map.tsv line {line}: {reason}")]
     Table { line: usize, reason: &'static str },
     #[error("{path}: {source}")]

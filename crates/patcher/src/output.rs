@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError, TryLockError};
 
-use translation::Translation;
+use translation::{Problem, Translation};
 
 use crate::assets::{self, AssetError};
 use crate::{Card, Decrypted, License, Steam, TITLE_ID, Vita};
@@ -25,8 +25,11 @@ pub enum OutputError {
          that folder to free its space.", path.display()
     )]
     Leftover { path: PathBuf, source: io::Error },
+    /// What the translator has to fix, all of it ([`crate::report`]).
+    #[error("The translation has {} problems.", .0.len())]
+    Translation(Vec<Problem>),
     #[error("Building the patch failed: {0}.")]
-    Build(#[from] AssetError),
+    Build(AssetError),
 }
 
 /// A folder to write the patch into, checked to lie outside the game folder.
@@ -72,8 +75,8 @@ impl OutputDir {
     }
 
     /// Moves the files built in `built` to `rePatch/PCSG00415`, and writes `README.txt` and the
-    /// licence notices next to `rePatch`. Returns the `rePatch` folder. On a memory card, nothing
-    /// but `rePatch/PCSG00415` is written.
+    /// licence notices next to `rePatch`. `language` is the patch's. Returns the `rePatch` folder. On
+    /// a memory card, nothing but `rePatch/PCSG00415` is written.
     ///
     /// The new files replace the whole `rePatch/PCSG00415` folder, so no file of an earlier patch
     /// stays behind. They go to `rePatch/.PCSG00415.partial` first, on the same drive, and swap
@@ -83,7 +86,7 @@ impl OutputDir {
     /// # Errors
     ///
     /// When a file can't be moved or written, or the install was interrupted.
-    pub fn install(&self, built: &Path) -> Result<PathBuf, OutputError> {
+    pub fn install(&self, built: &Path, language: &str) -> Result<PathBuf, OutputError> {
         let _installing = INSTALLING.lock().unwrap_or_else(PoisonError::into_inner);
         INTERRUPTED.store(false, Ordering::SeqCst);
         let repatch = self.dir.join("rePatch");
@@ -107,7 +110,7 @@ impl OutputDir {
         }
 
         let readme = self.dir.join("README.txt");
-        fs::write(&readme, README).map_err(io_error(&readme))?;
+        fs::write(&readme, readme_text(language)).map_err(io_error(&readme))?;
         let licenses = self.dir.join(LICENSES_FILE);
         fs::write(&licenses, third_party_licenses()).map_err(io_error(&licenses))?;
         Ok(repatch)
@@ -201,7 +204,8 @@ pub fn third_party_licenses() -> String {
 ///
 /// # Errors
 ///
-/// When a folder can't be written or the build fails.
+/// When a folder can't be written or the build fails. When the translation has problems, nothing slow
+/// has run yet, and the error lists all of them.
 pub fn write_patch(
     game: &Decrypted,
     steam: &Steam,
@@ -219,8 +223,12 @@ pub fn write_patch(
         translation,
         staging,
         on_step,
-    )?;
-    out.install(staging)
+    )
+    .map_err(|error| match error {
+        AssetError::Translation(problems) => OutputError::Translation(problems),
+        error => OutputError::Build(error),
+    })?;
+    out.install(staging, &translation.language)
 }
 
 /// Held while [`OutputDir::install`] runs, so that [`interrupt`] can tell whether one does.
@@ -343,8 +351,12 @@ fn resolve(path: &Path) -> io::Result<PathBuf> {
     Ok(resolved)
 }
 
-const README: &str = "CLANNAD English Vita patch
-Built for the Japanese release, PCSG00415, from the English text and art of your Steam copy.
+/// The `README.txt` next to `rePatch`, which says how to install a patch in `language`.
+fn readme_text(language: &str) -> String {
+    format!("CLANNAD Vita patch, {language}\n{README}")
+}
+
+const README: &str = "Built for the Japanese release, PCSG00415, from your Steam copy of CLANNAD.
 
 Your Vita needs the rePatch reDux0 and NoNpDrm plugins first.
 
