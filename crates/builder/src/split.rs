@@ -205,8 +205,7 @@ pub enum SplitError {
 /// Splits every story message of `scripts` that doesn't fit one box with some names, measured
 /// with the metrics `pro`. Returns the split messages.
 ///
-/// A message that does not encode is left alone: the text build already rejects it. The
-/// developer test scripts keep their Japanese and are left alone too.
+/// The developer test scripts keep their Japanese and are left alone.
 ///
 /// # Errors
 ///
@@ -225,7 +224,7 @@ pub fn split(scripts: &mut [(u32, Script)], pro: &Pro) -> Result<Vec<Split>, Spl
         }
         let mut found = Vec::new();
         for message in script.messages() {
-            let Ok(text) = SjisString::encode(&message.text) else {
+            let Some(text) = script.text_at(message.at) else {
                 continue;
             };
             let text = text.as_bytes();
@@ -698,7 +697,10 @@ fn kind_before(before: &[Unit], next: Glyph) -> Kind {
     word.reverse();
     let capital = match next {
         Glyph::Char(byte) => {
-            byte.is_ascii_uppercase() || matches!(byte, b'"' | b'*' | b'(' | b'\'')
+            // A byte past ASCII is a letter or mark such as `É` or `¿`, or rarely a small letter.
+            byte.is_ascii_uppercase()
+                || !byte.is_ascii()
+                || matches!(byte, b'"' | b'*' | b'(' | b'\'')
         }
         _ => true,
     };
@@ -1132,15 +1134,13 @@ mod golden {
     use std::path::PathBuf;
     use std::{env, fs};
 
-    use psb::{Instruction, SjisString};
+    use psb::Instruction;
     use translation::Translation;
 
     use super::{CHOSEN, Kind, split};
-    use crate::NAME_MAX;
-    use crate::fonts;
     use crate::text::align::TEST_SCRIPTS;
-    use crate::text::english;
     use crate::wrap::{self, FIXED_NAMES, Names};
+    use crate::{NAME_MAX, write_text};
 
     /// The longest the message window's 256-byte buffer holds, and the backlog's.
     const BUFFER_TEXT: usize = 255;
@@ -1154,12 +1154,9 @@ mod golden {
             eprintln!("skipped: set CLANNADVITA_VITA_DIR and CLANNADVITA_STEAM_DIR");
             return;
         };
-        let metrics = fonts::build(&vita, fonts::SHADOW)
-            .expect("English font")
-            .merged;
         let translation = Translation::english().expect("the shipped translation");
-        let (mut scripts, _) =
-            english(&vita, &steam, &metrics, &translation).expect("English scripts");
+        let written = write_text(&vita, &steam, &translation).expect("English text");
+        let (mut scripts, metrics) = (written.text.scripts, written.fonts.merged);
         let splits = split(&mut scripts, &metrics).expect("splits");
 
         // 37 messages need a 4th line with two 16-letter names, and 2 large-print ones are too
@@ -1211,10 +1208,12 @@ mod golden {
         let (bytes, script, message) = scripts
             .iter()
             .filter(|(id, _)| !TEST_SCRIPTS.contains(id))
-            .flat_map(|(id, script)| script.messages().into_iter().map(move |m| (*id, m)))
-            .filter_map(|(id, message)| {
-                let text = SjisString::encode(&message.text).ok()?;
-                Some((wrap::expand(text.as_bytes(), names).len(), id, message.id))
+            .flat_map(|(id, script)| {
+                script.messages().into_iter().filter_map(move |message| {
+                    let text = script.text_at(message.at)?;
+                    let bytes = wrap::expand(text.as_bytes(), names).len();
+                    Some((bytes, *id, message.id))
+                })
             })
             .max()
             .expect("has messages");

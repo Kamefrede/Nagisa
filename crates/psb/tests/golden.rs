@@ -90,6 +90,7 @@ fn messages_read_and_rewrite() {
     let Some(scripts) = scripts() else {
         return;
     };
+    let sjis = |text: &str| SjisString::encode(text).expect("ASCII");
     let mut total = 0;
     let mut voiced = 0;
     for (name, bytes) in &scripts {
@@ -103,10 +104,10 @@ fn messages_read_and_rewrite() {
         for message in &messages {
             assert!(message.id < script.message_count, "{name}: {}", message.id);
             script
-                .set_text(message.at, &format!(r"Line {}.\fMore.", message.id))
+                .set_text(message.at, sjis(&format!(r"Line {}.\fMore.", message.id)))
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
             script
-                .set_speaker(message.at, "Tomoya")
+                .set_speaker(message.at, sjis("Tomoya"))
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
         }
         let rewritten = parse(name, &encode(name, &script)).messages();

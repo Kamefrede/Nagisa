@@ -115,8 +115,8 @@ pub struct Credits {
 ///
 /// # Errors
 ///
-/// When `imgcg` doesn't read, `texts` lacks a text of the credits list, an original isn't the RGBA image expected, or the credits don't
-/// fit the sheets.
+/// When `imgcg` doesn't read, `texts` lacks a text of the credits list or has a letter the font
+/// lacks, an original isn't the RGBA image expected, or the credits don't fit the sheets.
 pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
     let path = vita_dir.join("imgcg.tbl");
     let mut archive = tblpak::Archive::open(&path).map_err(|source| Error::Archive {
@@ -131,6 +131,12 @@ pub fn render(vita_dir: &Path, texts: &Texts) -> Result<Credits, Error> {
         pt2::Image::decode(&bytes).map_err(|source| Error::Image { id, source })
     };
     let face = Face::literata()?;
+    for id in texts.ids() {
+        if let Some(ch) = face.missing(texts.get(id)?) {
+            let text = texts.name(id);
+            return Err(Error::MissingGlyph { text, ch });
+        }
+    }
     let logo = {
         let (id, x, y, width, height) = LOGO;
         let tail = original(id)?;

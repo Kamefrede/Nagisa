@@ -20,10 +20,11 @@ fn names_every_card_as_the_staff_roll_credits_the_character() {
     let Some(steam) = steam() else {
         return;
     };
-    let names = opening::names(&steam).unwrap();
+    let translation = Translation::english().unwrap();
+    let names = opening::names(&steam, &translation.opening_cards).unwrap();
     assert_eq!(names.len(), opening::kanji().len());
     let credits = include_str!("../../ending/src/credits.txt");
-    let texts = Translation::english().unwrap().credits;
+    let texts = &translation.credits;
     let roles: Vec<&str> = credits
         .lines()
         .filter_map(|line| line.strip_prefix('{')?.split_once("} |"))
@@ -33,4 +34,10 @@ fn names_every_card_as_the_staff_roll_credits_the_character() {
         let credited = roles.contains(&name.as_str());
         assert!(credited, "{name} isn't a cast role in credits.txt");
     }
+
+    let own = r#"{"language": "Test", "opening_cards": {"fuko_ibuki": "Fúko"}}"#;
+    let own = Translation::parse(own).unwrap().opening_cards;
+    let mut expected = names;
+    expected[3] = "Fúko".to_owned();
+    assert_eq!(opening::names(&steam, &own).unwrap(), expected);
 }

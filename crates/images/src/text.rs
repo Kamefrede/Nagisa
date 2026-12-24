@@ -1,4 +1,4 @@
-//! English text drawn with the bundled OFL fonts: layout, fitting and effects.
+//! Text drawn with the bundled OFL fonts: layout, fitting and effects.
 //!
 //! A text block is laid out in a box: explicit line breaks, optional word wrap, and a uniform
 //! shrink until the block fits. Each style of the block gets a coverage mask, and the effects
@@ -51,11 +51,15 @@ pub struct Layer {
 }
 
 /// Why a block can't be drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum TextError {
+    #[error("its style has an unknown font")]
     UnknownFont,
+    #[error("the image fonts have no {0:?}")]
     MissingGlyph(char),
+    #[error("it has an unknown icon")]
     UnknownIcon,
+    #[error("it doesn't fit its box, even at 60% of its size. Shorten it")]
     TooLong,
 }
 

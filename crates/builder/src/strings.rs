@@ -2,12 +2,17 @@
 //! `docs/technical.md#system-strings` for how they were found.
 //!
 //! Each entry names a string by its retail address and its room: the bytes the string and the
-//! zero padding after it take up before the next object. The English comes from the `system`
-//! section of `translation.json`. English that fits its room replaces the string in place. Longer
-//! English moves to space appended to text, and its references are repointed.
+//! zero padding after it take up before the next object. The new text comes from the `system`
+//! section of `translation.json`. Text that fits its room replaces the string in place. Longer
+//! text moves to space appended to text, and its references are repointed. The engine copies a
+//! few strings into buffers of their retail length, so those must fit.
 //!
 //! The engine draws every one of them with its own message font, which reads Shift-JIS. The
 //! three save data titles go to the system's save data list instead, which reads UTF-8.
+
+use translation::Texts;
+
+use crate::charset::{Charset, CharsetError};
 
 /// How the consumer reads the string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +26,8 @@ pub struct SystemString {
     pub address: u32,
     pub room: usize,
     pub encoding: Encoding,
+    /// Whether the text may outgrow its room and move.
+    pub moves: bool,
     /// The text's ID in the `system` section.
     pub id: &'static str,
 }
@@ -30,6 +37,7 @@ const fn sjis(address: u32, room: usize, id: &'static str) -> SystemString {
         address,
         room,
         encoding: Encoding::ShiftJis,
+        moves: true,
         id,
     }
 }
@@ -39,6 +47,7 @@ const fn utf8(address: u32, room: usize, id: &'static str) -> SystemString {
         address,
         room,
         encoding: Encoding::Utf8,
+        moves: false,
         id,
     }
 }
@@ -48,7 +57,10 @@ pub const SPEAKER_JOINER: &str = "speaker_joiner";
 
 pub const SYSTEM_STRINGS: &[SystemString] = &[
     // The configuration's text preview, the skip progress line and the backlog's choice marker.
-    sjis(0x810b_2d34, 44, "skip_progress"),
+    SystemString {
+        moves: false,
+        ..sjis(0x810b_2d34, 44, "skip_progress")
+    },
     sjis(0x810b_2d60, 20, "text_preview_title"),
     sjis(0x810b_2d74, 48, "text_preview_help"),
     sjis(0x810b_2da8, 8, "backlog_choice_marker"),
@@ -148,19 +160,87 @@ pub const SYSTEM_STRINGS: &[SystemString] = &[
     sjis(0x810b_ce7c, 8, "name_entry_given_name"),
 ];
 
+/// The honorifics Steam adds to the protagonist's names at run time ([`crate::text::english`]).
+pub const HONORIFICS: [&str; 2] = ["honorific_san", "honorific_kun"];
+
+#[derive(Debug, thiserror::Error)]
+pub enum StringsError {
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
+    #[error(transparent)]
+    Charset(#[from] CharsetError),
+    #[error("translation.json: {entry} takes {bytes} bytes, but has room for only {room}")]
+    TooLong {
+        entry: String,
+        bytes: usize,
+        room: usize,
+    },
+}
+
+/// The bytes of every one of [`SYSTEM_STRINGS`], in order, without the closing zero.
+///
+/// # Errors
+///
+/// Fails when `system` lacks a string, or one doesn't encode or outgrows a room it can't leave.
+pub fn encode(system: &Texts, charset: &mut Charset) -> Result<Vec<Vec<u8>>, StringsError> {
+    SYSTEM_STRINGS
+        .iter()
+        .map(|string| {
+            let text = system.get(string.id)?;
+            let entry = system.name(string.id);
+            let bytes = match string.encoding {
+                Encoding::Utf8 => text.as_bytes().to_vec(),
+                Encoding::ShiftJis => charset.encode(text, &entry)?.as_bytes().to_vec(),
+            };
+            let room = string.room - 1;
+            if !string.moves && bytes.len() > room {
+                return Err(StringsError::TooLong {
+                    entry,
+                    bytes: bytes.len(),
+                    room,
+                });
+            }
+            Ok(bytes)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
     use translation::Translation;
 
-    use super::SYSTEM_STRINGS;
+    use super::{HONORIFICS, SYSTEM_STRINGS, encode};
+    use crate::charset::Charset;
 
     #[test]
     fn the_translation_has_every_string_and_no_other() {
         let english = Translation::english().expect("the shipped translation");
         let used: BTreeSet<&str> = SYSTEM_STRINGS.iter().map(|string| string.id).collect();
         assert_eq!(used.len(), SYSTEM_STRINGS.len(), "two strings share an ID");
+        let used: BTreeSet<&str> = used.into_iter().chain(HONORIFICS).collect();
         assert_eq!(used, english.system.ids().collect());
+    }
+
+    #[test]
+    fn a_string_the_engine_copies_must_fit_its_room() {
+        let encode = |system: &str| {
+            let json = format!(r#"{{"language": "Test", "system": {{{system}}}}}"#);
+            let translation = Translation::parse(&json).expect("parses");
+            encode(&translation.system, &mut Charset::default())
+        };
+        let long = "é".repeat(43);
+        assert!(encode(&format!(r#""skip_progress": "{long}", "yes": "{long}""#)).is_ok());
+        for (id, bytes, room) in [("skip_progress", 44, 43), ("save_list_system_data", 88, 23)] {
+            let error = encode(&format!(r#""{id}": "{long}é""#)).expect_err("too long");
+            assert_eq!(
+                error.to_string(),
+                format!(
+                    "translation.json: system.{id} takes {bytes} bytes, but has room for only \
+                     {room}"
+                )
+            );
+        }
     }
 }

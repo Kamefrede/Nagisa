@@ -11,7 +11,8 @@
 //! dropping the space. The window's last line ends at [`LAST_LINE_WIDTH`] instead. A line
 //! without a space keeps the engine's per-character break. Two engine details are left out: the
 //! one-pixel step between some character classes, and the 4-character look-back for characters
-//! that must not start a line. Neither applies to plain English.
+//! that must not start a line. The step never applies to Latin text, and the look-back moves a
+//! break within a word or to the space before it, where the payload breaks the line anyway.
 
 use font::Pro;
 

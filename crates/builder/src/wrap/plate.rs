@@ -1,4 +1,4 @@
-//! The build-time check that every speaker plate is English and fits the plate's tab.
+//! The build-time check that every speaker plate is translated and fits the plate's tab.
 //!
 //! A message several characters say at once has a speaker per part. The engine joins them into
 //! one plate, with the eboot's separator between them, which the patch replaces with
@@ -13,12 +13,13 @@
 //! [`LABEL_RIGHT`] on the same line. The payload shrinks a row wider than [`ROW_WIDTH`] down to
 //! [`ROW_PERCENT_MIN`], and every label must leave that room.
 
-use font::Pro;
+use font::{Pro, charmap};
 use psb::{Instruction, Script};
 
 use super::{
     BOX_WIDTH, FONT_SIZE, Names, PERCENT, expand, is_lead_byte, placeholder_at, wrapped_lines,
 };
+use crate::charset::Charset;
 use crate::text::align::TEST_SCRIPTS;
 use crate::text::insert::extra_parts;
 use crate::text::labels::SET_LABEL;
@@ -110,19 +111,24 @@ pub enum PlateError {
     )]
     RowTooWide { script: u32, message: u32 },
     #[error(
-        "script {script:07x} sets a {width} px save label, which leaves the speaker row less than \
-         {ROW_WIDTH} px"
+        "the save label {label:?} of script {script:07x} is {width} px wide, more than the {room} \
+         px beside the speaker row. Shorten it under save_labels or dates in translation.json"
     )]
-    LabelTooWide { script: u32, width: i32 },
+    LabelTooWide {
+        script: u32,
+        label: String,
+        width: i32,
+        room: i32,
+    },
 }
 
 impl Plate {
-    /// Whether the plate is English, fits the engine's buffers and fits the tab with `names`.
+    /// Whether the plate is translated, fits the engine's buffers and fits the tab with `names`.
     ///
     /// # Errors
     ///
-    /// Fails when the plate holds a character other than ASCII and the name placeholders, is
-    /// longer than [`PLATE_BYTES_MAX`], or stays wider than [`PLATE_WIDTH`] at [`PERCENT_MIN`],
+    /// Fails when the plate holds a character the Latin font doesn't draw, other than the name
+    /// placeholders, is longer than [`PLATE_BYTES_MAX`], or stays wider than [`PLATE_WIDTH`] at [`PERCENT_MIN`],
     /// or its save preview row stays wider than [`ROW_WIDTH`] at [`ROW_PERCENT_MIN`].
     pub fn check(&self, pro: &Pro, names: Names) -> Result<(), PlateError> {
         let (script, message) = (self.script, self.message);
@@ -162,12 +168,16 @@ impl Plate {
 }
 
 /// Checks that every save label `scripts` set leaves the speaker row [`ROW_WIDTH`] px before
-/// it. Returns the widest label's width.
+/// it. Returns the widest label's width. `charset` reads the label for the error.
 ///
 /// # Errors
 ///
 /// Fails on the first label wider than that.
-pub fn check_labels(scripts: &[(u32, Script)], pro: &Pro) -> Result<i32, PlateError> {
+pub fn check_labels(
+    scripts: &[(u32, Script)],
+    pro: &Pro,
+    charset: &Charset,
+) -> Result<i32, PlateError> {
     let room = LABEL_RIGHT - LABEL_GAP - ROW_LEFT - ROW_WIDTH;
     let mut widest = 0;
     for (id, script) in scripts {
@@ -177,7 +187,12 @@ pub fn check_labels(scripts: &[(u32, Script)], pro: &Pro) -> Result<i32, PlateEr
             };
             let width = widest_line(label.as_bytes(), pro, PREVIEW_SIZE, i32::MAX);
             if width > room {
-                return Err(PlateError::LabelTooWide { script: *id, width });
+                return Err(PlateError::LabelTooWide {
+                    script: *id,
+                    label: charset.decode(label.as_bytes()),
+                    width,
+                    room,
+                });
             }
             widest = widest.max(width);
         }
@@ -185,10 +200,11 @@ pub fn check_labels(scripts: &[(u32, Script)], pro: &Pro) -> Result<i32, PlateEr
     Ok(widest)
 }
 
-/// Every speaker plate of `scripts`, joined with `joiner` as the engine joins a message's parts.
+/// Every speaker plate of `scripts`, joined with the encoded `joiner` as the engine joins a
+/// message's parts.
 /// Narration, which has no plate, and the developer test scripts are skipped.
 #[must_use]
-pub fn plates(scripts: &[(u32, Script)], joiner: &str) -> Vec<Plate> {
+pub fn plates(scripts: &[(u32, Script)], joiner: &[u8]) -> Vec<Plate> {
     let mut found = Vec::new();
     for (id, script) in scripts {
         if TEST_SCRIPTS.contains(id) {
@@ -228,11 +244,11 @@ pub fn plates(scripts: &[(u32, Script)], joiner: &str) -> Vec<Plate> {
 
 /// The engine's join: the first part's speaker, then each later part's non-empty speaker after
 /// `joiner`. `None` when no part has a speaker.
-fn join(speakers: &[&[u8]], joiner: &str) -> Option<Vec<u8>> {
+fn join(speakers: &[&[u8]], joiner: &[u8]) -> Option<Vec<u8>> {
     let (first, rest) = speakers.split_first()?;
     let mut plate = first.to_vec();
     for speaker in rest.iter().filter(|speaker| !speaker.is_empty()) {
-        plate.extend_from_slice(joiner.as_bytes());
+        plate.extend_from_slice(joiner);
         plate.extend_from_slice(speaker);
     }
     (!plate.is_empty()).then_some(plate)
@@ -245,8 +261,13 @@ fn has_japanese(text: &[u8]) -> bool {
             i += 4;
             continue;
         }
-        if is_lead_byte(text[i]) || !text[i].is_ascii() {
-            return true;
+        // Single bytes are ASCII or the letters that took the half-width katakana's codes.
+        if is_lead_byte(text[i]) {
+            let code = u16::from_be_bytes([text[i], text.get(i + 1).copied().unwrap_or(0)]);
+            if !charmap::is_fixed(code) {
+                return true;
+            }
+            i += 1;
         }
         i += 1;
     }
@@ -295,7 +316,8 @@ mod tests {
     use font::{Metrics, Pro};
     use psb::{ENTRY_POINTS, Instruction, Script, SjisString};
 
-    use super::{PLATE_BYTES_MAX, PlateError, check_labels, plates};
+    use super::{PLATE_BYTES_MAX, PlateError, plates};
+    use crate::charset::Charset;
     use crate::wrap::Names;
 
     const SLOTS: u32 = 8064;
@@ -350,7 +372,7 @@ mod tests {
     }
 
     fn plate_of(speakers: &[&str]) -> super::Plate {
-        let found = plates(&[(1, message(speakers))], " & ");
+        let found = plates(&[(1, message(speakers))], b" & ");
         assert_eq!(found.len(), 1);
         found.into_iter().next().expect("one plate")
     }
@@ -366,7 +388,7 @@ mod tests {
         );
         assert_eq!(plate.speakers, 3);
         assert_eq!(plate.check(&pro(), NAMES), Ok(()));
-        assert_eq!(plates(&[(1, message(&["", ""]))], " & "), []);
+        assert_eq!(plates(&[(1, message(&["", ""]))], b" & "), []);
     }
 
     #[test]
@@ -379,6 +401,8 @@ mod tests {
                 message: 7
             })
         );
+        // A lone half-width katakana code draws a letter such as é.
+        assert_eq!(plate_of(&["Jos･ O’Neil"]).check(&pro(), NAMES), Ok(()));
         let dot = plate_of(&["Abc・De"]);
         assert!(matches!(
             dot.check(&pro(), NAMES),
@@ -442,12 +466,16 @@ mod tests {
                 .extend([string(text), Instruction::Op(0x01)]);
             vec![(1, script)]
         };
-        assert_eq!(check_labels(&label(&"A".repeat(16)), &pro()), Ok(208));
+        let check_labels =
+            |scripts: &[(u32, Script)]| super::check_labels(scripts, &pro(), &Charset::default());
+        assert_eq!(check_labels(&label(&"A".repeat(16))), Ok(208));
         assert_eq!(
-            check_labels(&label(&"A".repeat(17)), &pro()),
+            check_labels(&label(&"A".repeat(17))),
             Err(PlateError::LabelTooWide {
                 script: 1,
-                width: 221
+                label: "A".repeat(17),
+                width: 221,
+                room: 215,
             })
         );
     }
@@ -464,10 +492,8 @@ mod golden {
     use translation::Translation;
 
     use super::plates;
-    use crate::strings::SPEAKER_JOINER;
-    use crate::text::english;
     use crate::wrap::{widest_letter, widest_names};
-    use crate::{NAME_MAX, fonts};
+    use crate::{NAME_MAX, write_text};
 
     #[test]
     fn every_plate_is_english_and_fits_its_tab() {
@@ -478,17 +504,15 @@ mod golden {
             eprintln!("skipped: set CLANNADVITA_VITA_DIR and CLANNADVITA_STEAM_DIR");
             return;
         };
-        let metrics = fonts::build(&vita, fonts::SHADOW)
-            .expect("English font")
-            .merged;
         let translation = Translation::english().expect("the shipped translation");
-        let separator = translation.system.get(SPEAKER_JOINER).expect("a joiner");
-        let (scripts, _) = english(&vita, &steam, &metrics, &translation).expect("English scripts");
+        let written = write_text(&vita, &steam, &translation).expect("English text");
+        let (scripts, metrics) = (written.text.scripts, written.fonts.merged);
         let longest = vec![widest_letter(&metrics); NAME_MAX];
         let names = widest_names(&longest, &metrics);
-        let found = plates(&scripts, separator);
+        let found = plates(&scripts, &written.joiner);
         let joined: Vec<_> = found.iter().filter(|plate| plate.speakers > 1).collect();
-        let widest_label = super::check_labels(&scripts, &metrics).expect("labels leave the row");
+        let widest_label = super::check_labels(&scripts, &metrics, &written.charset)
+            .expect("labels leave the row");
         let smallest_row = found
             .iter()
             .filter_map(|plate| plate.row_percent(&metrics, names))

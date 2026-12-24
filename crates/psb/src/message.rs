@@ -1,7 +1,7 @@
 //! Text lines: reading and rewriting their text and speaker.
 
 use crate::script::{Instruction, Script};
-use crate::sjis::{SjisString, StringError};
+use crate::sjis::SjisString;
 
 /// Shows the message pushed before it.
 const SHOW: u8 = 0x10;
@@ -33,8 +33,6 @@ pub struct Message {
 pub enum EditError {
     #[error("instruction {at} does not start a message")]
     NotAMessage { at: usize },
-    #[error(transparent)]
-    Str(#[from] StringError),
 }
 
 impl Script {
@@ -80,12 +78,22 @@ impl Script {
         })
     }
 
+    /// The text of the message whose `F1` instruction is at index `at`, as its bytes.
+    #[must_use]
+    pub fn text_at(&self, at: usize) -> Option<&SjisString> {
+        self.message_at(at)?;
+        match &self.instructions[at + TEXT] {
+            Instruction::Str(text) => Some(text),
+            _ => None,
+        }
+    }
+
     /// Replaces the text of the message at instruction `at`.
     ///
     /// # Errors
     ///
-    /// Fails when no message starts at `at` or Shift-JIS cannot hold the text.
-    pub fn set_text(&mut self, at: usize, text: &str) -> Result<(), EditError> {
+    /// Fails when no message starts at `at`.
+    pub fn set_text(&mut self, at: usize, text: SjisString) -> Result<(), EditError> {
         self.set_message_string(at, TEXT, text)
     }
 
@@ -93,16 +101,21 @@ impl Script {
     ///
     /// # Errors
     ///
-    /// Fails when no message starts at `at` or Shift-JIS cannot hold the speaker.
-    pub fn set_speaker(&mut self, at: usize, speaker: &str) -> Result<(), EditError> {
+    /// Fails when no message starts at `at`.
+    pub fn set_speaker(&mut self, at: usize, speaker: SjisString) -> Result<(), EditError> {
         self.set_message_string(at, SPEAKER, speaker)
     }
 
-    fn set_message_string(&mut self, at: usize, field: usize, text: &str) -> Result<(), EditError> {
+    fn set_message_string(
+        &mut self,
+        at: usize,
+        field: usize,
+        text: SjisString,
+    ) -> Result<(), EditError> {
         if self.message_at(at).is_none() {
             return Err(EditError::NotAMessage { at });
         }
-        self.instructions[at + field] = Instruction::Str(SjisString::encode(text)?);
+        self.instructions[at + field] = Instruction::Str(text);
         Ok(())
     }
 }
@@ -159,16 +172,17 @@ mod tests {
     #[test]
     fn rewrites_text_and_speaker() {
         let mut script = Script::parse(&sample()).unwrap();
+        let sjis = |text| SjisString::encode(text).unwrap();
         script
-            .set_text(MESSAGE_AT, r"Wait for me,\fplease.")
+            .set_text(MESSAGE_AT, sjis(r"Wait for me,\fplease."))
             .unwrap();
-        script.set_speaker(MESSAGE_AT, "＊Ｂ").unwrap();
+        script.set_speaker(MESSAGE_AT, sjis("＊Ｂ")).unwrap();
         let reparsed = Script::parse(&script.to_bytes().unwrap()).unwrap();
         let message = &reparsed.messages()[0];
         assert_eq!(message.text, r"Wait for me,\fplease.");
         assert_eq!(message.speaker, "＊Ｂ");
         assert!(matches!(
-            script.set_text(0, "x"),
+            script.set_text(0, sjis("x")),
             Err(EditError::NotAMessage { at: 0 })
         ));
     }

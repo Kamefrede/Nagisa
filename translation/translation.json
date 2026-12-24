@@ -1,5 +1,6 @@
 {
   "language": "English",
+  "characters": {},
   "system": {
     "skip_progress": "Skipping. Please wait.{break}",
     "text_preview_title": "Text Preview",
@@ -90,7 +91,9 @@
     "quick_saving": "{center}Quick saving.{break}Do not remove the memory card.{center}",
     "stop": "Stop",
     "name_entry_surname": "Surname",
-    "name_entry_given_name": "Name"
+    "name_entry_given_name": "Name",
+    "honorific_san": "-san",
+    "honorific_kun": "-kun"
   },
   "dates": {
     "months": [
@@ -117,6 +120,198 @@
       "sunday": "Sun."
     },
     "label": "{month} {day} ({weekday})"
+  },
+  "save_labels": {
+    "prologue": "",
+    "epilogue": "",
+    "illusionary_world": "",
+    "cohabitation": "",
+    "birth": "",
+    "nagisa": "",
+    "nagisa_epilogue": "",
+    "nagisa_later": "",
+    "kyou": "",
+    "kyou_epilogue": "",
+    "ryou": "",
+    "tomoyo": "",
+    "tomoyo_epilogue": "",
+    "kotomi": "",
+    "kotomi_epilogue": "",
+    "fuko": "",
+    "fuko_epilogue": "",
+    "yukine": "",
+    "yukine_epilogue": "",
+    "sunohara": "",
+    "sunohara_epilogue": "",
+    "sunohara_siblings": "",
+    "mei": "",
+    "mei_epilogue": "",
+    "misae": "",
+    "misae_epilogue": "",
+    "kappei": "",
+    "kappei_epilogue": "",
+    "koumura": "",
+    "sanae": "",
+    "akio": "",
+    "akio_epilogue": "",
+    "yoshino": "",
+    "ushio": "",
+    "naoyuki": "",
+    "kouko": "",
+    "kouko_and_fuko": ""
+  },
+  "speakers": {
+    "Sunohara": "",
+    "Nagisa": "",
+    "Kyou": "",
+    "Tomoyo": "",
+    "Ryou": "",
+    "Akio": "",
+    "Fuko": "",
+    "Furukawa": "",
+    "Kotomi": "",
+    "Sanae": "",
+    "Mei": "",
+    "Misae": "",
+    "Yoshino": "",
+    "Miyazawa": "",
+    "Kappei": "",
+    "Kouko": "",
+    "Male Student": "",
+    "Shima": "",
+    "Ushio": "",
+    "Voice": "",
+    "Ibuki": "",
+    "Teacher": "",
+    "Girl": "",
+    "Female Student": "",
+    "Koumura": "",
+    "Man": "",
+    "Gentleman": "",
+    "Botan": "",
+    "Father": "",
+    "Construction Worker": "",
+    "Saki": "",
+    "Bear": "",
+    "Nishina": "",
+    "Shino": "",
+    "Yuu": "",
+    "Director": "",
+    "Boss": "",
+    "Sugisaka": "",
+    "Yuki": "",
+    "Club President": "",
+    "Boy A": "",
+    "Children": "",
+    "Store Employee": "",
+    "Soccer Club's Member": "",
+    "Captain": "",
+    "Basketball Club's Member": "",
+    "Mother": "",
+    "Mitsui": "",
+    "Housewife": "",
+    "Boy B": "",
+    "Chorus Club's Member": "",
+    "Igarashi": "",
+    "Rugby Player": "",
+    "Umpire": "",
+    "Young Boy": "",
+    "Brats": "",
+    "Woman": "",
+    "Student": "",
+    "Yagi": "",
+    "Customer": "",
+    "Female Student 1": "",
+    "Furukawa - Dad": "",
+    "Grandma": "",
+    "Club Member": "",
+    "Female Student 2": "",
+    "Female Teacher": "",
+    "Takafumi": "",
+    "Doctor": "",
+    "Furukawa - Mom": "",
+    "Rugby club": "",
+    "Female Student B": "",
+    "Store Manager": "",
+    "Tamura": "",
+    "Taniguchi": "",
+    "Tsujimoto": "",
+    "Boy": "",
+    "Yuu's Mother": "",
+    "Female Student 3": "",
+    "Female Student A": "",
+    "Everyone": "",
+    "Girl 1": "",
+    "Store Owner": "",
+    "Boy C": "",
+    "Child A": "",
+    "Class A Homeroom Teacher": "",
+    "Guy A": "",
+    "Mysterious man": "",
+    "Old Lady": "",
+    "Person": "",
+    "Girl 2": "",
+    "Kinoshita": "",
+    "Baseball Club's Member": "",
+    "Girl A": "",
+    "Punks": "",
+    "Student 1": "",
+    "Student 2": "",
+    "Team mate": "",
+    "Batter": "",
+    "Conductor": "",
+    "Delinquents": "",
+    "Johny": "",
+    "Oogami": "",
+    "Waitress": "",
+    "Girl 3": "",
+    "Girl B": "",
+    "Opponent team": "",
+    "Spectator 1": "",
+    "Yanagimoto": "",
+    "Boar": "",
+    "Child B": "",
+    "Delinquent A": "",
+    "Delinquent B": "",
+    "Delinquent C": "",
+    "Driver": "",
+    "Jet Guy": "",
+    "Male Student 2": "",
+    "Male Student A": "",
+    "Male Student B": "",
+    "Mysterious Transfer Student": "",
+    "Nabe": "",
+    "Ramen Store's Employee": "",
+    "Spectator 3": "",
+    "Student A": "",
+    "TV": "",
+    "The Audience": "",
+    "Traveler": "",
+    "YOUHEI": "",
+    "All Chorus Club Members": "",
+    "All Classmates": "",
+    "Another Guy": "",
+    "Chorus Club's Member 2": "",
+    "Chorus Club's Member 2 & 3": "",
+    "Chorus Club's Member 3": "",
+    "Classmates": "",
+    "Delinquent": "",
+    "Female Captain": "",
+    "Fu...": "",
+    "Fujibayashi Sisters": "",
+    "Guy B": "",
+    "Library Staff": "",
+    "Male Captain": "",
+    "Male Student 1": "",
+    "Male Student 3": "",
+    "Me": "",
+    "Midwife": "",
+    "Salesgirl": "",
+    "Sekiguchi": "",
+    "Spectator 2": "",
+    "Student B": "",
+    "The Whole Class": "",
+    "Yusuke": ""
   },
   "lines": {
     "05a743b:496": "Onee-chan, congratulations!",
@@ -260,6 +455,398 @@
     "f6aca5a:382": "A starfish.",
     "f6aca5a:383": "A starfish.",
     "f6aca5a:384": "A starfish."
+  },
+  "glossary": {
+    "1": {
+      "term": "",
+      "text": ""
+    },
+    "2": {
+      "term": "",
+      "text": ""
+    },
+    "3": {
+      "term": "",
+      "text": ""
+    },
+    "4": {
+      "term": "",
+      "text": ""
+    },
+    "5": {
+      "term": "",
+      "text": ""
+    },
+    "6": {
+      "term": "",
+      "text": ""
+    },
+    "7": {
+      "term": "",
+      "text": ""
+    },
+    "8": {
+      "term": "",
+      "text": ""
+    },
+    "9": {
+      "term": "",
+      "text": ""
+    },
+    "10": {
+      "term": "",
+      "text": ""
+    },
+    "11": {
+      "term": "",
+      "text": ""
+    },
+    "12": {
+      "term": "",
+      "text": ""
+    },
+    "13": {
+      "term": "",
+      "text": ""
+    },
+    "14": {
+      "term": "",
+      "text": ""
+    },
+    "15": {
+      "term": "",
+      "text": ""
+    },
+    "16": {
+      "term": "",
+      "text": ""
+    },
+    "17": {
+      "term": "",
+      "text": ""
+    },
+    "18": {
+      "term": "",
+      "text": ""
+    },
+    "19": {
+      "term": "",
+      "text": ""
+    },
+    "20": {
+      "term": "",
+      "text": ""
+    },
+    "21": {
+      "term": "",
+      "text": ""
+    },
+    "22": {
+      "term": "",
+      "text": ""
+    },
+    "23": {
+      "term": "",
+      "text": ""
+    },
+    "24": {
+      "term": "",
+      "text": ""
+    },
+    "25": {
+      "term": "",
+      "text": ""
+    },
+    "26": {
+      "term": "",
+      "text": ""
+    },
+    "27": {
+      "term": "",
+      "text": ""
+    },
+    "28": {
+      "term": "",
+      "text": ""
+    },
+    "29": {
+      "term": "",
+      "text": ""
+    },
+    "30": {
+      "term": "",
+      "text": ""
+    },
+    "31": {
+      "term": "",
+      "text": ""
+    },
+    "32": {
+      "term": "",
+      "text": ""
+    },
+    "33": {
+      "term": "",
+      "text": ""
+    },
+    "34": {
+      "term": "",
+      "text": ""
+    },
+    "35": {
+      "term": "",
+      "text": ""
+    },
+    "36": {
+      "term": "",
+      "text": ""
+    },
+    "37": {
+      "term": "",
+      "text": ""
+    },
+    "38": {
+      "term": "",
+      "text": ""
+    },
+    "39": {
+      "term": "",
+      "text": ""
+    },
+    "40": {
+      "term": "",
+      "text": ""
+    },
+    "41": {
+      "term": "",
+      "text": ""
+    },
+    "42": {
+      "term": "",
+      "text": ""
+    },
+    "43": {
+      "term": "",
+      "text": ""
+    },
+    "44": {
+      "term": "",
+      "text": ""
+    },
+    "45": {
+      "term": "",
+      "text": ""
+    },
+    "46": {
+      "term": "",
+      "text": ""
+    },
+    "47": {
+      "term": "",
+      "text": ""
+    },
+    "48": {
+      "term": "",
+      "text": ""
+    },
+    "49": {
+      "term": "",
+      "text": ""
+    },
+    "50": {
+      "term": "",
+      "text": ""
+    },
+    "51": {
+      "term": "",
+      "text": ""
+    },
+    "52": {
+      "term": "",
+      "text": ""
+    },
+    "53": {
+      "term": "",
+      "text": ""
+    },
+    "54": {
+      "term": "",
+      "text": ""
+    },
+    "55": {
+      "term": "",
+      "text": ""
+    },
+    "56": {
+      "term": "",
+      "text": ""
+    },
+    "57": {
+      "term": "",
+      "text": ""
+    },
+    "58": {
+      "term": "",
+      "text": ""
+    },
+    "59": {
+      "term": "",
+      "text": ""
+    },
+    "60": {
+      "term": "",
+      "text": ""
+    },
+    "61": {
+      "term": "",
+      "text": ""
+    },
+    "62": {
+      "term": "",
+      "text": ""
+    },
+    "63": {
+      "term": "",
+      "text": ""
+    },
+    "64": {
+      "term": "",
+      "text": ""
+    },
+    "65": {
+      "term": "",
+      "text": ""
+    },
+    "66": {
+      "term": "",
+      "text": ""
+    },
+    "67": {
+      "term": "",
+      "text": ""
+    },
+    "68": {
+      "term": "",
+      "text": ""
+    },
+    "69": {
+      "term": "",
+      "text": ""
+    },
+    "70": {
+      "term": "",
+      "text": ""
+    },
+    "71": {
+      "term": "",
+      "text": ""
+    },
+    "72": {
+      "term": "",
+      "text": ""
+    },
+    "73": {
+      "term": "",
+      "text": ""
+    },
+    "74": {
+      "term": "",
+      "text": ""
+    },
+    "75": {
+      "term": "",
+      "text": ""
+    },
+    "76": {
+      "term": "",
+      "text": ""
+    },
+    "77": {
+      "term": "",
+      "text": ""
+    },
+    "78": {
+      "term": "",
+      "text": ""
+    },
+    "79": {
+      "term": "",
+      "text": ""
+    },
+    "80": {
+      "term": "",
+      "text": ""
+    },
+    "81": {
+      "term": "",
+      "text": ""
+    },
+    "82": {
+      "term": "",
+      "text": ""
+    },
+    "83": {
+      "term": "",
+      "text": ""
+    },
+    "84": {
+      "term": "",
+      "text": ""
+    },
+    "85": {
+      "term": "",
+      "text": ""
+    },
+    "86": {
+      "term": "",
+      "text": ""
+    },
+    "87": {
+      "term": "",
+      "text": ""
+    },
+    "88": {
+      "term": "",
+      "text": ""
+    },
+    "89": {
+      "term": "",
+      "text": ""
+    },
+    "90": {
+      "term": "",
+      "text": ""
+    },
+    "91": {
+      "term": "",
+      "text": ""
+    },
+    "92": {
+      "term": "",
+      "text": ""
+    },
+    "93": {
+      "term": "",
+      "text": ""
+    },
+    "94": {
+      "term": "",
+      "text": ""
+    },
+    "95": {
+      "term": "",
+      "text": ""
+    }
+  },
+  "opening_cards": {
+    "nagisa_furukawa": "",
+    "kyou_fujibayashi": "",
+    "kotomi_ichinose": "",
+    "fuko_ibuki": "",
+    "tomoyo_sakagami": "",
+    "yukine_miyazawa": "",
+    "ryou_fujibayashi": "",
+    "youhei_sunohara": ""
   },
   "images": {
     "config_behaviour": {

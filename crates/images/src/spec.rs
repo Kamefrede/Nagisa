@@ -132,6 +132,8 @@ pub struct Fade {
 pub enum Operation {
     Erase(Erase),
     Text {
+        /// The text's place in `translation.json`, for error messages.
+        name: String,
         styles: Vec<&'static str>,
         options: TextOptions,
         text: String,
@@ -269,6 +271,7 @@ pub fn specs(translation: &Translation) -> Result<Vec<Spec>, Error> {
                 }
                 let texts = texts.ok_or_else(|| bad("the image row names no texts"))?;
                 Operation::Text {
+                    name: texts.name(text),
                     styles: used_styles(base, texts, text, &styles)?,
                     options,
                     text: texts.get(text)?.to_owned(),

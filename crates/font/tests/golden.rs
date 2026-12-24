@@ -131,7 +131,7 @@ fn english_glyphs_replace_only_their_codes() {
 
     let mut fnt = original_fnt.clone();
     let mut pro = original_pro.clone();
-    font::build(&mut fnt, &mut pro, &rasteriser).unwrap();
+    font::build(&mut fnt, &mut pro, &rasteriser, charmap::CHARS).unwrap();
     let fnt = Fnt::parse(&fnt.to_bytes()).unwrap();
     let pro = Pro::parse(&pro.to_bytes()).unwrap();
 

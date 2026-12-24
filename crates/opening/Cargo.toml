@@ -15,9 +15,9 @@ ab_glyph = "0.2.32"
 images = { path = "../images" }
 reallive = { path = "../reallive" }
 thiserror = "2"
+translation = { path = "../translation" }
 
 [dev-dependencies]
-translation = { path = "../translation" }
 native = { path = "../native" }
 png = "0.18.1"
 

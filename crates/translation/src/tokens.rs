@@ -54,14 +54,14 @@ pub fn image(token: &str) -> String {
     }
 }
 
-/// Credits are one line each, so they take no codes.
-pub const fn credits(_token: &str) -> Option<String> {
+/// Names, labels, credits and glossary texts take no codes.
+pub const fn none(_token: &str) -> Option<String> {
     None
 }
 
-/// The parts of a date, which [`crate::Dates::label`] fills in.
+/// The parts of a date stay tokens, which [`crate::Dates::label`] fills in.
 pub fn date(token: &str) -> Option<String> {
-    matches!(token, "month" | "day" | "weekday").then(|| token.to_owned())
+    matches!(token, "month" | "day" | "weekday").then(|| format!("{{{token}}}"))
 }
 
 #[cfg(test)]

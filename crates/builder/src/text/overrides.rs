@@ -27,7 +27,8 @@ const STEAM_LINE: char = '@';
 /// What an overridden message shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Override {
-    English(String),
+    /// Text of the `lines` section.
+    Own(String),
     Steam(SteamRef),
 }
 
@@ -51,8 +52,8 @@ pub fn overrides(
         .into_iter()
         .map(|(message, line)| (message, Override::Steam(line)))
         .collect();
-    for (message, english) in &translation.lines {
-        overrides.insert(*message, Override::English(english.clone()));
+    for (message, own) in &translation.lines {
+        overrides.insert(*message, Override::Own(own.clone()));
     }
     Ok(overrides)
 }

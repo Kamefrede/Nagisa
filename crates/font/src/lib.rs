@@ -8,7 +8,7 @@
 //! the white fill and a soft drop shadow. [`Pro`] holds a left bearing, a downward offset and an
 //! advance for every code slot, so Latin text is proportional.
 //!
-//! [`charmap`] lists the codes English text renders through. [`Rasteriser`] draws those
+//! [`charmap`] lists the codes Latin text renders through. [`Rasteriser`] draws those
 //! characters from a TrueType font, and [`build`] writes them into a font pair.
 
 pub mod charmap;
@@ -45,21 +45,24 @@ pub enum Error {
     Missing(char),
     #[error("{ch:?} is {width} px wide, wider than the {cell} px cell")]
     TooWide { ch: char, width: i32, cell: usize },
-    #[error("{ch:?} starts on row {top}, above the cell, which no metric can move it into")]
-    TooTall { ch: char, top: i32 },
     #[error("{ch:?} has metric {value}, beyond the byte the metrics table stores")]
     Metric { ch: char, value: i32 },
 }
 
-/// Draws every [`charmap`] character into a 32 px font pair, replacing those codes' glyphs and
+/// Draws each of `chars` into its code of a 32 px font pair, replacing those codes' glyphs and
 /// metrics. Every other code keeps its original Japanese glyph.
 ///
 /// # Errors
 ///
 /// Fails when the TrueType font lacks a character, a character does not fit the cell, or the font
 /// pair lacks one of the codes.
-pub fn build(fnt: &mut Fnt, pro: &mut Pro, rasteriser: &Rasteriser) -> Result<(), Error> {
-    for &(ch, code) in charmap::CHARS {
+pub fn build(
+    fnt: &mut Fnt,
+    pro: &mut Pro,
+    rasteriser: &Rasteriser,
+    chars: &[(char, u16)],
+) -> Result<(), Error> {
+    for &(ch, code) in chars {
         let (glyph, metrics) = rasteriser.render(ch)?;
         fnt.set_glyph(code, &glyph)?;
         pro.set(code, metrics)?;

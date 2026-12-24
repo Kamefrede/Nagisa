@@ -28,6 +28,11 @@ impl Face {
         Ok(Self { font })
     }
 
+    /// The first letter of `text` that the font lacks.
+    pub fn missing(&self, text: &str) -> Option<char> {
+        text.chars().find(|&ch| self.font.glyph_id(ch).0 == 0)
+    }
+
     /// `ab_glyph` scales by the font's line height; this is the scale for `em` pixels per em.
     fn scale(&self, em: f32) -> PxScale {
         let units_per_em = self.font.units_per_em().unwrap_or(1000.0);

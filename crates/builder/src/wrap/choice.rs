@@ -353,9 +353,8 @@ mod golden {
     use translation::Translation;
 
     use super::{ChoiceLayout, choices};
-    use crate::text::english;
     use crate::wrap::{widest_letter, widest_names};
-    use crate::{NAME_MAX, fonts};
+    use crate::{NAME_MAX, write_text};
 
     #[test]
     fn every_choice_fits_the_screen() {
@@ -366,11 +365,9 @@ mod golden {
             eprintln!("skipped: set CLANNADVITA_VITA_DIR and CLANNADVITA_STEAM_DIR");
             return;
         };
-        let metrics = fonts::build(&vita, fonts::SHADOW)
-            .expect("English font")
-            .merged;
         let translation = Translation::english().expect("the shipped translation");
-        let (scripts, _) = english(&vita, &steam, &metrics, &translation).expect("English scripts");
+        let written = write_text(&vita, &steam, &translation).expect("English text");
+        let (scripts, metrics) = (written.text.scripts, written.fonts.merged);
         let longest = vec![widest_letter(&metrics); NAME_MAX];
         let names = widest_names(&longest, &metrics);
         let layouts = choices(&scripts, &metrics, names);

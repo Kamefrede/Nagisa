@@ -44,7 +44,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         PathBuf::from,
     );
     let filters: Vec<String> = std::env::args().skip(1).collect();
-    let specs: Vec<images::Spec> = images::specs(&translation::Translation::english()?)?
+    let translation = translation::Translation::english()?;
+    let specs: Vec<images::Spec> = images::specs(&translation)?
         .into_iter()
         .filter(|spec| {
             filters.is_empty()
@@ -53,7 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .any(|filter| name(spec.target).contains(filter.as_str()))
         })
         .collect();
-    let rendered = images::render_specs(&vita, &steam, specs)?;
+    let rendered = images::render_specs(&vita, &steam, &translation, specs)?;
 
     let mut free = String::new();
     let mut story = String::new();

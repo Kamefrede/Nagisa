@@ -5,18 +5,21 @@
 //! of a message several characters say at once: `F1[id] 'text' 'speaker' #id #1 10` followed by
 //! `'text' 'speaker' #id2 #2 10` and so on, which Steam folds into narration or one speaker's
 //! line. The developer test scripts and the debug menus stay as they are.
+//!
+//! The alignment and the checks read Steam's own English. The text comes from the translated
+//! `Seen.txt` when there is one ([`Steam::shown`]).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
-use psb::{EditError, Instruction, Message, Script, SjisString, StringError};
+use psb::{EditError, Instruction, Message, Script};
 use reallive::{Item, Line};
 
 use super::align::{Entry, Kind, Steam, SteamRef, TEST_SCRIPTS, Target, Unmatched};
-use super::english::{self, Sizing, Term};
+use super::english::{self, Honorifics, Sizing};
 use super::overrides::{MessageRef, Override};
-use super::reveal;
 use super::speakers::Speakers;
-use crate::split::Fit;
+use crate::charset::{Charset, CharsetError};
 
 /// Shows the message pushed before it.
 const SHOW: u8 = 0x10;
@@ -57,8 +60,8 @@ pub struct Report {
     /// Messages whose Vita speaker differs from their Steam line's speaker. The Vita plate is
     /// kept.
     pub speaker_mismatches: usize,
-    /// Dangopedia terms, with their place in the Shift-JIS message string.
-    pub terms: Vec<(MessageRef, Term)>,
+    /// Dangopedia terms, with the entry each unlocks, when Steam names one.
+    pub terms: Vec<(MessageRef, Option<i32>)>,
     /// The read flags of the messages that carry each Dangopedia entry's term, by entry. An
     /// entry counts as unlocked once one of them is set (`docs/technical.md#dangopedia`).
     pub unlocks: BTreeMap<i32, BTreeSet<u32>>,
@@ -84,12 +87,10 @@ pub enum InsertError {
     UnusedOverrides(Vec<MessageRef>),
     #[error("script {:#x} message {}: Steam {}:{} is not a line", .at.0, .at.1, .line.scene, .line.item)]
     NotALine { at: MessageRef, line: SteamRef },
-    #[error("script {:#x} message {}: {source}", .at.0, .at.1)]
-    Encode { at: MessageRef, source: StringError },
+    #[error(transparent)]
+    Charset(#[from] CharsetError),
     #[error("script {:#x} message {}: {source}", .at.0, .at.1)]
     Edit { at: MessageRef, source: EditError },
-    #[error("script {script:#x}: {source}")]
-    Reveal { script: u32, source: StringError },
 }
 
 /// The inputs every script's insertion reads.
@@ -97,21 +98,37 @@ pub struct Sources<'a> {
     pub steam: &'a Steam,
     pub speakers: &'a Speakers,
     pub overrides: &'a BTreeMap<MessageRef, Override>,
-    /// Tells which messages split into boxes, which show their whole text.
-    pub boxes: &'a Fit<'a>,
+    pub honorifics: Honorifics<'a>,
 }
 
-/// Writes English into every story script, given each script's alignment from
+/// Where a message's text comes from, for error messages.
+enum Place {
+    /// The `lines` section of `translation.json`.
+    Own(MessageRef),
+    Steam(SteamRef),
+}
+
+impl fmt::Display for Place {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Own((script, message)) => write!(f, "lines.{script:07x}:{message}"),
+            Self::Steam(SteamRef { scene, item }) => write!(f, "Seen.txt {scene}:{item}"),
+        }
+    }
+}
+
+/// Writes the new text into every story script, given each script's alignment from
 /// [`super::align::align_all`], in the same order.
 ///
 /// # Errors
 ///
-/// Fails when a story message has no English, an override names no message, or Shift-JIS cannot
+/// Fails when a story message has no text, an override names no message, or `charset` cannot
 /// hold a text.
 pub fn insert(
     scripts: &mut [(u32, Script)],
     aligned: &[(u32, Vec<Entry>)],
     sources: &Sources<'_>,
+    charset: &mut Charset,
 ) -> Result<Report, InsertError> {
     let mut report = Report::default();
     let mut missing = Vec::new();
@@ -120,11 +137,11 @@ pub fn insert(
         if TEST_SCRIPTS.contains(id) {
             continue;
         }
-        let japanese = script.clone();
         let mut writer = ScriptWriter {
             id: *id,
             script,
             sources,
+            charset: &mut *charset,
             report: &mut report,
             missing: &mut missing,
             used: &mut used,
@@ -136,15 +153,6 @@ pub fn insert(
                 Kind::Menu => {}
             }
         }
-        let fitted = reveal::fit(*id, script, &japanese, |text| {
-            sources.boxes.fits_every_name(text)
-        })
-        .map_err(|source| InsertError::Reveal {
-            script: *id,
-            source,
-        })?;
-        report.mapped_reveals += fitted.mapped;
-        report.whole_reveals += fitted.whole;
     }
     if !missing.is_empty() {
         return Err(InsertError::MissingOverrides(missing));
@@ -165,6 +173,7 @@ struct ScriptWriter<'a> {
     id: u32,
     script: &'a mut Script,
     sources: &'a Sources<'a>,
+    charset: &'a mut Charset,
     report: &'a mut Report,
     missing: &'a mut Vec<Missing>,
     used: &'a mut BTreeSet<MessageRef>,
@@ -180,11 +189,15 @@ impl ScriptWriter<'_> {
         }
         let at = (self.id, entry.id);
         let parts = extra_parts(self.script, entry.at);
-        if let Some(english) = self.english(at, entry, &message, !parts.is_empty())? {
+        if let Some((english, place)) = self.english(at, entry, &message, !parts.is_empty())? {
+            let text = self.charset.encode(&english, &place)?;
             let speaker = self.speaker(&message.speaker);
+            let speaker = self
+                .charset
+                .encode(&speaker, &format!("speaker {speaker}"))?;
             let edit = |source| InsertError::Edit { at, source };
-            self.script.set_text(entry.at, &english).map_err(edit)?;
-            self.script.set_speaker(entry.at, &speaker).map_err(edit)?;
+            self.script.set_text(entry.at, text).map_err(edit)?;
+            self.script.set_speaker(entry.at, speaker).map_err(edit)?;
         }
         for (index, part) in parts {
             self.part(index, part)?;
@@ -192,34 +205,31 @@ impl ScriptWriter<'_> {
         Ok(())
     }
 
-    /// The English of a message, or `None` when it has none yet. A message with extra parts
-    /// keeps Steam's line only when the speakers agree: otherwise Steam narrates what the Vita
-    /// has the characters say.
+    /// The English of a message and its source, or `None` when it has none yet. A message with
+    /// extra parts keeps Steam's line only when the speakers agree: otherwise Steam narrates what
+    /// the Vita has the characters say.
     fn english(
         &mut self,
         at: MessageRef,
         entry: &Entry,
         message: &Message,
         has_parts: bool,
-    ) -> Result<Option<String>, InsertError> {
-        if let Some(english) = self.overridden(at, &message.speaker, &message.text)? {
-            return Ok(Some(english));
+    ) -> Result<Option<(String, Place)>, InsertError> {
+        if let Some(overridden) = self.overridden(at, &message.speaker, &message.text)? {
+            return Ok(Some(overridden));
         }
         let Target::Steam { lines, .. } = &entry.target else {
             self.miss(at, &message.speaker, &message.text);
             return Ok(None);
         };
-        let lines: Vec<&Line> = lines
-            .iter()
-            .filter_map(|&line| match self.sources.steam.item(line) {
-                Some(Item::Line(line)) => Some(line),
-                _ => None,
-            })
-            .collect();
-        let steam_speaker = lines
-            .first()
-            .and_then(|line| line.speaker.as_deref())
-            .unwrap_or_default();
+        let Some(&first) = lines.first() else {
+            self.miss(at, &message.speaker, &message.text);
+            return Ok(None);
+        };
+        let steam_speaker = match self.sources.steam.item(first) {
+            Some(Item::Line(line)) => line.speaker.as_deref().unwrap_or_default(),
+            _ => "",
+        };
         if steam_speaker != message.speaker {
             if has_parts {
                 self.miss(at, &message.speaker, &message.text);
@@ -227,9 +237,16 @@ impl ScriptWriter<'_> {
             }
             self.report.speaker_mismatches += 1;
         }
-        let english = self.steam_english(at, &lines, &message.text)?;
+        let lines: Vec<&Line> = lines
+            .iter()
+            .filter_map(|&line| match self.sources.steam.shown(line) {
+                Some(Item::Line(line)) => Some(line),
+                _ => None,
+            })
+            .collect();
+        let english = self.steam_english(at, &lines, &message.text);
         self.report.from_steam += 1;
-        Ok(Some(english))
+        Ok(Some((english, Place::Steam(first))))
     }
 
     /// An extra part of a message: its text and speaker strings start at `index`.
@@ -241,13 +258,17 @@ impl ScriptWriter<'_> {
             unreachable!("extra_parts only returns string pairs");
         };
         let (text, speaker) = (text.decode(), speaker.decode());
-        let Some(english) = self.overridden(at, &speaker, &text)? else {
+        let Some((english, place)) = self.overridden(at, &speaker, &text)? else {
             self.miss(at, &speaker, &text);
             return Ok(());
         };
-        let english_speaker = self.speaker(&speaker);
-        self.script.instructions[index] = encode(at, &english)?;
-        self.script.instructions[index + 1] = encode(at, &english_speaker)?;
+        let speaker = self.speaker(&speaker);
+        let text = self.charset.encode(&english, &place)?;
+        let speaker = self
+            .charset
+            .encode(&speaker, &format!("speaker {speaker}"))?;
+        self.script.instructions[index] = Instruction::Str(text);
+        self.script.instructions[index + 1] = Instruction::Str(speaker);
         Ok(())
     }
 
@@ -255,8 +276,10 @@ impl ScriptWriter<'_> {
         let Target::Steam { lines, .. } = &entry.target else {
             return Ok(());
         };
-        let Some(Item::Choice(choice)) = lines.first().and_then(|&at| self.sources.steam.item(at))
-        else {
+        let Some(&line) = lines.first() else {
+            return Ok(());
+        };
+        let Some(Item::Choice(choice)) = self.sources.steam.shown(line) else {
             return Ok(());
         };
         let at = (self.id, entry.id);
@@ -272,7 +295,8 @@ impl ScriptWriter<'_> {
             return Ok(());
         }
         for (index, option) in options.into_iter().zip(&choice.options) {
-            self.script.instructions[index] = encode(at, option)?;
+            let option = self.charset.encode(option, &Place::Steam(line))?;
+            self.script.instructions[index] = Instruction::Str(option);
         }
         self.report.choices += 1;
         Ok(())
@@ -283,18 +307,19 @@ impl ScriptWriter<'_> {
         at: MessageRef,
         speaker: &str,
         japanese: &str,
-    ) -> Result<Option<String>, InsertError> {
+    ) -> Result<Option<(String, Place)>, InsertError> {
         let Some(row) = self.sources.overrides.get(&at) else {
             return Ok(None);
         };
         self.used.insert(at);
-        let english = match row {
-            Override::English(english) => english.clone(),
-            Override::Steam(line) => {
-                let Some(Item::Line(line)) = self.sources.steam.item(*line) else {
-                    return Err(InsertError::NotALine { at, line: *line });
+        let (english, place) = match row {
+            Override::Own(own) => (own.clone(), Place::Own(at)),
+            &Override::Steam(line) => {
+                let Some(Item::Line(shown)) = self.sources.steam.shown(line) else {
+                    return Err(InsertError::NotALine { at, line });
                 };
-                self.steam_english(at, &[line], japanese)?
+                let english = self.steam_english(at, &[shown], japanese);
+                (english, Place::Steam(line))
             }
         };
         self.report.overridden.push(Overridden {
@@ -303,17 +328,12 @@ impl ScriptWriter<'_> {
             japanese: japanese.to_owned(),
             english: english.clone(),
         });
-        Ok(Some(english))
+        Ok(Some((english, place)))
     }
 
     /// The English of Steam lines, keeping their Dangopedia terms.
-    fn steam_english(
-        &mut self,
-        at: MessageRef,
-        lines: &[&Line],
-        japanese: &str,
-    ) -> Result<String, InsertError> {
-        let english = english::message(lines, japanese);
+    fn steam_english(&mut self, at: MessageRef, lines: &[&Line], japanese: &str) -> String {
+        let english = english::message(lines, japanese, self.sources.honorifics);
         if english.sizing != Sizing::Unsized {
             *self.report.sizings.entry(english.sizing).or_default() += 1;
         }
@@ -326,17 +346,9 @@ impl ScriptWriter<'_> {
                     .or_default()
                     .insert(read_flag);
             }
-            let range = sjis_len(at, &english.text[..term.range.start])?
-                ..sjis_len(at, &english.text[..term.range.end])?;
-            self.report.terms.push((
-                at,
-                Term {
-                    range,
-                    entry: term.entry,
-                },
-            ));
+            self.report.terms.push((at, term.entry));
         }
-        Ok(english.text)
+        english.text
     }
 
     fn miss(&mut self, at: MessageRef, speaker: &str, japanese: &str) {
@@ -378,16 +390,4 @@ pub(crate) fn extra_parts(script: &Script, at: usize) -> Vec<(usize, u32)> {
         index += PART_LEN;
     }
     parts
-}
-
-fn encode(at: MessageRef, text: &str) -> Result<Instruction, InsertError> {
-    SjisString::encode(text)
-        .map(Instruction::Str)
-        .map_err(|source| InsertError::Encode { at, source })
-}
-
-fn sjis_len(at: MessageRef, text: &str) -> Result<usize, InsertError> {
-    SjisString::encode(text)
-        .map(|string| string.as_bytes().len())
-        .map_err(|source| InsertError::Encode { at, source })
 }

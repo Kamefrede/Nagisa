@@ -1,11 +1,17 @@
-//! The Shift-JIS codes English text renders through.
+//! The Shift-JIS codes Latin text renders through.
 //!
 //! The engine draws single bytes 0x20..=0x7E as proportional Latin, so ASCII keeps its own code.
 //! Typographic punctuation reuses the JIS code of the same character. Accented letters have no
-//! JIS code, so they take over half-width katakana, which no English line uses. Every other code
-//! keeps its Japanese glyph, including the symbols Sekai's text uses (♪ ☆ ※ ─).
+//! JIS code, so they take over half-width katakana, which no Latin text uses. A few of those codes
+//! are fixed, and a translation's other letters take the [`free_codes`]. Every other code keeps
+//! its Japanese glyph, including the symbols Sekai's text uses (♪ ☆ ※ ─).
 
-/// Every character [`crate::build`] draws, with the code it is drawn into.
+use std::ops::RangeInclusive;
+
+/// The single-byte codes of half-width katakana.
+const HALF_WIDTH_KATAKANA: RangeInclusive<u16> = 0xA1..=0xDF;
+
+/// Every character with a fixed code, which every translation's font draws.
 pub const CHARS: &[(char, u16)] = &{
     let mut chars = [(' ', 0); ASCII_LEN + EXTRA.len()];
     let mut byte = ASCII_FIRST;
@@ -50,7 +56,18 @@ const EXTRA: [(char, u16); 22] = [
     ('ü', 0xAF),
 ];
 
-/// The code a character renders through, or `None` when English text has no use for it.
+/// The half-width katakana codes that [`CHARS`] leaves to a translation's other letters.
+pub fn free_codes() -> impl Iterator<Item = u16> {
+    HALF_WIDTH_KATAKANA.filter(|&code| !is_fixed(code))
+}
+
+/// Whether `code` draws one of [`CHARS`].
+#[must_use]
+pub fn is_fixed(code: u16) -> bool {
+    CHARS.iter().any(|&(_, fixed)| fixed == code)
+}
+
+/// The fixed code of a character, or `None` when it has none.
 #[must_use]
 pub fn code(ch: char) -> Option<u16> {
     CHARS

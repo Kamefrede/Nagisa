@@ -613,9 +613,13 @@ fn assert_opening_cards(built: &Path) {
 /// repack of the other replacements.
 fn assert_fonts_and_rendered_images_survive(vita_dir: &Path, steam_dir: &Path, title: &Path) {
     let mut imgsys = tblpak::Archive::open(&title.join("imgsys.tbl")).unwrap();
-    for (id, bytes) in builder::fonts::build(vita_dir, builder::fonts::SHADOW)
-        .unwrap()
-        .files
+    for (id, bytes) in builder::fonts::build(
+        vita_dir,
+        builder::fonts::SHADOW,
+        &builder::charset::Charset::default(),
+    )
+    .unwrap()
+    .files
     {
         assert!(imgsys.read(id).unwrap() == bytes, "imgsys font {id:07x}");
     }

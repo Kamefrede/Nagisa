@@ -115,14 +115,20 @@ impl Rasteriser {
     /// is the font's advance less `left`. The ink starts at column 1, or further right when the
     /// shadow reaches far left of the ink, so the shadow fades out inside its quad.
     ///
+    /// The metrics can only move a cell down. So a letter that reaches above the cell, as most
+    /// accented capitals do by a row or two, is squashed onto the baseline until it fits.
+    ///
     /// # Errors
     ///
-    /// Fails when the font lacks the character, or the character is wider than the cell or
-    /// reaches above it.
+    /// Fails when the font lacks the character, or the character is wider than the cell.
     pub fn render(&self, ch: char) -> Result<(Glyph, Metrics), Error> {
         let id = self.glyph_id(ch)?;
         let pen_step = round(self.advance(ch)?);
-        let Some(fill) = self.outline(id) else {
+        let mut scale = self.scale;
+        if let Some(outline) = self.outline(id, scale) {
+            scale.y *= BASELINE / (BASELINE - outline.px_bounds().min.y.min(0.0));
+        }
+        let Some(fill) = self.outline(id, scale) else {
             let blank = vec![0; CELL * CELL];
             let glyph = Glyph {
                 fill: blank.clone(),
@@ -146,15 +152,12 @@ impl Rasteriser {
             });
         }
         let ink_top = round(bounds.min.y);
-        if ink_top < 0 {
-            return Err(Error::TooTall { ch, top: ink_top });
-        }
         // The ink stops a row short of the cell's bottom edge. A glyph too tall for that, such
         // as a long bar, keeps its top and loses its bottom.
         let top = (round(bounds.max.y) - (CELL_PX - 1)).clamp(0, ink_top);
         let left = ink_left - self.ink_column().min(CELL_PX - width);
         let fill_coverage = coverage(&fill, (left, top));
-        let shadow_coverage = self.shadow_outline(id, (left, top)).map_or_else(
+        let shadow_coverage = self.shadow_outline(id, scale, (left, top)).map_or_else(
             || vec![0.0; CELL * CELL],
             |shadow| coverage(&shadow, (0, 0)),
         );
@@ -188,17 +191,22 @@ impl Rasteriser {
         Ok(id)
     }
 
-    fn outline(&self, id: GlyphId) -> Option<OutlinedGlyph> {
-        let glyph = id.with_scale_and_position(self.scale, point(0.0, BASELINE));
+    fn outline(&self, id: GlyphId, scale: PxScale) -> Option<OutlinedGlyph> {
+        let glyph = id.with_scale_and_position(scale, point(0.0, BASELINE));
         self.font.outline_glyph(glyph)
     }
 
-    /// The fill moved by the shadow's offset, in the texels of a shadow cell whose fill cell
-    /// sits at `(left, top)` from the pen.
-    fn shadow_outline(&self, id: GlyphId, (left, top): (i32, i32)) -> Option<OutlinedGlyph> {
+    /// The fill at `scale` moved by the shadow's offset, in the texels of a shadow cell whose
+    /// fill cell sits at `(left, top)` from the pen.
+    fn shadow_outline(
+        &self,
+        id: GlyphId,
+        scale: PxScale,
+        (left, top): (i32, i32),
+    ) -> Option<OutlinedGlyph> {
         let scale = PxScale {
-            x: self.scale.x / SHADOW_STRETCH,
-            y: self.scale.y / SHADOW_STRETCH,
+            x: scale.x / SHADOW_STRETCH,
+            y: scale.y / SHADOW_STRETCH,
         };
         let (x, y) = self.shadow.offset;
         let x = (x + SHADOW_BLEED - pixels(left)) / SHADOW_STRETCH;

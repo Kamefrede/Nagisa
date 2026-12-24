@@ -74,7 +74,7 @@ pub struct Fitted {
 ///
 /// # Errors
 ///
-/// Fails when Shift-JIS cannot hold a message's text.
+/// Fails when a message's text with its new pauses is too long for a string literal.
 pub fn fit(
     id: u32,
     script: &mut Script,
@@ -88,14 +88,12 @@ pub fn fit(
         if reveals.is_empty() || reveals.len() == segments {
             continue;
         }
-        let english = SjisString::encode(&message.text)?;
-        let original = japanese
-            .message_at(message.at)
-            .filter(|_| !WHOLE.contains(&(id, message.id)) && one_box(english.as_bytes()))
-            .map(|original| SjisString::encode(&original.text))
-            .transpose()?;
-        let plan = original
-            .and_then(|original| plan(original.as_bytes(), english.as_bytes(), reveals.len()));
+        let plan = script
+            .text_at(message.at)
+            .map(SjisString::as_bytes)
+            .filter(|english| !WHOLE.contains(&(id, message.id)) && one_box(english))
+            .zip(japanese.text_at(message.at))
+            .and_then(|(english, original)| plan(original.as_bytes(), english, reveals.len()));
         if let Some(plan) = plan {
             follow(script, message.at, &reveals, plan)?;
             fitted.mapped += 1;
@@ -561,7 +559,8 @@ fn is_bracket(glyph: Glyph) -> bool {
 /// A letter, digit, kana, kanji or name.
 fn is_word(glyph: Glyph) -> bool {
     match glyph {
-        Glyph::Char(byte) => byte.is_ascii_alphanumeric(),
+        // The single bytes past ASCII are accented letters (`font::charmap`).
+        Glyph::Char(byte) => byte.is_ascii_alphanumeric() || !byte.is_ascii(),
         Glyph::Name => true,
         Glyph::Wide(code) => ![
             &COMMAS[..],

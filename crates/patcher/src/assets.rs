@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use builder::archive::{RepackError, repack};
 use images::{Output, Target};
 use native::{MovieError, Recipe};
-use translation::Translation;
+use translation::{Texts, Translation};
 
 /// The opening of `docs/technical.md#the-opening`: Steam's karaoke `op00_kfx.wmv` on the Vita's
 /// timeline and framing ([`opening::FILTERS`]), in the Vita original's x264 shape at 6,000 kbit/s.
@@ -65,7 +65,7 @@ pub enum AssetError {
 
 /// Builds every patched file of `rePatch/PCSG00415` into `out`, an empty folder. `vita` and
 /// `steam` are the verified game folders and `license` the player's `NoNpDrm` license file.
-/// `translation` holds the text the Steam release lacks.
+/// `translation` holds the text that isn't the Steam release's.
 ///
 /// The opening and ending movies encode on their own threads while the rest builds. `on_step`
 /// gets a short description of each step as it starts.
@@ -86,7 +86,7 @@ pub fn build(
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
             on_step("Opening movie. This is one of the two longest steps.");
-            build_opening(vita, steam, out)?;
+            build_opening(vita, steam, &translation.opening_cards, out)?;
             on_step("Opening movie done");
             Ok::<(), AssetError>(())
         });
@@ -122,11 +122,11 @@ pub fn build(
     })
 }
 
-/// Encodes `op00.mp4` with the English name cards: one pass over the movie rebuilds the band
-/// behind each card's kanji, then the encode draws the English over every frame with a card.
-fn build_opening(vita: &Path, steam: &Path, out: &Path) -> Result<(), AssetError> {
+/// Encodes `op00.mp4` with new name cards: one pass over the movie rebuilds the band
+/// behind each card's kanji, then the encode draws the names over every frame with a card.
+fn build_opening(vita: &Path, steam: &Path, cards: &Texts, out: &Path) -> Result<(), AssetError> {
     let video = steam.join("mov").join("op00_kfx.wmv");
-    let names = opening::names(steam)?;
+    let names = opening::names(steam, cards)?;
     let mut capture = opening::Capture::new();
     let mut failed = None;
     native::decode_movie(&video, OPENING.filters, &mut |index, picture| {

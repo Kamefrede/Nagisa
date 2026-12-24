@@ -1,6 +1,8 @@
 //! A scene's text lines and choices.
 
-use encoding_rs::SHIFT_JIS;
+use std::collections::BTreeMap;
+
+use encoding_rs::{SHIFT_JIS, WINDOWS_1252};
 
 use crate::bytecode::{self, Command, Element};
 use crate::{Error, Scene};
@@ -71,6 +73,40 @@ pub enum Arg {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Choice {
     pub options: Vec<String>,
+}
+
+impl Item {
+    /// Replaces each character of the item's text that stands for another in `characters`.
+    ///
+    /// Shift-JIS lacks accented letters, so a translated `Seen.txt` stores them as characters
+    /// its language doesn't use, and its Steam font draws those as the letters. The speaker tag
+    /// stays as it is.
+    pub fn replace_characters(&mut self, characters: &BTreeMap<char, char>) {
+        let replace = |text: &mut String| {
+            *text = text
+                .chars()
+                .map(|ch| characters.get(&ch).copied().unwrap_or(ch))
+                .collect();
+        };
+        match self {
+            Self::Choice(choice) => choice.options.iter_mut().for_each(replace),
+            Self::Line(line) => {
+                for segment in &mut line.segments {
+                    match segment {
+                        Segment::Text(text) => replace(text),
+                        Segment::Call { args, .. } => {
+                            for arg in args {
+                                if let Arg::Str(text) = arg {
+                                    replace(text);
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
 }
 
 impl Line {
@@ -202,8 +238,10 @@ impl Scene {
         Ok(items)
     }
 
-    /// The string of every `title()` call, in code order, decoded as the engine reads a string
-    /// parameter.
+    /// The string of every `title()` call, in code order.
+    ///
+    /// Steam shows a title in the game window's title bar, so it is Windows-1252, unlike the
+    /// Shift-JIS of every other text.
     ///
     /// # Errors
     ///
@@ -217,7 +255,9 @@ impl Scene {
                     let [title] = params.as_slice() else {
                         return None;
                     };
-                    Some(unquote(title))
+                    let bytes = unquoted_bytes(title);
+                    let title = WINDOWS_1252.decode_without_bom_handling(&bytes).0;
+                    Some(title.into_owned())
                 }
                 _ => None,
             })
@@ -350,9 +390,14 @@ fn arg(param: &[u8]) -> Option<Arg> {
     Some(Arg::Str(unquote(param)))
 }
 
-/// Decodes text as libreallive's `TextoutElement::GetText`: quotes toggle, `\"` inside quotes is
-/// a quote.
 fn unquote(raw: &[u8]) -> String {
+    let bytes = unquoted_bytes(raw);
+    SHIFT_JIS.decode_without_bom_handling(&bytes).0.into_owned()
+}
+
+/// Reads quotes as libreallive's `TextoutElement::GetText`: quotes toggle, `\"` inside quotes is
+/// a quote.
+fn unquoted_bytes(raw: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(raw.len());
     let mut quoted = false;
     let mut at = 0;
@@ -374,7 +419,7 @@ fn unquote(raw: &[u8]) -> String {
             at += len;
         }
     }
-    SHIFT_JIS.decode_without_bom_handling(&bytes).0.into_owned()
+    bytes
 }
 
 #[cfg(test)]
@@ -460,13 +505,55 @@ mod tests {
         code.extend(b"@\x01\x00\"Narration.\"");
         code.extend(PAUSE);
         code.extend(b"#\x01\x04\x00\x00\x01\x00\x00(");
-        code.extend(sjis("二番目"));
-        code.push(b')');
+        code.extend(b"\"Cap\xEDtulo\")");
         let scene = Scene {
             number: 1000,
             bytecode: code,
         };
-        assert_eq!(scene.titles().unwrap(), ["First title", "二番目"]);
+        assert_eq!(scene.titles().unwrap(), ["First title", "Capítulo"]);
+    }
+
+    #[test]
+    fn stand_in_characters_become_the_letters_they_stand_for() {
+        let characters = BTreeMap::from([('｢', 'é'), ('ｨ', '¿')]);
+        let mut line = Item::Line(Line {
+            koe: None,
+            speaker: Some("｢".to_owned()),
+            segments: vec![
+                Segment::Text("ｨQu｢ ".to_owned()),
+                Segment::Call {
+                    scene: 9820,
+                    entry: 3,
+                    args: vec![Arg::Str("t｢".to_owned())],
+                },
+            ],
+        });
+        line.replace_characters(&characters);
+        assert_eq!(
+            line,
+            Item::Line(Line {
+                koe: None,
+                speaker: Some("｢".to_owned()),
+                segments: vec![
+                    Segment::Text("¿Qué ".to_owned()),
+                    Segment::Call {
+                        scene: 9820,
+                        entry: 3,
+                        args: vec![Arg::Str("té".to_owned())],
+                    },
+                ],
+            })
+        );
+        let mut choice = Item::Choice(Choice {
+            options: vec!["Caf｢".to_owned()],
+        });
+        choice.replace_characters(&characters);
+        assert_eq!(
+            choice,
+            Item::Choice(Choice {
+                options: vec!["Café".to_owned()]
+            })
+        );
     }
 
     /// `intA[n]`, as an assignment target or a value.

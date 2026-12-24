@@ -106,13 +106,13 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<(), String> {
+    let translation = load_translation()?;
     let Some(choices) = choose(cli)? else {
         println!("Cancelled. Nothing was written.");
         return Ok(());
     };
 
     let started = Instant::now();
-    let translation = Translation::english().map_err(|error| error.to_string())?;
     let work = tempfile::Builder::new()
         .prefix("nagisa-")
         .tempdir()
@@ -187,6 +187,36 @@ fn find_license(vita: &Vita, given: Option<PathBuf>) -> Result<Option<License>, 
         .map(|path| License::read(&path))
         .transpose()
         .map_err(|error| error.to_string())
+}
+
+/// The text of the `translation` folder next to the patcher, or the English in the patcher.
+fn load_translation() -> Result<Translation, String> {
+    let patcher = std::env::current_exe()
+        .map_err(|error| format!("Couldn't find the patcher's own folder: {error}."))?;
+    let folder = patcher.with_file_name("translation");
+    let translation = Translation::load(&folder).map_err(|error| error.to_string())?;
+    println!("Language: {}", translation.language);
+    if let Some(seen) = &translation.seen {
+        println!("Story text: {}", seen.display());
+    }
+    if let Some(notice) = untranslated_notice(&translation.untranslated) {
+        println!("{notice}");
+    }
+    Ok(translation)
+}
+
+/// Says how many texts stay in English, with a few of them.
+fn untranslated_notice(untranslated: &[String]) -> Option<String> {
+    const EXAMPLES: usize = 3;
+    if untranslated.is_empty() {
+        return None;
+    }
+    let examples = &untranslated[..untranslated.len().min(EXAMPLES)];
+    Some(format!(
+        "{} texts of translation.json are blank or missing and stay in English, such as {}.",
+        untranslated.len(),
+        examples.join(", ")
+    ))
 }
 
 /// Collects the inputs from flags, or from dropped paths and dialogs. `None` means the player

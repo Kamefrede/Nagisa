@@ -87,6 +87,15 @@ The English also needed new game code:
 - Glossary terms show in red and open Steam's Dangopedia page, and a notice shows when an entry unlocks.
 - The ending credits, the in-game staff rolls, the whole config and all 26 manual pages are English.
 
+## Other languages
+
+The patcher can build the patch in another language. It reads a folder called `translation` next to the executable, with either or both of these files:
+
+- `translation.json` translates the menus, images, manual, credits and names. Copy the repo's [`translation.json`](translation/translation.json) and change its texts. What you leave blank stays in English.
+- `Seen.txt` is the story script of a fan translation for the Steam release. You still need your unmodified Steam copy.
+
+[The technical notes](docs/technical.md#the-translation-folder) describe both files. The save slots' time stamps and a few words in the game code stay in English for now.
+
 ## Known limitations
 
 - Trophies stay Japanese.

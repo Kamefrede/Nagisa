@@ -169,8 +169,8 @@ impl Drawn {
             Align::Left => Anchor::Left(spans.first().map_or(card.columns.0, |span| span.0)),
             Align::Right => Anchor::Right(spans.last().map_or(card.columns.1, |span| span.1 + 1)),
         };
-        drawn.lettering =
-            Lettering::new(name, anchor, BAND.0 + rows.1.saturating_sub(BASELINE_RISE))?;
+        let baseline = BAND.0 + rows.1.saturating_sub(BASELINE_RISE);
+        drawn.lettering = Lettering::new(card.id, name, anchor, baseline)?;
         Ok(drawn)
     }
 

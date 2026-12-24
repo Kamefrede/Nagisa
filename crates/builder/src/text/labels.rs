@@ -4,65 +4,68 @@
 //! The scripts label a save with the day (`４月１４日（月）`), a heroine's route or a chapter.
 //! Steam's scenes set the same labels with `title()`. Steam writes dates in several forms, so
 //! dates are formatted here, as `April 14 (Mon.)`, from the `dates` section of
-//! `translation.json`. Every other label takes the string of the Steam `title()` call that
-//! [`TITLES`] names, from the player's `Seen.txt`.
+//! `translation.json`. Every other label takes its text in the `save_labels` section, or, when
+//! that is blank, the string of the Steam `title()` call that [`TITLES`] names, from `Seen.txt`.
 
 use std::collections::BTreeMap;
 
-use psb::{Instruction, Script, SjisString, StringError};
+use psb::{Instruction, Script};
 use reallive::Seen;
-use translation::{Dates, Weekdays};
+use translation::{Dates, Translation};
+
+use crate::charset::{Charset, CharsetError};
 
 /// Sets the save label to the string pushed before it.
 pub(crate) const SET_LABEL: u8 = 0x01;
 
 const MONTH: char = '月';
 const DAY: char = '日';
+const MONTHS: usize = 12;
 
-/// Every Vita label that is not a date, with the Steam scene and the index among that scene's
+/// Every Vita label that is not a date, with its ID in `save_labels`, the Steam scene and the index among that scene's
 /// `title()` calls of the one that sets the same label.
-pub(super) const TITLES: [(&str, u16, usize); 37] = [
-    ("プロローグ", 6900, 0),
-    ("エピローグ", 6803, 2),
-    ("幻想世界", 444, 0),
-    ("同棲編", 6800, 10),
-    ("誕生編", 6801, 0),
-    ("渚", 6514, 1),
-    ("渚エピローグ", 6803, 1),
-    ("渚・後日", 6800, 0),
-    ("杏", 3514, 2),
-    ("杏エピローグ", 3514, 5),
-    ("椋", 3514, 4),
-    ("智代", 2508, 1),
-    ("智代エピローグ", 2514, 2),
-    ("ことみ", 4510, 0),
-    ("ことみエピローグ", 4800, 0),
-    ("風子", 1516, 0),
-    ("風子エピローグ", 1518, 0),
-    ("有紀寧", 5430, 0),
-    ("有紀寧エピローグ", 5430, 2),
-    ("春原", 7400, 3),
-    ("春原エピローグ", 7400, 4),
-    ("春原兄妹", 7400, 1),
-    ("芽衣", 7400, 0),
-    ("芽衣エピローグ", 7400, 2),
-    ("美佐枝", 7500, 0),
-    ("美佐枝エピローグ", 7500, 1),
-    ("勝平", 7600, 1),
-    ("勝平エピローグ", 7600, 2),
-    ("幸村", 7300, 0),
-    ("早苗", 7000, 0),
-    ("秋生", 7200, 0),
-    ("秋生エピローグ", 7200, 1),
-    ("芳野", 7100, 0),
-    ("汐", 6802, 1),
-    ("直幸", 6802, 2),
-    ("公子", 6802, 6),
-    ("公子・風子", 6802, 4),
+pub(super) const TITLES: [(&str, &str, u16, usize); 37] = [
+    ("prologue", "プロローグ", 6900, 0),
+    ("epilogue", "エピローグ", 6803, 2),
+    ("illusionary_world", "幻想世界", 444, 0),
+    ("cohabitation", "同棲編", 6800, 10),
+    ("birth", "誕生編", 6801, 0),
+    ("nagisa", "渚", 6514, 1),
+    ("nagisa_epilogue", "渚エピローグ", 6803, 1),
+    ("nagisa_later", "渚・後日", 6800, 0),
+    ("kyou", "杏", 3514, 2),
+    ("kyou_epilogue", "杏エピローグ", 3514, 5),
+    ("ryou", "椋", 3514, 4),
+    ("tomoyo", "智代", 2508, 1),
+    ("tomoyo_epilogue", "智代エピローグ", 2514, 2),
+    ("kotomi", "ことみ", 4510, 0),
+    ("kotomi_epilogue", "ことみエピローグ", 4800, 0),
+    ("fuko", "風子", 1516, 0),
+    ("fuko_epilogue", "風子エピローグ", 1518, 0),
+    ("yukine", "有紀寧", 5430, 0),
+    ("yukine_epilogue", "有紀寧エピローグ", 5430, 2),
+    ("sunohara", "春原", 7400, 3),
+    ("sunohara_epilogue", "春原エピローグ", 7400, 4),
+    ("sunohara_siblings", "春原兄妹", 7400, 1),
+    ("mei", "芽衣", 7400, 0),
+    ("mei_epilogue", "芽衣エピローグ", 7400, 2),
+    ("misae", "美佐枝", 7500, 0),
+    ("misae_epilogue", "美佐枝エピローグ", 7500, 1),
+    ("kappei", "勝平", 7600, 1),
+    ("kappei_epilogue", "勝平エピローグ", 7600, 2),
+    ("koumura", "幸村", 7300, 0),
+    ("sanae", "早苗", 7000, 0),
+    ("akio", "秋生", 7200, 0),
+    ("akio_epilogue", "秋生エピローグ", 7200, 1),
+    ("yoshino", "芳野", 7100, 0),
+    ("ushio", "汐", 6802, 1),
+    ("naoyuki", "直幸", 6802, 2),
+    ("kouko", "公子", 6802, 6),
+    ("kouko_and_fuko", "公子・風子", 6802, 4),
 ];
 
 /// Steam's `title()` strings by scene, in code order.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Titles {
     scenes: BTreeMap<u16, Vec<String>>,
 }
@@ -84,6 +87,12 @@ impl Titles {
         Ok(Self { scenes })
     }
 
+    /// How many `title()` calls a scene has.
+    #[must_use]
+    pub fn count(&self, scene: u16) -> usize {
+        self.scenes.get(&scene).map_or(0, Vec::len)
+    }
+
     fn get(&self, scene: u16, index: usize) -> Option<&str> {
         self.scenes.get(&scene)?.get(index).map(String::as_str)
     }
@@ -93,19 +102,30 @@ impl Titles {
 pub enum LabelError {
     #[error("script {script:#x}: no English for the save label {label:?}")]
     Unknown { script: u32, label: String },
-    #[error("script {script:#x}: {source}")]
-    Encode { script: u32, source: StringError },
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
+    #[error(transparent)]
+    Charset(#[from] CharsetError),
 }
 
-/// Puts every save label of `scripts` into English. Returns how many it changed.
+/// A save label's new text and where it comes from, for error messages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Label {
+    pub text: String,
+    pub place: String,
+}
+
+/// Translates every save label of `scripts`. Returns how many it changed.
 ///
 /// # Errors
 ///
-/// Fails on a label that is neither a date nor in [`TITLES`], or whose Steam title is missing.
+/// Fails on a label that is neither a date nor in [`TITLES`], whose Steam title is missing, or
+/// that does not encode.
 pub fn translate(
     scripts: &mut [(u32, Script)],
     titles: &Titles,
-    dates: &Dates,
+    translation: &Translation,
+    charset: &mut Charset,
 ) -> Result<usize, LabelError> {
     let mut changed = 0;
     for (id, script) in scripts {
@@ -117,48 +137,83 @@ pub fn translate(
             .map(|(at, _)| at)
             .collect();
         for at in labels {
-            let Instruction::Str(label) = &script.instructions[at] else {
+            let Instruction::Str(original) = &script.instructions[at] else {
                 continue;
             };
-            let japanese = label.decode();
-            let english = english(&japanese, titles, dates).ok_or_else(|| LabelError::Unknown {
-                script: *id,
-                label: japanese.clone(),
-            })?;
-            if english == japanese {
+            let japanese = original.decode();
+            if japanese.trim().is_empty() {
                 continue;
             }
-            let encoded = SjisString::encode(&english).map_err(|source| LabelError::Encode {
-                script: *id,
-                source,
-            })?;
-            script.instructions[at] = Instruction::Str(encoded);
+            let label =
+                label(&japanese, titles, translation)?.ok_or_else(|| LabelError::Unknown {
+                    script: *id,
+                    label: japanese.clone(),
+                })?;
+            script.instructions[at] = Instruction::Str(charset.encode(&label.text, &label.place)?);
             changed += 1;
         }
     }
     Ok(changed)
 }
 
-/// The English for one save label, or `None` when it is unknown.
-#[must_use]
-pub fn english(label: &str, titles: &Titles, dates: &Dates) -> Option<String> {
-    if label.trim().is_empty() {
-        return Some(label.to_owned());
+/// The new text for one Japanese save label, or `None` when the label is unknown.
+///
+/// # Errors
+///
+/// Fails when `translation` lacks a weekday.
+pub fn label(
+    japanese: &str,
+    titles: &Titles,
+    translation: &Translation,
+) -> Result<Option<Label>, translation::Error> {
+    if let Some(date) = date(japanese) {
+        return Ok(Some(Label {
+            text: date.write(&translation.dates)?,
+            place: "the dates section of translation.json".to_owned(),
+        }));
     }
-    if let Some(date) = date(label, dates) {
-        return Some(date);
+    let Some(&(id, _, scene, index)) = TITLES.iter().find(|(_, label, ..)| *label == japanese)
+    else {
+        return Ok(None);
+    };
+    let labels = &translation.save_labels;
+    if let Some(own) = labels.own(id) {
+        return Ok(Some(Label {
+            text: own.to_owned(),
+            place: labels.name(id),
+        }));
     }
-    let (_, scene, index) = TITLES.iter().find(|(japanese, ..)| *japanese == label)?;
-    titles.get(*scene, *index).map(str::to_owned)
+    Ok(titles.get(scene, index).map(|title| Label {
+        text: title.to_owned(),
+        place: format!("title {index} of Seen.txt scene {scene}"),
+    }))
 }
 
-/// `４月１４日（月）` as `April 14 (Mon.)`, and a month alone, `５月`, as `May`.
-fn date(label: &str, dates: &Dates) -> Option<String> {
+/// A date a save label names.
+struct Date {
+    /// From 0 for January.
+    month: usize,
+    /// The day, and the weekday's ID. A label may name a month alone.
+    day: Option<(usize, &'static str)>,
+}
+
+impl Date {
+    fn write(&self, dates: &Dates) -> Result<String, translation::Error> {
+        let month = &dates.months[self.month];
+        let Some((day, weekday)) = self.day else {
+            return Ok(month.clone());
+        };
+        Ok(dates.label(month, day, dates.weekdays.get(weekday)?))
+    }
+}
+
+/// Reads `４月１４日（月）`, or a month alone, `５月`.
+fn date(label: &str) -> Option<Date> {
     let (month, rest) = number(label)?;
     let rest = rest.strip_prefix(MONTH)?;
-    let month_name = dates.months.get(month.checked_sub(1)?)?;
+    let month = month.checked_sub(1).filter(|&month| month < MONTHS)?;
     if rest.is_empty() {
-        return Some(month_name.clone());
+        return Some(Date { month, day: None });
     }
     let (day, rest) = number(rest)?;
     let weekday = rest
@@ -169,19 +224,21 @@ fn date(label: &str, dates: &Dates) -> Option<String> {
     let (Some(weekday), None) = (chars.next(), chars.next()) else {
         return None;
     };
-    let weekday = weekday_name(weekday, &dates.weekdays)?;
-    Some(dates.label(month_name, day, weekday))
+    Some(Date {
+        month,
+        day: Some((day, weekday_id(weekday)?)),
+    })
 }
 
-fn weekday_name(kanji: char, weekdays: &Weekdays) -> Option<&str> {
+const fn weekday_id(kanji: char) -> Option<&'static str> {
     Some(match kanji {
-        '月' => &weekdays.monday,
-        '火' => &weekdays.tuesday,
-        '水' => &weekdays.wednesday,
-        '木' => &weekdays.thursday,
-        '金' => &weekdays.friday,
-        '土' => &weekdays.saturday,
-        '日' => &weekdays.sunday,
+        '月' => "monday",
+        '火' => "tuesday",
+        '水' => "wednesday",
+        '木' => "thursday",
+        '金' => "friday",
+        '土' => "saturday",
+        '日' => "sunday",
         _ => return None,
     })
 }
@@ -206,20 +263,15 @@ fn number(text: &str) -> Option<(usize, &str)> {
 
 #[cfg(test)]
 mod tests {
+    use psb::SjisString;
     use translation::Translation;
 
     use super::*;
 
-    fn dates() -> Dates {
-        Translation::english()
-            .expect("the shipped translation")
-            .dates
-    }
-
     /// Puts a made-up title at each scene and index [`TITLES`] names.
     fn titles() -> Titles {
         let mut scenes: BTreeMap<u16, Vec<String>> = BTreeMap::new();
-        for (_, scene, index) in TITLES {
+        for (_, _, scene, index) in TITLES {
             let calls = scenes.entry(scene).or_default();
             if calls.len() <= index {
                 calls.resize(index + 1, String::new());
@@ -229,45 +281,61 @@ mod tests {
         Titles { scenes }
     }
 
-    #[test]
-    fn dates_are_written_in_one_english_form() {
-        let titles = titles();
-        assert_eq!(
-            english("４月１４日（月）", &titles, &dates()).as_deref(),
-            Some("April 14 (Mon.)")
-        );
-        assert_eq!(
-            english("５月２日（金）", &titles, &dates()).as_deref(),
-            Some("May 2 (Fri.)")
-        );
-        assert_eq!(english("５月", &titles, &dates()).as_deref(), Some("May"));
-        assert_eq!(english("１３月１日（月）", &titles, &dates()), None);
-        assert_eq!(english("４月１日（月", &titles, &dates()), None);
+    fn text(japanese: &str, titles: &Titles, translation: &Translation) -> Option<String> {
+        label(japanese, titles, translation)
+            .expect("the translation has every weekday")
+            .map(|label| label.text)
     }
 
     #[test]
-    fn other_labels_take_steams_title() {
+    fn dates_are_written_in_one_form() {
+        let translation = Translation::english().expect("the shipped translation");
+        let english = |japanese| text(japanese, &titles(), &translation);
+        assert_eq!(
+            english("４月１４日（月）").as_deref(),
+            Some("April 14 (Mon.)")
+        );
+        assert_eq!(english("５月２日（金）").as_deref(), Some("May 2 (Fri.)"));
+        assert_eq!(english("５月").as_deref(), Some("May"));
+        assert_eq!(english("１３月１日（月）"), None);
+        assert_eq!(english("４月１日（月"), None);
+    }
+
+    #[test]
+    fn other_labels_take_steams_title_unless_the_translation_has_one() {
         let titles = titles();
-        for (japanese, scene, index) in TITLES {
+        let shipped = Translation::english().expect("the shipped translation");
+        let ids: std::collections::BTreeSet<&str> = TITLES.iter().map(|title| title.0).collect();
+        assert_eq!(ids, shipped.save_labels.ids().collect());
+        for (_, japanese, scene, index) in TITLES {
             let expected = format!("Title {scene}/{index}");
-            assert_eq!(english(japanese, &titles, &dates()), Some(expected));
+            assert_eq!(text(japanese, &titles, &shipped), Some(expected));
         }
-        assert_eq!(english(" ", &titles, &dates()).as_deref(), Some(" "));
-        assert_eq!(english("謎", &titles, &dates()), None);
+        assert_eq!(text("謎", &titles, &shipped), None);
+
+        let own = r#"{"language": "Test", "save_labels": {"prologue": "Prólogo"}}"#;
+        let own = Translation::parse(own).expect("parses");
+        let (_, prologue, ..) = TITLES[0];
+        assert_eq!(text(prologue, &titles, &own).as_deref(), Some("Prólogo"));
     }
 
     #[test]
     fn a_missing_title_leaves_the_label_unknown() {
-        let (japanese, scene, _) = TITLES[0];
+        let (_, japanese, scene, _) = TITLES[0];
         let mut titles = titles();
         titles.scenes.remove(&scene);
-        assert_eq!(english(japanese, &titles, &dates()), None);
+        let shipped = Translation::english().expect("the shipped translation");
+        assert_eq!(text(japanese, &titles, &shipped), None);
     }
 
     #[test]
     fn translate_rewrites_only_strings_before_the_label_opcode() {
         let push = |text: &str| Instruction::Str(SjisString::encode(text).expect("encodes"));
-        let (japanese, scene, index) = TITLES[0];
+        let shipped = Translation::english().expect("the shipped translation");
+        let mut charset = Charset::default();
+        let mut translate =
+            |scripts: &mut [(u32, Script)]| translate(scripts, &titles(), &shipped, &mut charset);
+        let (_, japanese, scene, index) = TITLES[0];
         let mut scripts = vec![(
             0x123,
             Script {
@@ -281,22 +349,22 @@ mod tests {
                     Instruction::Op(SET_LABEL),
                     push(japanese),
                     Instruction::Op(0x10),
+                    push(" "),
+                    Instruction::Op(SET_LABEL),
                 ],
             },
         )];
-        assert_eq!(
-            translate(&mut scripts, &titles(), &dates()).expect("translates"),
-            1
-        );
+        assert_eq!(translate(&mut scripts).expect("translates"), 1);
         assert_eq!(
             scripts[0].1.instructions[0],
             push(&format!("Title {scene}/{index}"))
         );
         assert_eq!(scripts[0].1.instructions[2], push(japanese));
+        assert_eq!(scripts[0].1.instructions[4], push(" "));
 
         scripts[0].1.instructions[0] = push("謎");
         assert!(matches!(
-            translate(&mut scripts, &titles(), &dates()),
+            translate(&mut scripts),
             Err(LabelError::Unknown { script: 0x123, .. })
         ));
     }

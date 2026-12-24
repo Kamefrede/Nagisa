@@ -1,48 +1,76 @@
-//! The text Nagisa writes itself, from `translation/translation.json`: the game's prompts, save
-//! dates, story lines Steam lacks, and the words in redrawn images, manual pages and credits.
+//! The text of the patch that a translator can change: the contents of the `translation/` folder.
 //!
-//! Every text has an ID, which the builder's tables name. [`Translation::parse`] converts the
-//! file's readable tokens, such as `{break}`, into the control codes of each text's consumer.
-//! `docs/technical.md#the-translation-file` lists the tokens.
+//! `translation.json` holds the text Nagisa writes itself: the game's prompts, save dates, story
+//! lines Steam lacks, and the words in redrawn images, manual pages and credits. It also has a
+//! blank entry for each speaker name, save label, glossary entry and opening name card, which are
+//! Steam's text unless the file fills them in. `Seen.txt`, when the folder has one, is a
+//! translated copy of Steam's script.
+//!
+//! Every text has an ID, which the builder's tables name. [`Translation::parse`] lays a file over
+//! the English this repo ships, and converts the file's readable tokens, such as `{break}`, into
+//! the control codes of each text's consumer. `docs/technical.md#the-translation-folder` lists the
+//! tokens.
 
 mod tokens;
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::marker::PhantomData;
+use std::path::{Path, PathBuf};
+use std::{fmt, fs, io};
 
 use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 
-/// The English this repo ships.
+/// The English this repo ships. Its IDs are the only ones a translation may use.
 const ENGLISH: &str = include_str!("../../../translation/translation.json");
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("couldn't read {}: {source}", path.display())]
+    Read { path: PathBuf, source: io::Error },
     #[error("translation.json: {0}")]
     Json(#[from] serde_json::Error),
     #[error("translation.json has no {0}")]
     Missing(String),
+    #[error("translation.json: {0} is no text of this patch. Check its spelling")]
+    Unknown(String),
     #[error("translation.json: {entry} has the unknown token {token}")]
     UnknownToken { entry: String, token: String },
+    #[error(
+        "translation.json: {0} has a backslash or control character. Write a line break as \
+         {{break}}, and see docs/technical.md for the other tokens"
+    )]
+    RawCode(String),
+    #[error("translation.json: {0} must be one character, and so must what it stands for")]
+    Character(String),
     #[error("translation.json: {0} isn't named <script ID in hex>:<message ID>")]
     LineId(String),
-    #[error("translation.json: {0} names the same message as another line")]
-    DuplicateLine(String),
-    #[error("translation.json: {0} is empty")]
-    EmptyLine(String),
 }
 
-/// The contents of a `translation.json`, with every token converted.
+/// The text of a translation, with every token converted.
 #[derive(Debug, Clone)]
 pub struct Translation {
     pub language: String,
+    /// The translated copy of Steam's `Seen.txt`.
+    pub seen: Option<PathBuf>,
+    /// What the characters of the translated `Seen.txt` stand for, where it stores a letter as
+    /// another character. No other text uses it.
+    pub characters: BTreeMap<char, char>,
     /// The game's own prompts and labels.
     pub system: Texts,
     pub dates: Dates,
+    /// Save labels that are no date. Blank ones are Steam's.
+    pub save_labels: Texts,
+    /// Speaker names by Steam's English. Blank ones are Steam's.
+    pub speakers: Texts,
     /// Story lines by script archive ID and message ID.
     pub lines: BTreeMap<(u32, u32), String>,
+    /// The names on the opening's cards. Blank ones are Steam's.
+    pub opening_cards: Texts,
     pub credits: Texts,
+    /// The entries that the file leaves out or blank, so they stay in English.
+    pub untranslated: Vec<String>,
+    glossary: BTreeMap<String, Texts>,
     images: BTreeMap<String, Texts>,
     manual: BTreeMap<String, Texts>,
 }
@@ -56,41 +84,60 @@ pub struct Texts {
 }
 
 /// How save labels write dates.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Dates {
-    pub months: [String; 12],
-    pub weekdays: Weekdays,
+    /// From January to December.
+    pub months: Vec<String>,
+    /// `monday` to `sunday`.
+    pub weekdays: Texts,
     label: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Weekdays {
-    pub monday: String,
-    pub tuesday: String,
-    pub wednesday: String,
-    pub thursday: String,
-    pub friday: String,
-    pub saturday: String,
-    pub sunday: String,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
     language: String,
+    #[serde(default)]
+    characters: Entries<String>,
+    #[serde(default)]
     system: Entries<String>,
-    dates: Dates,
+    #[serde(default)]
+    dates: DatesFile,
+    #[serde(default)]
+    save_labels: Entries<String>,
+    #[serde(default)]
+    speakers: Entries<String>,
+    #[serde(default)]
     lines: Entries<String>,
+    #[serde(default)]
+    glossary: Entries<Entries<String>>,
+    #[serde(default)]
+    opening_cards: Entries<String>,
+    #[serde(default)]
     images: Entries<Entries<String>>,
+    #[serde(default)]
     manual: Entries<Entries<String>>,
+    #[serde(default)]
     credits: Entries<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct DatesFile {
+    months: [String; 12],
+    weekdays: Entries<String>,
+    label: String,
 }
 
 /// A JSON object whose keys must differ. `serde_json` keeps the last of two equal keys, which
 /// would silently drop a text.
 struct Entries<T>(BTreeMap<String, T>);
+
+impl<T> Default for Entries<T> {
+    fn default() -> Self {
+        Self(BTreeMap::new())
+    }
+}
 
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for Entries<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -119,6 +166,9 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for EntriesVisitor<T> {
     }
 }
 
+/// Turns a token's name into the code it stands for, or `None` when it is no token.
+type Token = fn(&str) -> Option<String>;
+
 impl Translation {
     /// The English this repo ships.
     ///
@@ -126,26 +176,71 @@ impl Translation {
     ///
     /// Fails as [`Self::parse`] does.
     pub fn english() -> Result<Self, Error> {
-        Self::parse(ENGLISH)
+        Ok(Self {
+            untranslated: Vec::new(),
+            ..Self::parse(ENGLISH)?
+        })
     }
 
-    /// Reads the text of a `translation.json`.
+    /// Reads the folder a translator fills. Without a `translation.json` in it, or without the
+    /// folder, every text is the English this repo ships.
     ///
     /// # Errors
     ///
-    /// Fails when the JSON does not parse, has a field or token this crate doesn't know, or
-    /// repeats an ID.
+    /// Fails when `translation.json` can't be read, and as [`Self::parse`] does.
+    pub fn load(folder: &Path) -> Result<Self, Error> {
+        let path = folder.join("translation.json");
+        let mut translation = match fs::read_to_string(&path) {
+            Ok(json) => Self::parse(&json)?,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Self::english()?,
+            Err(source) => return Err(Error::Read { path, source }),
+        };
+        let seen = folder.join("Seen.txt");
+        if seen.is_file() {
+            translation.seen = Some(seen);
+            // The translated script sets these labels itself.
+            let labels = format!("{}.", translation.save_labels.group);
+            translation
+                .untranslated
+                .retain(|entry| !entry.starts_with(&labels));
+        }
+        Ok(translation)
+    }
+
+    /// Reads the text of a `translation.json`. Entries that are blank or missing keep the English.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the JSON does not parse, repeats an ID, or has an ID or token this crate doesn't
+    /// know, and when a text has a raw control code.
     pub fn parse(json: &str) -> Result<Self, Error> {
+        let english: File = serde_json::from_str(ENGLISH)?;
         let file: File = serde_json::from_str(json)?;
-        convert("dates.label", &file.dates.label, tokens::date)?;
+        let mut merge = Merge {
+            untranslated: Vec::new(),
+        };
+        let none = tokens::none;
+        let image = |token: &str| Some(tokens::image(token));
         Ok(Self {
             language: file.language,
-            system: Texts::convert("system".to_owned(), file.system, tokens::system)?,
-            dates: file.dates,
-            lines: lines(file.lines)?,
-            credits: Texts::convert("credits".to_owned(), file.credits, tokens::credits)?,
-            images: groups("images", file.images)?,
-            manual: groups("manual", file.manual)?,
+            seen: None,
+            characters: characters(file.characters)?,
+            system: merge.texts("system", english.system, file.system, tokens::system)?,
+            dates: merge.dates(english.dates, file.dates)?,
+            save_labels: merge.texts("save_labels", english.save_labels, file.save_labels, none)?,
+            speakers: merge.texts("speakers", english.speakers, file.speakers, none)?,
+            lines: lines(&merge.texts("lines", english.lines, file.lines, tokens::story)?)?,
+            glossary: merge.groups("glossary", english.glossary, file.glossary, none)?,
+            opening_cards: merge.texts(
+                "opening_cards",
+                english.opening_cards,
+                file.opening_cards,
+                none,
+            )?,
+            images: merge.groups("images", english.images, file.images, image)?,
+            manual: merge.groups("manual", english.manual, file.manual, image)?,
+            credits: merge.texts("credits", english.credits, file.credits, none)?,
+            untranslated: merge.untranslated,
         })
     }
 
@@ -172,6 +267,18 @@ impl Translation {
             .ok_or_else(|| Error::Missing(format!("manual.{id}")))
     }
 
+    /// The `term` and `text` of a glossary entry, by the number the Dangopedia page shows. Blank
+    /// ones are Steam's.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file has no such entry.
+    pub fn glossary_entry(&self, number: i32) -> Result<&Texts, Error> {
+        self.glossary
+            .get(&number.to_string())
+            .ok_or_else(|| Error::Missing(format!("glossary.{number}")))
+    }
+
     /// The names of every image and manual text, such as `images.config_text.font`.
     pub fn drawn_texts(&self) -> impl Iterator<Item = String> {
         self.images
@@ -182,19 +289,6 @@ impl Translation {
 }
 
 impl Texts {
-    fn convert(
-        group: String,
-        entries: Entries<String>,
-        token: fn(&str) -> Option<String>,
-    ) -> Result<Self, Error> {
-        let mut texts = BTreeMap::new();
-        for (id, text) in entries.0 {
-            let text = convert(&format!("{group}.{id}"), &text, token)?;
-            texts.insert(id, text);
-        }
-        Ok(Self { group, texts })
-    }
-
     /// The text called `id`.
     ///
     /// # Errors
@@ -205,6 +299,15 @@ impl Texts {
             .get(id)
             .map(String::as_str)
             .ok_or_else(|| Error::Missing(self.name(id)))
+    }
+
+    /// The text called `id` of a group that is Steam's text, or `None` when it stays Steam's.
+    #[must_use]
+    pub fn own(&self, id: &str) -> Option<&str> {
+        self.texts
+            .get(id)
+            .map(String::as_str)
+            .filter(|text| !text.is_empty())
     }
 
     /// Where the text called `id` sits in the file, for error messages.
@@ -231,75 +334,136 @@ impl Dates {
     }
 }
 
-fn convert(entry: &str, text: &str, token: fn(&str) -> Option<String>) -> Result<String, Error> {
-    tokens::convert(text, token).map_err(|token| Error::UnknownToken {
-        entry: entry.to_owned(),
-        token: token.to_owned(),
-    })
+/// Lays a translator's texts over the English ones, and converts them.
+struct Merge {
+    /// The entries that stay in English.
+    untranslated: Vec<String>,
 }
 
-fn groups(
-    section: &str,
-    groups: Entries<Entries<String>>,
-) -> Result<BTreeMap<String, Texts>, Error> {
-    let mut converted = BTreeMap::new();
-    for (id, entries) in groups.0 {
-        let texts = Texts::convert(format!("{section}.{id}"), entries, |token| {
-            Some(tokens::image(token))
-        })?;
-        converted.insert(id, texts);
-    }
-    Ok(converted)
-}
-
-fn lines(entries: Entries<String>) -> Result<BTreeMap<(u32, u32), String>, Error> {
-    let mut lines = BTreeMap::new();
-    for (id, text) in entries.0 {
-        let entry = format!("lines.{id}");
-        let Some(message) = message(&id) else {
-            return Err(Error::LineId(entry));
+impl Merge {
+    fn text(
+        &mut self,
+        entry: String,
+        english: String,
+        given: Option<String>,
+        token: Token,
+    ) -> Result<String, Error> {
+        let text = if let Some(given) = given.filter(|text| !text.trim().is_empty()) {
+            given
+        } else {
+            self.untranslated.push(entry.clone());
+            english
         };
-        if text.is_empty() {
-            return Err(Error::EmptyLine(entry));
+        if text.contains(|ch: char| ch == '\\' || ch.is_control()) {
+            return Err(Error::RawCode(entry));
         }
-        let text = convert(&entry, &text, tokens::story)?;
-        if lines.insert(message, text).is_some() {
-            return Err(Error::DuplicateLine(entry));
+        tokens::convert(&text, token).map_err(|token| Error::UnknownToken {
+            entry,
+            token: token.to_owned(),
+        })
+    }
+
+    fn texts(
+        &mut self,
+        group: &str,
+        english: Entries<String>,
+        mut given: Entries<String>,
+        token: Token,
+    ) -> Result<Texts, Error> {
+        let mut texts = Texts {
+            group: group.to_owned(),
+            texts: BTreeMap::new(),
+        };
+        for (id, english) in english.0 {
+            let text = self.text(texts.name(&id), english, given.0.remove(&id), token)?;
+            texts.texts.insert(id, text);
         }
+        given
+            .0
+            .into_keys()
+            .next()
+            .map_or(Ok(()), |id| Err(Error::Unknown(texts.name(&id))))?;
+        Ok(texts)
+    }
+
+    fn groups(
+        &mut self,
+        section: &str,
+        english: Entries<Entries<String>>,
+        mut given: Entries<Entries<String>>,
+        token: Token,
+    ) -> Result<BTreeMap<String, Texts>, Error> {
+        let mut groups = BTreeMap::new();
+        for (id, english) in english.0 {
+            let given = given.0.remove(&id).unwrap_or_default();
+            let texts = self.texts(&format!("{section}.{id}"), english, given, token)?;
+            groups.insert(id, texts);
+        }
+        given.0.into_keys().next().map_or(Ok(groups), |id| {
+            Err(Error::Unknown(format!("{section}.{id}")))
+        })
+    }
+
+    fn dates(&mut self, english: DatesFile, given: DatesFile) -> Result<Dates, Error> {
+        let months = (1..)
+            .zip(english.months.into_iter().zip(given.months))
+            .map(|(number, (english, given))| {
+                let entry = format!("dates.months.{number}");
+                self.text(entry, english, Some(given), tokens::none)
+            })
+            .collect::<Result<_, _>>()?;
+        let weekdays = self.texts(
+            "dates.weekdays",
+            english.weekdays,
+            given.weekdays,
+            tokens::none,
+        )?;
+        let label = self.text(
+            "dates.label".to_owned(),
+            english.label,
+            Some(given.label),
+            tokens::date,
+        )?;
+        Ok(Dates {
+            months,
+            weekdays,
+            label,
+        })
+    }
+}
+
+fn characters(entries: Entries<String>) -> Result<BTreeMap<char, char>, Error> {
+    let single = |text: &str| {
+        let mut chars = text.chars();
+        chars.next().filter(|_| chars.next().is_none())
+    };
+    entries
+        .0
+        .into_iter()
+        .map(|(stored, shown)| {
+            single(&stored)
+                .zip(single(&shown))
+                .ok_or_else(|| Error::Character(format!("characters.{stored}")))
+        })
+        .collect()
+}
+
+fn lines(texts: &Texts) -> Result<BTreeMap<(u32, u32), String>, Error> {
+    let message = |id: &str| -> Option<(u32, u32)> {
+        let (script, message) = id.split_once(':')?;
+        Some((u32::from_str_radix(script, 16).ok()?, message.parse().ok()?))
+    };
+    let mut lines = BTreeMap::new();
+    for (id, text) in &texts.texts {
+        let message = message(id).ok_or_else(|| Error::LineId(texts.name(id)))?;
+        lines.insert(message, text.clone());
     }
     Ok(lines)
-}
-
-fn message(id: &str) -> Option<(u32, u32)> {
-    let (script, message) = id.split_once(':')?;
-    Some((u32::from_str_radix(script, 16).ok()?, message.parse().ok()?))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// A file with one text per section, `lines` and `system` as given.
-    fn parse(lines: &str, system: &str) -> Result<Translation, Error> {
-        Translation::parse(&format!(
-            r#"{{
-                "language": "Test",
-                "system": {{{system}}},
-                "dates": {{
-                    "months": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
-                    "weekdays": {{
-                        "monday": "Mo", "tuesday": "Tu", "wednesday": "We", "thursday": "Th",
-                        "friday": "Fr", "saturday": "Sa", "sunday": "Su"
-                    }},
-                    "label": "{{weekday}} {{day}}/{{month}}"
-                }},
-                "lines": {{{lines}}},
-                "images": {{"sign": {{"open": "{{big}}Open{{}}{{break}}{{@L}}"}}}},
-                "manual": {{"page_007": {{"title": "Seven"}}}},
-                "credits": {{"cast": "CAST"}}
-            }}"#
-        ))
-    }
 
     #[test]
     fn the_shipped_file_parses() {
@@ -307,71 +471,144 @@ mod tests {
         assert_eq!(english.language, "English");
         assert_eq!(english.dates.label("April", 14, "Mon."), "April 14 (Mon.)");
         assert_eq!(english.lines[&(0x0658_EF23, 58)], r"\s156*WHACK*!!");
+        assert_eq!(english.untranslated, [""; 0]);
+    }
+
+    /// The repo holds none of Steam's text, so these sections ship blank.
+    #[test]
+    fn the_shipped_file_leaves_steams_text_blank() {
+        let english = Translation::english().unwrap();
+        let steam = [
+            &english.save_labels,
+            &english.speakers,
+            &english.opening_cards,
+        ];
+        for texts in steam.into_iter().chain(english.glossary.values()) {
+            for id in texts.ids() {
+                assert_eq!(texts.own(id), None, "{}", texts.name(id));
+            }
+        }
     }
 
     #[test]
-    fn each_section_converts_its_tokens() {
-        let translation = parse(
-            r#""f543ae7:12": "{center}Hi, {given_name}.{click}{break}{surname}?""#,
-            r#""stop": "{center}Stop{break}now""#,
+    fn a_translation_replaces_what_it_fills_in_and_keeps_the_rest_english() {
+        let translation = Translation::parse(
+            r#"{
+                "language": "Español",
+                "characters": {"｢": "é"},
+                "system": {"yes": "Sí", "no": "", "save_prompt": "{center}¿Guardar?{break}Sí"},
+                "dates": {
+                    "months": ["enero", "", "", "", "", "", "", "", "", "", "", ""],
+                    "weekdays": {"monday": "lun."},
+                    "label": "{day} de {month} ({weekday})"
+                },
+                "lines": {"d692f0d:78": "{center}¡Hola, {given_name}!{click}{break}{surname}"},
+                "speakers": {"Nagisa": "La pequeña Nagisa"},
+                "glossary": {"7": {"term": "Guiso", "text": " "}},
+                "images": {"violin_note": {"message": "{note-mark}♪{break}{@L}{}"}}
+            }"#,
         )
         .unwrap();
+        assert_eq!(translation.language, "Español");
+        assert_eq!(translation.characters[&'｢'], 'é');
+        let system = |id| translation.system.get(id).unwrap();
+        assert_eq!(system("yes"), "Sí");
+        assert_eq!(system("no"), "No");
+        assert_eq!(system("save_prompt"), r"\c¿Guardar?\nSí");
+        let dates = &translation.dates;
+        assert_eq!(dates.months[..2], ["enero", "February"]);
+        assert_eq!(dates.weekdays.get("monday").unwrap(), "lun.");
+        assert_eq!(dates.label("enero", 3, "lun."), "3 de enero (lun.)");
         assert_eq!(
-            translation.lines[&(0x0F54_3AE7, 12)],
-            r"\cHi, ＊Ｂ.\f\N＊Ａ?"
+            translation.lines[&(0x0D69_2F0D, 78)],
+            r"\c¡Hola, ＊Ｂ!\f\N＊Ａ"
         );
-        assert_eq!(translation.system.get("stop").unwrap(), r"\cStop\nnow");
-        let sign = translation.image("sign").unwrap();
-        assert_eq!(sign.get("open").unwrap(), r"{big}Open{}\n{@L}");
-        let page = translation.manual_page(7).unwrap();
-        assert_eq!(page.get("title").unwrap(), "Seven");
-        assert_eq!(translation.dates.label("4", 14, "Mo"), "Mo 14/4");
+        assert_eq!(
+            translation.speakers.own("Nagisa"),
+            Some("La pequeña Nagisa")
+        );
+        assert_eq!(translation.speakers.own("Fuko"), None);
+        let entry = translation.glossary_entry(7).unwrap();
+        assert_eq!(
+            (entry.own("term"), entry.own("text")),
+            (Some("Guiso"), None)
+        );
+        let note = translation.image("violin_note").unwrap();
+        assert_eq!(note.get("message").unwrap(), r"{note-mark}♪\n{@L}{}");
+        assert_eq!(note.get("dedication").unwrap(), "From all of us, to Kotomi");
+
+        let untranslated = |entry: &str| translation.untranslated.iter().any(|id| id == entry);
+        for entry in [
+            "system.no",
+            "dates.months.2",
+            "speakers.Fuko",
+            "glossary.7.text",
+            "save_labels.prologue",
+            "images.violin_note.dedication",
+            "manual.page_001.title",
+        ] {
+            assert!(untranslated(entry), "{entry}");
+        }
+        for entry in ["system.yes", "dates.months.1", "glossary.7.term"] {
+            assert!(!untranslated(entry), "{entry}");
+        }
     }
 
     #[test]
     fn errors_name_the_entry() {
-        let message = |lines, system| parse(lines, system).unwrap_err().to_string();
+        let message = |sections: &str| {
+            Translation::parse(&format!(r#"{{"language": "Test", {sections}}}"#))
+                .unwrap_err()
+                .to_string()
+        };
         assert_eq!(
-            message("", r#""stop": "Stop{click}""#),
+            message(r#""system": {"stop": "Stop{click}"}"#),
             "translation.json: system.stop has the unknown token {click}"
         );
         assert_eq!(
-            message(r#""a:1": "x""#, r#""stop": "Stop{break""#),
+            message(r#""system": {"stop": "Stop{break"}"#),
             "translation.json: system.stop has the unknown token {break"
         );
         assert_eq!(
-            message(r#""a:1": "{huge}x""#, ""),
-            "translation.json: lines.a:1 has the unknown token {huge}"
+            message(r#""lines": {"b11baa2:30": "{huge}x"}"#),
+            "translation.json: lines.b11baa2:30 has the unknown token {huge}"
         );
+        for (sections, entry) in [
+            (r#""system": {"stopp": "x"}"#, "system.stopp"),
+            (r#""lines": {"b11baa2:31": "x"}"#, "lines.b11baa2:31"),
+            (r#""speakers": {"Nagissa": "x"}"#, "speakers.Nagissa"),
+            (r#""glossary": {"96": {"term": "x"}}"#, "glossary.96"),
+            (r#""glossary": {"1": {"title": "x"}}"#, "glossary.1.title"),
+            (r#""images": {"config": {}}"#, "images.config"),
+            (
+                r#""dates": {"weekdays": {"mon": "x"}}"#,
+                "dates.weekdays.mon",
+            ),
+        ] {
+            assert_eq!(
+                message(sections),
+                format!("translation.json: {entry} is no text of this patch. Check its spelling")
+            );
+        }
+        for sections in [
+            r#""system": {"stop": "Stop\\nnow"}"#,
+            r#""system": {"stop": "Stop\nnow"}"#,
+        ] {
+            assert!(
+                message(sections).starts_with(
+                    "translation.json: system.stop has a backslash or control character. Write a \
+                     line break as {break}"
+                ),
+                "{sections}"
+            );
+        }
         assert_eq!(
-            message(r#""a-1": "x""#, ""),
-            "translation.json: lines.a-1 isn't named <script ID in hex>:<message ID>"
+            message(r#""characters": {"｢": "ee"}"#),
+            "translation.json: characters.｢ must be one character, and so must what it stands for"
         );
-        assert_eq!(
-            message(r#""a:1": """#, ""),
-            "translation.json: lines.a:1 is empty"
+        assert!(
+            message(r#""system": {"stop": "x", "stop": "y"}"#).contains("`stop` appears twice")
         );
-        assert_eq!(
-            message(r#""a:1": "x", "0a:1": "y""#, ""),
-            "translation.json: lines.a:1 names the same message as another line"
-        );
-        assert!(message("", r#""stop": "x", "stop": "y""#).contains("`stop` appears twice"));
-
-        let translation = parse("", "").unwrap();
-        let missing = [
-            translation.system.get("go").map(drop),
-            translation.image("door").map(drop),
-            translation.manual_page(8).map(drop),
-            translation.image("sign").unwrap().get("shut").map(drop),
-        ];
-        assert_eq!(
-            missing.map(|result| result.unwrap_err().to_string()),
-            [
-                "translation.json has no system.go",
-                "translation.json has no images.door",
-                "translation.json has no manual.page_008",
-                "translation.json has no images.sign.shut",
-            ]
-        );
+        assert!(message(r#""sistem": {}"#).contains("unknown field `sistem`"));
     }
 }

@@ -319,8 +319,13 @@ fn hints(page: &mut Rgba, icons: &[Icon], translation: &Translation) -> Result<(
         top: false,
         rotate: 0.0,
     };
-    let layer = text::draw(texts.get(HINTS_TEXT)?, &used, icons, options, HINTS)
-        .map_err(|_| layout("the button hints don't fit the bottom bar"))?;
+    let layer =
+        text::draw(texts.get(HINTS_TEXT)?, &used, icons, options, HINTS).map_err(|source| {
+            Error::Text {
+                text: texts.name(HINTS_TEXT),
+                source,
+            }
+        })?;
     composite(page, &layer, 0.0, HINTS);
     Ok(())
 }

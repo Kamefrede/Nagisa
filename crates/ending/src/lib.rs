@@ -45,7 +45,9 @@ pub enum Error {
     Layout { id: u32, reason: &'static str },
     #[error("the credits don't fit the staff-roll sheets at any line pitch")]
     TooLong,
-    #[error("{roll}: {text:?} runs past the edge of its image")]
+    #[error("{text}: the font has no {ch:?}")]
+    MissingGlyph { text: String, ch: char },
+    #[error("credits: {text:?} runs past the edge of the image {roll}. Shorten it")]
     Overflow { roll: &'static str, text: String },
     #[error("{}: {source}", path.display())]
     Io {

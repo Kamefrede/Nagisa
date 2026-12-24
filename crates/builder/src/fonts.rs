@@ -1,14 +1,16 @@
-//! The English message font: Literata drawn into the four font slots and `merged.pro`.
+//! The message font: Literata drawn into the four font slots and `merged.pro`.
 //!
 //! The player picks one of four 32 px fonts in Config, and every message uses that slot. Each
-//! slot gets the same English glyphs, so the choice no longer changes the Latin text. The engine
+//! slot gets the same Latin glyphs, so the choice no longer changes the Latin text. The engine
 //! draws with the slot's `.pro` and measures lines with `merged.pro`
 //! (`docs/technical.md#word-wrap`), so `merged.pro` takes the widest pen step of the four slots.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use font::{Fnt, Metrics, Pro, Rasteriser, Shadow, charmap};
+use font::{Fnt, Metrics, Pro, Rasteriser, Shadow};
+
+use crate::charset::Charset;
 
 /// Literata, SIL Open Font License 1.1 (`fonts/OFL.txt`), from `github.com/googlefonts/literata`.
 const LITERATA: &[u8] = include_bytes!("../fonts/Literata.ttf");
@@ -36,6 +38,14 @@ pub enum FontError {
     Font(#[from] font::Error),
     #[error("{ch:?} steps {step} px, more than merged.pro stores")]
     Step { ch: char, step: i32 },
+    #[error("{place} has {ch:?}, which the message font can't draw: {source}")]
+    Undrawable {
+        ch: char,
+        place: String,
+        source: font::Error,
+    },
+    #[error("{place} has {ch:?}, which the game's fonts lack")]
+    Lacking { ch: char, place: String },
 }
 
 /// The rebuilt font files.
@@ -46,26 +56,48 @@ pub struct Fonts {
     pub merged: Pro,
 }
 
-/// Draws the English characters into every font slot of the Vita's imgsys, with `shadow`.
+/// Draws the Latin characters of `charset` into every font slot of the Vita's imgsys, with
+/// `shadow`.
 ///
 /// # Errors
 ///
-/// Fails when imgsys does not read or a character does not fit a cell.
-pub fn build(vita: &Path, shadow: Shadow) -> Result<Fonts, FontError> {
+/// Fails when imgsys does not read, or the fonts can't show a character of `charset`.
+pub fn build(vita: &Path, shadow: Shadow, charset: &Charset) -> Result<Fonts, FontError> {
     let rasteriser = Rasteriser::new(LITERATA.to_vec(), EM, shadow)?;
+    let chars = charset.drawn();
+    for (ch, code, place) in charset.used() {
+        if chars.contains(&(ch, code)) {
+            rasteriser
+                .render(ch)
+                .map_err(|source| FontError::Undrawable {
+                    ch,
+                    place: place.to_owned(),
+                    source,
+                })?;
+        }
+    }
     let mut imgsys = tblpak::Archive::open(&vita.join("imgsys.tbl"))?;
     let mut files = BTreeMap::new();
     let mut pros = Vec::with_capacity(SLOTS.len());
     for (fnt_id, pro_id) in SLOTS {
         let mut fnt = Fnt::parse(&imgsys.read(fnt_id)?)?;
         let mut pro = Pro::parse(&imgsys.read(pro_id)?)?;
-        font::build(&mut fnt, &mut pro, &rasteriser)?;
+        if let Some((ch, _, place)) = charset
+            .used()
+            .find(|(_, code, _)| fnt.codes().binary_search(code).is_err())
+        {
+            return Err(FontError::Lacking {
+                ch,
+                place: place.to_owned(),
+            });
+        }
+        font::build(&mut fnt, &mut pro, &rasteriser, &chars)?;
         files.insert(fnt_id, fnt.to_bytes());
         files.insert(pro_id, pro.to_bytes());
         pros.push(pro);
     }
     let mut merged = Pro::parse(&imgsys.read(MERGED_PRO)?)?;
-    for &(ch, code) in charmap::CHARS {
+    for (ch, code) in chars {
         let step = pros
             .iter()
             .filter_map(|pro| pro.get(code))
@@ -125,6 +157,25 @@ mod tests {
                     "{ch:?} reaches row {bottom}"
                 );
             }
+        }
+    }
+
+    /// Literata's accented capitals reach above the cell, which would cut their accents off.
+    #[test]
+    fn accented_capitals_keep_their_accents_and_stand_on_the_baseline() {
+        let rasteriser = Rasteriser::new(LITERATA.to_vec(), EM, SHADOW).expect("Literata");
+        let rows = |ch| {
+            let (glyph, metrics) = rasteriser.render(ch).expect("draws");
+            assert_eq!(metrics.top, 0, "{ch:?}");
+            let inked: Vec<usize> = (0..32)
+                .filter(|row| glyph.fill[row * 32..][..32].iter().any(|&level| level > 3))
+                .collect();
+            (inked[0], inked[inked.len() - 1])
+        };
+        for (plain, accented) in [('E', 'É'), ('U', 'Ú'), ('A', 'Ấ')] {
+            let (plain, accented) = (rows(plain), rows(accented));
+            assert!(accented.0 < plain.0, "the accent sits above the letter");
+            assert_eq!(accented.1, plain.1, "both stand on the baseline");
         }
     }
 

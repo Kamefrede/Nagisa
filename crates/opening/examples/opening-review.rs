@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(out.join("steps"))?;
     let video = steam.join("mov").join("op00_kfx.wmv");
 
-    let names = opening::names(&steam)?;
+    let names = opening::names(&steam, &translation::Translation::english()?.opening_cards)?;
     println!("names: {names:?}");
     let mut capture = opening::Capture::new();
     let mut failure = None;

@@ -6,9 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
+use builder::charset::Charset;
 use builder::eboot::{EbootError, PAYLOAD, patch};
 use builder::names::clashes;
-use builder::{DANGOPEDIA, dango, fonts};
+use builder::{DANGOPEDIA, dango, fonts, strings};
 use reallive::Seen;
 use translation::Translation;
 
@@ -67,16 +68,17 @@ fn patches_the_retail_eboot() {
     let vita = PathBuf::from(vita);
     let dbs = fs::read(PathBuf::from(&steam).join(DANGOPEDIA)).expect("dangopedia.dbs");
     let entries = reallive::dangopedia(&dbs).expect("reads dangopedia.dbs");
-    let fonts = fonts::build(&vita, fonts::SHADOW).expect("builds the fonts");
+    let translation = Translation::english().expect("the shipped translation");
+    let mut charset = Charset::default();
+    let strings = strings::encode(&translation.system, &mut charset).expect("encodes the strings");
+    let entries = dango::encode(&entries, &translation, &mut charset).expect("encodes the entries");
+    let fonts = fonts::build(&vita, fonts::SHADOW, &charset).expect("builds the fonts");
     let unlocks = BTreeMap::from([(0, BTreeSet::from([1]))]);
     let dangopedia = dango::data(&entries, &unlocks, &fonts.merged).expect("builds the data");
 
     let self_file = fs::read(vita.join("eboot.bin")).expect("eboot.bin");
     let license = fs::read(license).expect("license");
-    let system = Translation::english()
-        .expect("the shipped translation")
-        .system;
-    let signed = patch(&self_file, &license, &clashes, &dangopedia, &system).expect("patches");
+    let signed = patch(&self_file, &license, &clashes, &dangopedia, &strings).expect("patches");
 
     let elf = eboot::decrypt(&signed, &[]).expect("a plain SELF needs no license");
     let original = eboot::decrypt(&self_file, &license).expect("decrypts");
@@ -136,7 +138,7 @@ fn patches_the_retail_eboot() {
         }
     }
     assert!(matches!(
-        patch(&signed, &[], &clashes, &dangopedia, &system),
+        patch(&signed, &[], &clashes, &dangopedia, &strings),
         Err(EbootError::PayloadBase(_))
     ));
     if let Some(out) = env::var_os("CLANNADVITA_EBOOT_OUT").map(PathBuf::from) {

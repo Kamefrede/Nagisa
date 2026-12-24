@@ -21,10 +21,11 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
 
 use psb::{Instruction, Script};
-use reallive::{Item, Seen, Segment};
+use reallive::{Item, Segment};
 
 use super::cues::{self, Cues};
 use super::labels::Titles;
+use super::translated::{self, StructureError};
 
 /// Ends a choice: `F1[id] 'option' #n ... #count #1 #var 1F`.
 const CHOICE_END: u8 = 0x1F;
@@ -73,9 +74,14 @@ pub struct SteamRef {
 }
 
 /// The Steam release's lines and choices, indexed by voice, and its `title()` calls.
+///
+/// Everything is matched on Steam's own English, which the cues are tuned to. The text to show
+/// may come from a translated copy of the script, where it sits in the same place.
 #[derive(Debug)]
 pub struct Steam {
     scenes: BTreeMap<u16, Vec<Item>>,
+    /// The scenes of the translated script.
+    translated: Option<BTreeMap<u16, Vec<Item>>>,
     titles: Titles,
     voices: HashMap<u32, Vec<SteamRef>>,
     /// Speaker names as (Japanese, English), without one-character Japanese names, which occur
@@ -84,37 +90,47 @@ pub struct Steam {
 }
 
 impl Steam {
-    /// Reads every scene of `Seen.txt`. `names` holds `Gameexe.ini`'s (Japanese, English)
-    /// speaker names, from [`reallive::names`].
+    /// Indexes the scenes and titles of Steam's `Seen.txt`. `names` holds `Gameexe.ini`'s
+    /// (Japanese, English) speaker names, from [`reallive::names`].
+    #[must_use]
+    pub fn new(
+        scenes: BTreeMap<u16, Vec<Item>>,
+        titles: Titles,
+        mut names: Vec<(String, String)>,
+    ) -> Self {
+        names.retain(|(japanese, _)| japanese.chars().nth(1).is_some());
+        let mut voices: HashMap<u32, Vec<SteamRef>> = HashMap::new();
+        for (&scene, items) in &scenes {
+            for (item, line) in items.iter().enumerate() {
+                if let Item::Line(reallive::Line { koe: Some(koe), .. }) = line {
+                    let at = SteamRef { scene, item };
+                    voices.entry(*koe).or_default().push(at);
+                }
+            }
+        }
+        Self {
+            scenes,
+            translated: None,
+            titles,
+            voices,
+            names,
+        }
+    }
+
+    /// Shows the text and titles of a translated copy of the script.
     ///
     /// # Errors
     ///
-    /// Fails when a scene does not decompress or walk.
-    pub fn new(seen: &Seen, mut names: Vec<(String, String)>) -> Result<Self, reallive::Error> {
-        names.retain(|(japanese, _)| japanese.chars().nth(1).is_some());
-        let mut scenes = BTreeMap::new();
-        let mut voices: HashMap<u32, Vec<SteamRef>> = HashMap::new();
-        for number in seen.scene_numbers() {
-            let Some(scene) = seen.scene(number)? else {
-                continue;
-            };
-            let items = scene.items()?;
-            for (item, line) in items.iter().enumerate() {
-                if let Item::Line(reallive::Line { koe: Some(koe), .. }) = line {
-                    voices.entry(*koe).or_default().push(SteamRef {
-                        scene: number,
-                        item,
-                    });
-                }
-            }
-            scenes.insert(number, items);
-        }
-        Ok(Self {
-            scenes,
-            titles: Titles::new(seen)?,
-            voices,
-            names,
-        })
+    /// Fails when the copy has other lines than Steam's script.
+    pub fn translate(
+        &mut self,
+        scenes: BTreeMap<u16, Vec<Item>>,
+        titles: Titles,
+    ) -> Result<(), StructureError> {
+        translated::check((&self.scenes, &self.titles), (&scenes, &titles))?;
+        self.translated = Some(scenes);
+        self.titles = titles;
+        Ok(())
     }
 
     #[must_use]
@@ -122,10 +138,17 @@ impl Steam {
         &self.titles
     }
 
-    /// The item a reference points at.
+    /// The item a reference points at, in Steam's own English.
     #[must_use]
     pub fn item(&self, at: SteamRef) -> Option<&Item> {
         self.scenes.get(&at.scene)?.get(at.item)
+    }
+
+    /// The item to show for a reference: the translated one when there is one.
+    #[must_use]
+    pub fn shown(&self, at: SteamRef) -> Option<&Item> {
+        let scenes = self.translated.as_ref().unwrap_or(&self.scenes);
+        scenes.get(&at.scene)?.get(at.item)
     }
 
     pub fn scenes(&self) -> impl Iterator<Item = (u16, &[Item])> {
@@ -954,6 +977,103 @@ mod tests {
         }
         .run();
         assert_eq!(matches, [Some(0..1), Some(1..3), Some(3..4)]);
+    }
+
+    /// Two unvoiced Vita messages between voiced ones, over three Steam lines: only Steam's
+    /// English tells which line has no Vita message. The translation's punctuation points at the
+    /// wrong one.
+    #[test]
+    fn a_translation_is_taken_from_where_steams_english_aligns() {
+        let sjis = |text: &str| Instruction::Str(psb::SjisString::encode(text).expect("encodes"));
+        let message = |id: u32, voice: Option<&str>, text| {
+            let mut instructions = Vec::new();
+            if let Some(voice) = voice {
+                instructions.extend([
+                    Instruction::Int(0),
+                    sjis(voice),
+                    Instruction::Int(0),
+                    Instruction::Op(0x38),
+                ]);
+            }
+            let id_value = i32::try_from(id).expect("small");
+            instructions.extend([
+                Instruction::Message(id),
+                sjis(text),
+                sjis(""),
+                Instruction::Int(id_value),
+                Instruction::Int(1),
+                Instruction::Op(0x10),
+            ]);
+            instructions
+        };
+        let script = Script {
+            hash: 0,
+            read_flag_base: 0,
+            message_count: 4,
+            entry_points: [None; psb::ENTRY_POINTS],
+            timestamp: [0; 8],
+            instructions: [
+                message(0, Some("v/DA0010001"), "はじまり。"),
+                message(1, None, "…ほんとうに、そうなのか？"),
+                message(2, None, "いや、ちがう！"),
+                message(3, Some("v/DA0010002"), "おわり。"),
+            ]
+            .concat(),
+        };
+        let scene = |texts: [&str; 5]| -> BTreeMap<u16, Vec<Item>> {
+            let voices = [Some(100_010), None, None, None, Some(100_020)];
+            let items = texts.into_iter().zip(voices).map(|(text, koe)| {
+                Item::Line(reallive::Line {
+                    koe,
+                    speaker: None,
+                    segments: vec![Segment::Text(text.to_owned())],
+                })
+            });
+            BTreeMap::from([(1, items.collect())])
+        };
+        let english = scene([
+            "The start.",
+            "He looks at me.",
+            "...Is that really how it is?",
+            "No, it's not!",
+            "The end.",
+        ]);
+        let spanish = scene([
+            "El inicio.",
+            "...¿Me está mirando ahora?",
+            "¡No me digas que es así!",
+            "Pues no.",
+            "El final.",
+        ]);
+        let shown = |steam: &Steam| -> Vec<String> {
+            align_all(&[(1, script.clone())], steam)[0]
+                .1
+                .iter()
+                .map(|entry| match &entry.target {
+                    Target::Steam { lines, .. } => match steam.shown(lines[0]) {
+                        Some(Item::Line(line)) => line.plain_text(),
+                        _ => String::new(),
+                    },
+                    Target::Unmatched(_) => String::new(),
+                })
+                .collect()
+        };
+        let mut steam = Steam::new(english, Titles::default(), Vec::new());
+        steam
+            .translate(spanish.clone(), Titles::default())
+            .expect("the same structure");
+        let right = [
+            "El inicio.",
+            "¡No me digas que es así!",
+            "Pues no.",
+            "El final.",
+        ];
+        assert_eq!(shown(&steam), right);
+        assert_ne!(
+            shown(&Steam::new(spanish, Titles::default(), Vec::new())),
+            right,
+            "the translation alone would align the same, so this test proves nothing"
+        );
     }
 
     #[test]

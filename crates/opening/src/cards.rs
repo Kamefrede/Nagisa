@@ -87,6 +87,8 @@ pub enum Align {
 
 #[derive(Debug, Clone, Copy)]
 pub struct Card {
+    /// The name's ID in the `opening_cards` section of `translation.json`.
+    pub id: &'static str,
     pub kanji: Kanji,
     /// The frames the band is modelled from, first and last.
     pub fit: (usize, usize),
@@ -110,6 +112,7 @@ const FURUKAWA: Kanji = Kanji {
 
 pub const CARDS: [Card; 8] = [
     Card {
+        id: "nagisa_furukawa",
         kanji: FURUKAWA,
         fit: (1286, 1360),
         layers: &[shot(105_637), ROMAJI],
@@ -121,6 +124,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Left,
     },
     Card {
+        id: "kyou_fujibayashi",
         kanji: Kanji {
             family: "藤林",
             given: "杏",
@@ -135,6 +139,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Right,
     },
     Card {
+        id: "kotomi_ichinose",
         kanji: Kanji {
             family: "一ノ瀬",
             given: "ことみ",
@@ -149,6 +154,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Left,
     },
     Card {
+        id: "fuko_ibuki",
         kanji: Kanji {
             family: "伊吹",
             given: "風子",
@@ -163,6 +169,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Left,
     },
     Card {
+        id: "tomoyo_sakagami",
         kanji: Kanji {
             family: "坂上",
             given: "智代",
@@ -177,6 +184,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Right,
     },
     Card {
+        id: "yukine_miyazawa",
         kanji: Kanji {
             family: "宮沢",
             given: "有紀寧",
@@ -191,6 +199,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Left,
     },
     Card {
+        id: "ryou_fujibayashi",
         kanji: Kanji {
             family: "藤林",
             given: "椋",
@@ -205,6 +214,7 @@ pub const CARDS: [Card; 8] = [
         align: Align::Right,
     },
     Card {
+        id: "youhei_sunohara",
         kanji: Kanji {
             family: "春原",
             given: "陽平",

@@ -1,6 +1,7 @@
 //! Builds the patch's assets from the player's Vita game and Steam release.
 
 pub mod archive;
+pub mod charset;
 pub mod dango;
 pub mod eboot;
 pub mod fonts;
@@ -15,15 +16,16 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use charset::Charset;
 use dango::DangoError;
 use eboot::EbootError;
-use fonts::FontError;
+use fonts::{FontError, Fonts};
 use names::ClashError;
 use reallive::Seen;
 use split::{Split, SplitError};
-use strings::SPEAKER_JOINER;
-use text::TextError;
+use strings::{SPEAKER_JOINER, StringsError};
 use text::insert::Report;
+use text::{Inserted, TextError};
 use translation::Translation;
 use wrap::choice::ChoiceError;
 use wrap::plate::PlateError;
@@ -43,6 +45,8 @@ pub enum BuildError {
     #[error(transparent)]
     Eboot(#[from] EbootError),
     #[error(transparent)]
+    Strings(#[from] StringsError),
+    #[error(transparent)]
     Font(#[from] FontError),
     #[error(transparent)]
     Dango(#[from] DangoError),
@@ -55,7 +59,12 @@ pub enum BuildError {
     #[error(transparent)]
     Choice(#[from] ChoiceError),
     #[error(transparent)]
-    Plate(#[from] PlateError),
+    Label(#[from] PlateError),
+    #[error("{source}. Its speakers are {speakers:?}")]
+    Plate {
+        speakers: String,
+        source: PlateError,
+    },
     #[error("couldn't read {}: {source}", path.display())]
     Read { path: PathBuf, source: io::Error },
     #[error("couldn't write {}: {source}", path.display())]
@@ -73,19 +82,61 @@ pub struct Built {
     pub splits: Vec<Split>,
 }
 
-/// Builds the English text, fonts and game code, writing `eboot.bin` into `out`.
+/// Every text the game shows, in the codes of the font drawn for it.
+struct Written {
+    text: Inserted,
+    /// The bytes of each of [`strings::SYSTEM_STRINGS`].
+    strings: Vec<Vec<u8>>,
+    dangopedia: Vec<dango::Encoded>,
+    /// What the engine joins the speakers of a message with.
+    joiner: Vec<u8>,
+    charset: Charset,
+    fonts: Fonts,
+}
+
+/// Encodes every text, then draws the font that shows them.
+fn write_text(vita: &Path, steam: &Path, translation: &Translation) -> Result<Written, BuildError> {
+    let mut charset = Charset::default();
+    let mut text = text::insert_all(vita, steam, translation, &mut charset)?;
+    let strings = strings::encode(&translation.system, &mut charset)?;
+    let entries =
+        reallive::dangopedia(&read(steam.join(DANGOPEDIA))?).map_err(BuildError::Dangopedia)?;
+    let dangopedia = dango::encode(&entries, translation, &mut charset)?;
+    let joiner = charset
+        .encode(translation.system.get(SPEAKER_JOINER)?, &SPEAKER_JOINER)
+        .map_err(StringsError::from)?
+        .as_bytes()
+        .to_vec();
+    let fonts = fonts::build(vita, fonts::SHADOW, &charset)?;
+    text.fit_reveals(&fonts.merged)?;
+    Ok(Written {
+        text,
+        strings,
+        dangopedia,
+        joiner,
+        charset,
+        fonts,
+    })
+}
+
+fn read(path: PathBuf) -> Result<Vec<u8>, BuildError> {
+    fs::read(&path).map_err(|source| BuildError::Read { path, source })
+}
+
+/// Builds the text, fonts and game code, writing `eboot.bin` into `out`.
 ///
 /// The inputs are the decrypted Vita game `vita`, the Steam CLANNAD folder `steam` and the
-/// player's `NoNpDrm` license (`work.bin` or `.rif`). `translation` holds the text Steam lacks.
+/// player's `NoNpDrm` license (`work.bin` or `.rif`). `translation` holds the text that isn't
+/// Steam's.
 /// `out` is the rePatch folder's `PCSG00415`. The archive contents come back in
 /// [`Built::archives`].
 ///
 /// # Errors
 ///
-/// Fails when an input does not read, the license does not decrypt the eboot, a story message
-/// does not split into boxes that fit the message window, a choice does not fit the screen
-/// (`wrap::choice`), a speaker plate keeps Japanese or does not fit its tab or the save preview (`wrap::plate`), or
-/// an output does not write.
+/// Fails when an input does not read, the license does not decrypt the eboot, the font can't draw
+/// a text's characters, a story message does not split into boxes that fit the message window, a
+/// choice does not fit the screen (`wrap::choice`), a speaker plate keeps Japanese or does not fit
+/// its tab or the save preview (`wrap::plate`), or an output does not write.
 pub fn build(
     vita: &Path,
     steam: &Path,
@@ -93,33 +144,44 @@ pub fn build(
     translation: &Translation,
     out: &Path,
 ) -> Result<Built, BuildError> {
-    let read = |path: PathBuf| fs::read(&path).map_err(|source| BuildError::Read { path, source });
-    let fonts = fonts::build(vita, fonts::SHADOW)?;
-    let (mut scripts, text) = text::english(vita, steam, &fonts.merged, translation)?;
+    let Written {
+        text: Inserted {
+            mut scripts,
+            report,
+            ..
+        },
+        strings,
+        dangopedia,
+        joiner,
+        charset,
+        fonts,
+    } = write_text(vita, steam, translation)?;
     let splits = split::split(&mut scripts, &fonts.merged)?;
     let longest = vec![wrap::widest_letter(&fonts.merged); NAME_MAX];
     let longest_names = wrap::widest_names(&longest, &fonts.merged);
     for choice in wrap::choice::choices(&scripts, &fonts.merged, longest_names) {
         choice.check()?;
     }
-    let joiner = translation.system.get(SPEAKER_JOINER)?;
-    for plate in wrap::plate::plates(&scripts, joiner) {
-        plate.check(&fonts.merged, longest_names)?;
+    for plate in wrap::plate::plates(&scripts, &joiner) {
+        plate
+            .check(&fonts.merged, longest_names)
+            .map_err(|source| BuildError::Plate {
+                speakers: charset.decode(&plate.text),
+                source,
+            })?;
     }
-    wrap::plate::check_labels(&scripts, &fonts.merged)?;
+    wrap::plate::check_labels(&scripts, &fonts.merged, &charset)?;
     let encoded = text::encode(&scripts)?;
 
     let seen = Seen::new(read(steam.join("Seen.txt"))?).map_err(ClashError::from)?;
     let clashes = names::clashes(&seen)?;
-    let entries =
-        reallive::dangopedia(&read(steam.join(DANGOPEDIA))?).map_err(BuildError::Dangopedia)?;
-    let dangopedia = dango::data(&entries, &text.unlocks, &fonts.merged)?;
+    let dangopedia = dango::data(&dangopedia, &report.unlocks, &fonts.merged)?;
     let signed = eboot::patch(
         &read(vita.join("eboot.bin"))?,
         &read(license.to_owned())?,
         &clashes,
         &dangopedia,
-        &translation.system,
+        &strings,
     )?;
     let eboot_path = out.join("eboot.bin");
     fs::write(&eboot_path, signed).map_err(|source| BuildError::Write {
@@ -129,7 +191,7 @@ pub fn build(
 
     Ok(Built {
         archives: BTreeMap::from([(text::SCRIPTS, encoded), ("imgsys", fonts.files)]),
-        text,
+        text: report,
         splits,
     })
 }

@@ -4,12 +4,10 @@
 //! The payload is `payload/payload.bin`, built from `payload/*.c` with `VitaSDK` and committed,
 //! so building the patch needs no `VitaSDK`. See `payload/Makefile`.
 
-use eboot::{DecryptError, EditError, Elf, ElfError};
-use translation::Texts;
-
 use crate::NAME_MAX;
 use crate::names::{Clash, Clashes};
-use crate::strings::{Encoding, SYSTEM_STRINGS, SystemString};
+use crate::strings::SYSTEM_STRINGS;
+use eboot::{DecryptError, EditError, Elf, ElfError};
 
 /// The payload, linked for [`PAYLOAD_BASE`].
 pub const PAYLOAD: &[u8] = include_bytes!("../../../payload/payload.bin");
@@ -230,10 +228,6 @@ pub enum EbootError {
     ClashTooLong(String),
     #[error("the eboot has no string of {room} bytes at {address:#x}, unlike the retail version")]
     UnexpectedString { address: u32, room: usize },
-    #[error(transparent)]
-    Translation(#[from] translation::Error),
-    #[error("{0} has characters Shift-JIS lacks")]
-    Unencodable(String),
     #[error("nothing references the string at {0:#x}, so it can't move")]
     Unreferenced(u32),
 }
@@ -241,19 +235,19 @@ pub enum EbootError {
 /// Returns the signed eboot for `rePatch/PCSG00415/eboot.bin`.
 ///
 /// Decrypts the player's NPDRM `eboot.bin` with their `NoNpDrm` license, adds the payload and
-/// sets up English name entry, with `clashes` as the names it warns about, puts the eboot's
-/// own strings into the English of `system`, and adds the Dangopedia data (`dango::data`).
+/// sets up English name entry, with `clashes` as the names it warns about, replaces the eboot's
+/// own strings with `strings` (`strings::encode`), and adds the Dangopedia data (`dango::data`).
 ///
 /// # Errors
 ///
 /// Fails when the license does not decrypt the eboot, the eboot is not the retail version whose
-/// code the payload expects, `system` lacks a string, or the clash names don't fit their tables.
+/// code the payload expects, or the clash names don't fit their tables.
 pub fn patch(
     self_file: &[u8],
     license: &[u8],
     clashes: &Clashes,
     dangopedia: &[u8],
-    system: &Texts,
+    strings: &[Vec<u8>],
 ) -> Result<Vec<u8>, EbootError> {
     let mut elf = Elf::parse(&eboot::decrypt(self_file, license)?)?;
     let base = elf.append_to_text(PAYLOAD)?;
@@ -333,7 +327,7 @@ pub fn patch(
         MINOR_GIVEN_NAMES,
         MINOR_SLOTS,
     )?;
-    translate_strings(&mut elf, system)?;
+    replace_strings(&mut elf, strings)?;
     let data = elf.append_to_text(dangopedia)?;
     replace(
         &mut elf,
@@ -344,11 +338,11 @@ pub fn patch(
     Ok(elf.to_fself())
 }
 
-/// Writes [`SYSTEM_STRINGS`] in place where they fit. The rest go after the payload, with their
-/// references repointed.
-fn translate_strings(elf: &mut Elf, system: &Texts) -> Result<(), EbootError> {
+/// Writes the new text of each of [`SYSTEM_STRINGS`] in place where it fits. The rest go after
+/// the payload, with their references repointed.
+fn replace_strings(elf: &mut Elf, strings: &[Vec<u8>]) -> Result<(), EbootError> {
     let mut moved = Vec::new();
-    for string in SYSTEM_STRINGS {
+    for (string, text) in SYSTEM_STRINGS.iter().zip(strings) {
         let unexpected = EbootError::UnexpectedString {
             address: string.address,
             room: string.room,
@@ -360,7 +354,7 @@ fn translate_strings(elf: &mut Elf, system: &Texts) -> Result<(), EbootError> {
         if original_len == 0 || slot[original_len..].iter().any(|&byte| byte != 0) {
             return Err(unexpected);
         }
-        let mut bytes = encode(string, system)?;
+        let mut bytes = text.clone();
         bytes.push(0);
         if bytes.len() <= string.room {
             bytes.resize(string.room, 0);
@@ -381,16 +375,6 @@ fn translate_strings(elf: &mut Elf, system: &Texts) -> Result<(), EbootError> {
         at += u32::try_from(bytes.len()).map_err(|_| EditError::TooLarge)?;
     }
     Ok(())
-}
-
-fn encode(string: &SystemString, system: &Texts) -> Result<Vec<u8>, EbootError> {
-    let english = system.get(string.id)?;
-    match string.encoding {
-        Encoding::Utf8 => Ok(english.as_bytes().to_vec()),
-        Encoding::ShiftJis => psb::SjisString::encode(english)
-            .map(|encoded| encoded.as_bytes().to_vec())
-            .map_err(|_| EbootError::Unencodable(system.name(string.id))),
-    }
 }
 
 fn rewrite(elf: &mut Elf, rewrite: &Rewrite) -> Result<(), EbootError> {

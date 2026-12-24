@@ -3,7 +3,8 @@
 //! A Steam line is text with inline calls. Calls into scene 9820 print the protagonist's names,
 //! other characters' names and forms of address, and Dangopedia terms. The Vita substitutes the
 //! same names at run time from its own placeholders, so name calls become placeholders again:
-//! `＊Ａ` (surname), `＊Ｂ` (given name), `％Ｃ` and `％Ｄ`. A `％Ａ` in Steam's text is the same
+//! `＊Ａ` (surname), `＊Ｂ` (given name), `％Ｃ` and `％Ｄ`. A form of address adds one of the
+//! [`Honorifics`] to a name. A `％Ａ` in Steam's text is the same
 //! placeholder the Vita uses and stays as it is.
 //!
 //! Clicks inside a line (`spause`, and the `farcall(9050, 0)` Steam plays before an effect)
@@ -92,6 +93,13 @@ pub enum Sizing {
     Dropped,
 }
 
+/// What a form of address adds to the protagonist's name.
+#[derive(Debug, Clone, Copy)]
+pub struct Honorifics<'a> {
+    pub san: &'a str,
+    pub kun: &'a str,
+}
+
 /// The sizes the English shows at Steam's sized spots, in order, or the size of all of it.
 enum Plan {
     Default,
@@ -106,7 +114,7 @@ enum Plan {
 /// with `\N` where the Vita breaks lines without clicks, as the gamebook does, and with a click
 /// otherwise.
 #[must_use]
-pub fn message(lines: &[&Line], vita: &str) -> English {
+pub fn message(lines: &[&Line], vita: &str, honorifics: Honorifics<'_>) -> English {
     let join = if vita.contains(BREAK) && !vita.contains(CLICK) {
         BREAK
     } else {
@@ -130,7 +138,7 @@ pub fn message(lines: &[&Line], vita: &str) -> English {
             english.text.push_str(separator);
             english.text.push_str(join);
         }
-        push_line(&mut english, line, vita, spots.as_mut());
+        push_line(&mut english, line, vita, honorifics, spots.as_mut());
     }
     mark_terms(&mut english);
     english
@@ -170,6 +178,7 @@ fn push_line(
     english: &mut English,
     line: &Line,
     vita: &str,
+    honorifics: Honorifics<'_>,
     mut spots: Option<&mut std::vec::IntoIter<u32>>,
 ) {
     for segment in &line.segments {
@@ -191,7 +200,9 @@ fn push_line(
                     push_size(&mut english.text, percent);
                 }
             }
-            Segment::Call { scene, entry, args } => push_call(english, *scene, *entry, args, vita),
+            Segment::Call { scene, entry, args } => {
+                push_call(english, (*scene, *entry), args, vita, honorifics);
+            }
         }
     }
     while let Some(trimmed) = english.text.strip_suffix(CLICK) {
@@ -265,7 +276,13 @@ fn sized_runs(vita: &str) -> Vec<(Option<u32>, usize)> {
     runs
 }
 
-fn push_call(english: &mut English, scene: i32, entry: i32, args: &[Arg], vita: &str) {
+fn push_call(
+    english: &mut English,
+    (scene, entry): (i32, i32),
+    args: &[Arg],
+    vita: &str,
+    Honorifics { san, kun }: Honorifics<'_>,
+) {
     if scene == CLICK_SCENE && entry == 0 {
         english.text.push_str(CLICK);
         return;
@@ -280,19 +297,19 @@ fn push_call(english: &mut English, scene: i32, entry: i32, args: &[Arg], vita: 
         (NAME_D, _) => english.text.push_str("％Ｄ"),
         (HEROINE_ADDRESS, _) => {
             let address = if vita.contains("＊Ｂくん") {
-                "＊Ｂ-kun"
+                ["＊Ｂ", kun]
             } else {
-                "＊Ａ-san"
+                ["＊Ａ", san]
             };
-            english.text.push_str(address);
+            english.text.extend(address);
         }
         (SANAE_ADDRESS, _) => {
-            let address = if vita.contains("＊Ｂさん") {
-                "＊Ｂ-san"
+            let name = if vita.contains("＊Ｂさん") {
+                "＊Ｂ"
             } else {
-                "＊Ａ-san"
+                "＊Ａ"
             };
-            english.text.push_str(address);
+            english.text.extend([name, san]);
         }
         (TERM, [Arg::Str(term)]) => {
             let start = english.text.len();
@@ -314,6 +331,14 @@ fn push_call(english: &mut English, scene: i32, entry: i32, args: &[Arg], vita: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn message(lines: &[&Line], vita: &str) -> English {
+        let honorifics = Honorifics {
+            san: "-san",
+            kun: "-kun",
+        };
+        super::message(lines, vita, honorifics)
+    }
 
     fn call(scene: i32, entry: i32, args: Vec<Arg>) -> Segment {
         Segment::Call { scene, entry, args }
@@ -352,6 +377,13 @@ mod tests {
         assert_eq!(message(&[&line], "「＊Ｂくん…」").text, "＊Ｂ-kun...");
         let sanae = self::line(vec![call(NAME_SCENE, SANAE_ADDRESS, vec![])]);
         assert_eq!(message(&[&sanae], "「＊Ｂさん」").text, "＊Ｂ-san");
+        let honorifics = Honorifics {
+            san: ", señor",
+            kun: "",
+        };
+        let address = |vita| super::message(&[&line], vita, honorifics).text;
+        assert_eq!(address("「＊Ａさん…」"), "＊Ａ, señor...");
+        assert_eq!(address("「＊Ｂくん…」"), "＊Ｂ...");
     }
 
     #[test]

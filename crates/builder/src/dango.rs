@@ -1,5 +1,5 @@
 //! The Dangopedia data the payload's page shows (`payload/page.c`), built from the player's
-//! `dangopedia.dbs`.
+//! `dangopedia.dbs` and the `glossary` section of `translation.json`.
 //!
 //! Each entry carries its title in lines that fit the entry panel, its list row, its body in
 //! lines that fit the entry panel, and its read flags: the entry is unlocked once any of them is
@@ -13,8 +13,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use font::Pro;
-use psb::SjisString;
 use reallive::Entry;
+use translation::Translation;
+
+use crate::charset::{Charset, CharsetError};
 
 /// The term marks carry an entry ID in a byte (`payload/dango.c`).
 const ENTRIES_MAX: usize = 256;
@@ -46,14 +48,54 @@ pub enum DangoError {
     TooMany(usize),
     #[error("dangopedia.dbs has no entry {0}, so its IDs are not 0 to the entry count")]
     Gap(usize),
-    #[error("Dangopedia entry {0} has characters Shift-JIS lacks, or a backslash")]
-    Unencodable(i32),
-    #[error("Dangopedia entry {0}'s title needs more than {TITLE_LINES_MAX} lines")]
+    #[error(transparent)]
+    Translation(#[from] translation::Error),
+    #[error(transparent)]
+    Charset(#[from] CharsetError),
+    #[error("glossary.{0}.term needs more than {TITLE_LINES_MAX} lines, or has a too wide word")]
     WideTitle(i32),
-    #[error("Dangopedia entry {0} has a word wider than the entry panel")]
+    #[error("glossary.{0}.text has a word wider than the entry panel")]
     WideWord(i32),
     #[error("the Dangopedia data is larger than 4 GiB")]
     TooLarge,
+}
+
+/// One entry's text in the game's codes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Encoded {
+    /// The number a term mark carries, from 0. The page shows it from 1.
+    pub id: i32,
+    pub term: Vec<u8>,
+    pub text: Vec<u8>,
+}
+
+/// Encodes Steam's `entries`, each with the term and text `translation` gives it, if any.
+///
+/// # Errors
+///
+/// Fails when `translation` has no place for an entry, or a text does not encode.
+pub fn encode(
+    entries: &[Entry],
+    translation: &Translation,
+    charset: &mut Charset,
+) -> Result<Vec<Encoded>, DangoError> {
+    entries
+        .iter()
+        .map(|entry| {
+            let own = translation.glossary_entry(entry.id + 1)?;
+            let mut encode = |id: &str, steam: &str| {
+                let text = own.own(id).unwrap_or(steam);
+                charset
+                    .encode(text, &own.name(id))
+                    .map(|encoded| encoded.as_bytes().to_vec())
+            };
+            Ok(Encoded {
+                id: entry.id,
+                term: encode("term", &entry.term)?,
+                text: encode("text", &entry.description)?,
+            })
+        })
+        .collect()
 }
 
 /// One entry's strings, as the page shows them.
@@ -69,18 +111,17 @@ struct Shown {
 ///
 /// # Errors
 ///
-/// Fails when the entry IDs are not 0 to the entry count, an entry does not encode in
-/// Shift-JIS, a title needs more than [`TITLE_LINES_MAX`] lines, or a word is wider than the
-/// entry panel.
+/// Fails when the entry IDs are not 0 to the entry count, a title needs more than
+/// [`TITLE_LINES_MAX`] lines, or a word is wider than the entry panel.
 pub fn data(
-    entries: &[Entry],
+    entries: &[Encoded],
     unlocks: &BTreeMap<i32, BTreeSet<u32>>,
     pro: &Pro,
 ) -> Result<Vec<u8>, DangoError> {
     if entries.len() > ENTRIES_MAX {
         return Err(DangoError::TooMany(entries.len()));
     }
-    let by_id: BTreeMap<i32, &Entry> = entries.iter().map(|entry| (entry.id, entry)).collect();
+    let by_id: BTreeMap<i32, &Encoded> = entries.iter().map(|entry| (entry.id, entry)).collect();
     let mut records = Vec::with_capacity(entries.len() * RECORD_LEN);
     let mut tail = Tail {
         start: 4 + entries.len() * RECORD_LEN,
@@ -159,29 +200,17 @@ impl Tail {
     }
 }
 
-fn shown(entry: &Entry, pro: &Pro) -> Result<Shown, DangoError> {
-    let title = encode(entry.id, &entry.term)?;
-    let title_lines = lines(&title, pro, TITLE_PERCENT).ok_or(DangoError::WideTitle(entry.id))?;
-    if title_lines.len() > TITLE_LINES_MAX {
-        return Err(DangoError::WideTitle(entry.id));
-    }
-    let body = encode(entry.id, &entry.description)?;
-    let body_lines = lines(&body, pro, BODY_PERCENT).ok_or(DangoError::WideWord(entry.id))?;
+fn shown(entry: &Encoded, pro: &Pro) -> Result<Shown, DangoError> {
+    let number = entry.id + 1;
+    let title = lines(&entry.term, pro, TITLE_PERCENT)
+        .filter(|lines| lines.len() <= TITLE_LINES_MAX)
+        .ok_or(DangoError::WideTitle(number))?;
+    let body = lines(&entry.text, pro, BODY_PERCENT).ok_or(DangoError::WideWord(number))?;
     Ok(Shown {
-        title: title_lines,
-        row: row(entry.id, &title, pro),
-        body: body_lines,
+        title,
+        row: row(number, &entry.term, pro),
+        body,
     })
-}
-
-/// Encodes an entry's text. A backslash would start an escape, and Steam's text has none.
-fn encode(id: i32, text: &str) -> Result<Vec<u8>, DangoError> {
-    if text.contains('\\') {
-        return Err(DangoError::Unencodable(id));
-    }
-    SjisString::encode(text)
-        .map(|encoded| encoded.as_bytes().to_vec())
-        .map_err(|_| DangoError::Unencodable(id))
 }
 
 const fn is_lead_byte(byte: u8) -> bool {
@@ -245,8 +274,8 @@ fn lines(text: &[u8], pro: &Pro, percent: i32) -> Option<Vec<Vec<u8>>> {
 }
 
 /// The list row: the entry's number, then its title, cut short with `...` to fit [`ROW_WIDTH`].
-fn row(id: i32, title: &[u8], pro: &Pro) -> Vec<u8> {
-    let number = format!("{}", id + 1).into_bytes();
+fn row(number: i32, title: &[u8], pro: &Pro) -> Vec<u8> {
+    let number = number.to_string().into_bytes();
     let full = [number.as_slice(), ROW_GAP, title].concat();
     if width(&full, pro, ROW_PERCENT) <= ROW_WIDTH {
         return full;
@@ -271,11 +300,13 @@ mod tests {
 
     use font::{Metrics, Pro};
     use reallive::Entry;
+    use translation::Translation;
 
     use super::{
-        BODY_PERCENT, DangoError, RECORD_LEN, ROW_PERCENT, ROW_WIDTH, TEXT_WIDTH, TITLE_PERCENT,
-        data, width,
+        BODY_PERCENT, DangoError, Encoded, RECORD_LEN, ROW_PERCENT, ROW_WIDTH, TEXT_WIDTH,
+        TITLE_PERCENT, data, encode, width,
     };
+    use crate::charset::Charset;
 
     const SLOTS: u32 = 8064;
 
@@ -295,13 +326,11 @@ mod tests {
         pro
     }
 
-    fn entry(id: i32, term: &str, description: &str) -> Entry {
-        Entry {
+    fn entry(id: i32, term: &str, text: &str) -> Encoded {
+        Encoded {
             id,
-            term: term.to_owned(),
-            description: description.to_owned(),
-            scene: 0,
-            number: 0,
+            term: term.as_bytes().to_vec(),
+            text: text.as_bytes().to_vec(),
         }
     }
 
@@ -399,6 +428,35 @@ mod tests {
     }
 
     #[test]
+    fn a_translation_replaces_what_it_fills_in_of_steams_entries() {
+        let translation = Translation::parse(
+            r#"{"language": "Test", "glossary": {
+                "1": {"term": "Uno"},
+                "2": {"text": "El segundo."}
+            }}"#,
+        )
+        .expect("parses");
+        let steam = |id, term: &str, description: &str| Entry {
+            id,
+            term: term.to_owned(),
+            description: description.to_owned(),
+            scene: 0,
+            number: 0,
+        };
+        let entries = [
+            steam(0, "One", "The first."),
+            steam(1, "Two", "The second."),
+        ];
+        assert_eq!(
+            encode(&entries, &translation, &mut Charset::default()).expect("encodes"),
+            [
+                entry(0, "Uno", "The first."),
+                entry(1, "Two", "El segundo.")
+            ]
+        );
+    }
+
+    #[test]
     fn ids_must_run_from_zero() {
         let entries = [entry(0, "A", "a"), entry(2, "C", "c")];
         assert!(matches!(
@@ -412,7 +470,7 @@ mod tests {
         let entries = [entry(0, &["Title"; 40].join(" "), "a")];
         assert!(matches!(
             data(&entries, &BTreeMap::new(), &pro()),
-            Err(DangoError::WideTitle(0))
+            Err(DangoError::WideTitle(1))
         ));
     }
 
@@ -421,7 +479,7 @@ mod tests {
         let entries = [entry(0, "A", &"W".repeat(60))];
         assert!(matches!(
             data(&entries, &BTreeMap::new(), &pro()),
-            Err(DangoError::WideWord(0))
+            Err(DangoError::WideWord(1))
         ));
     }
 }

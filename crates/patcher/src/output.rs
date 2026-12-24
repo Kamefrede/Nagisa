@@ -193,7 +193,8 @@ pub fn third_party_licenses() -> String {
 }
 
 /// Builds the patch from the decrypted `game` into `staging`, then installs it in `out` (see
-/// [`OutputDir::install`]). `translation` holds the text the Steam release lacks. Returns the `rePatch` folder.
+/// [`OutputDir::install`]). `translation` holds the text that isn't the Steam release's. Returns
+/// the `rePatch` folder.
 ///
 /// The files move into place only when all of them are built, so a failed build leaves any
 /// previous one as it was. So does a failed install.

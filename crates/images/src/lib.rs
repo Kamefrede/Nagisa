@@ -35,7 +35,7 @@ pub use spec::{
     Align, Effect, Erase, Fade, Operation, Rect, Spec, Step, Style, Target, TextOptions, specs,
     styles,
 };
-pub use text::{blur_mask, to_f32, to_i64};
+pub use text::{TextError, blur_mask, to_f32, to_i64};
 
 /// Errors from building the images.
 #[derive(Debug, thiserror::Error)]
@@ -44,6 +44,8 @@ pub enum Error {
     Translation(#[from] translation::Error),
     #[error("translation.json: {text} names {{{name}}}, which is no style or icon")]
     Markup { text: String, name: String },
+    #[error("{text}: {source}")]
+    Text { text: String, source: TextError },
     #[error("map.tsv line {line}: {reason}")]
     Table { line: usize, reason: &'static str },
     #[error("{path}: {source}")]
@@ -81,8 +83,12 @@ pub enum Error {
     Step { line: usize, reason: &'static str },
     #[error("manual page {page}: {reason}")]
     Manual { page: u16, reason: &'static str },
-    #[error("Seen.txt: {0}")]
-    Seen(#[source] reallive::Error),
+    #[error("{}: {source}", path.display())]
+    Seen {
+        path: PathBuf,
+        #[source]
+        source: reallive::Error,
+    },
     #[error("{archive} {id:07x}: {reason}")]
     Layout {
         archive: &'static str,

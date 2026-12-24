@@ -15,23 +15,22 @@ use std::{env, fs};
 
 use psb::{Instruction, Script, SjisString};
 use reallive::{Item, Segment};
-use translation::{Dates, Translation};
+use translation::Translation;
 
 use super::align::TEST_SCRIPTS;
 use super::align::{
     Entry, Evidence, Kind, Steam, SteamRef, Target, Unmatched, align_all, voice_koe,
 };
 use super::english::{TERM_MARK, TERM_MARK_END};
-use super::insert::{InsertError, Missing, Report, Sources, insert};
+use super::insert::{InsertError, Missing, Report};
 use super::labels::{self, SET_LABEL, TITLES, Titles};
-use super::overrides::{MessageRef, overrides};
+use super::overrides::MessageRef;
 use super::reveal::reveals;
 use super::speakers::Speakers;
-use super::{SCRIPTS, encode, read_scripts, read_steam};
+use super::{SCRIPTS, TextError, encode, read_scripts, read_steam};
 use crate::archive::repack;
-use crate::fonts;
-use crate::split::Fit;
 use crate::strings::SPEAKER_JOINER;
+use crate::{BuildError, write_text};
 
 const VITA: &str = "CLANNADVITA_VITA_DIR";
 const STEAM: &str = "CLANNADVITA_STEAM_DIR";
@@ -207,7 +206,8 @@ fn inputs() -> Option<Inputs> {
     };
     let scripts = read_scripts(Path::new(&vita_dir)).expect("Vita scripts");
     assert_eq!(scripts.len(), SCRIPT_COUNT);
-    let (steam, names) = read_steam(Path::new(&steam_dir)).expect("Steam scenes");
+    let english = Translation::english().expect("the shipped translation");
+    let (steam, names) = read_steam(Path::new(&steam_dir), &english).expect("Steam scenes");
     Some(Inputs {
         scripts,
         steam,
@@ -527,15 +527,15 @@ fn check_reveals(id: u32, script: &Script, message: &psb::Message) {
     );
 }
 
-/// Every term naming an entry is marked in its message and names an entry of the player's
-/// `dangopedia.dbs`.
 /// Catches a [`TITLES`] entry that points at the wrong `title()` call: a label that starts with
 /// a character's Japanese name must name them in English as `Gameexe.ini` does.
-fn check_label_titles(titles: &Titles, speakers: &Speakers, dates: &Dates) {
+fn check_label_titles(titles: &Titles, speakers: &Speakers, translation: &Translation) {
     let mut checked = 0;
-    for (japanese, ..) in TITLES {
-        let english = labels::english(japanese, titles, dates)
-            .unwrap_or_else(|| panic!("no Steam title for the save label {japanese:?}"));
+    for (_, japanese, ..) in TITLES {
+        let english = labels::label(japanese, titles, translation)
+            .expect("the translation has every weekday")
+            .unwrap_or_else(|| panic!("no Steam title for the save label {japanese:?}"))
+            .text;
         let name = japanese
             .char_indices()
             .skip(1)
@@ -553,6 +553,8 @@ fn check_label_titles(titles: &Titles, speakers: &Speakers, dates: &Dates) {
     assert_eq!(checked, NAMED_LABELS);
 }
 
+/// Every term naming an entry is marked in its message and names an entry of the player's
+/// `dangopedia.dbs`.
 fn check_terms(scripts: &[(u32, Script)], report: &Report) {
     let steam = PathBuf::from(env::var_os(STEAM).expect("checked by inputs"));
     let dbs = fs::read(steam.join("dat/dangopedia.dbs")).expect("dangopedia.dbs");
@@ -561,12 +563,13 @@ fn check_terms(scripts: &[(u32, Script)], report: &Report) {
         .iter()
         .map(|entry| entry.id)
         .collect();
-    let marked = report.terms.iter().filter(|(_, term)| term.entry.is_some());
     let mut marks_by_message: BTreeMap<MessageRef, usize> = BTreeMap::new();
-    for ((script, message), term) in marked {
-        let entry = term.entry.expect("filtered");
+    for ((script, message), entry) in &report.terms {
+        let Some(entry) = entry else {
+            continue;
+        };
         assert!(
-            entries.contains(&entry),
+            entries.contains(entry),
             "entry {entry} is not in the database"
         );
         *marks_by_message.entry((*script, *message)).or_default() += 1;
@@ -596,10 +599,28 @@ fn check_terms(scripts: &[(u32, Script)], report: &Report) {
     assert_eq!(report.terms.len(), TERMS);
 }
 
+/// The speaker section lists every name Steam shows, apart from joined speakers, names without a
+/// letter and the protagonist's own, which stays a placeholder.
+fn check_speaker_names(names: &[(String, String)], translation: &Translation) {
+    let listed: BTreeSet<&str> = translation.speakers.ids().collect();
+    let shown: BTreeSet<&str> = names
+        .iter()
+        .flat_map(|(_, english)| {
+            if listed.contains(english.as_str()) {
+                vec![english.as_str()]
+            } else {
+                english.split(" & ").collect()
+            }
+        })
+        .filter(|name| *name != "Tomoya" && name.contains(|ch: char| ch.is_ascii_alphabetic()))
+        .collect();
+    assert_eq!(listed, shown);
+}
+
 #[test]
 fn english_goes_into_every_story_script() {
     let Some(Inputs {
-        mut scripts,
+        scripts,
         steam,
         names,
     }) = inputs()
@@ -609,22 +630,13 @@ fn english_goes_into_every_story_script() {
     let review = env::var_os(REVIEW).map(PathBuf::from);
     let aligned = align_all(&scripts, &steam);
     let translation = Translation::english().expect("the shipped translation");
-    let overrides = overrides(&translation).expect("overrides.tsv");
     let joiner = translation.system.get(SPEAKER_JOINER).expect("a joiner");
-    let speakers = Speakers::new(&names, joiner);
+    let speakers = Speakers::new(&names, &translation.speakers, joiner);
     let vita = PathBuf::from(env::var_os(VITA).expect("checked by inputs"));
-    let pro = fonts::build(&vita, fonts::SHADOW)
-        .expect("English font")
-        .merged;
-    let sources = Sources {
-        steam: &steam,
-        speakers: &speakers,
-        overrides: &overrides,
-        boxes: &Fit::new(&pro),
-    };
-    let report = match insert(&mut scripts, &aligned, &sources) {
-        Ok(report) => report,
-        Err(InsertError::MissingOverrides(missing)) => {
+    let steam_dir = PathBuf::from(env::var_os(STEAM).expect("checked by inputs"));
+    let (scripts, report) = match write_text(&vita, &steam_dir, &translation) {
+        Ok(written) => (written.text.scripts, written.text.report),
+        Err(BuildError::Text(TextError::Insert(InsertError::MissingOverrides(missing)))) => {
             if let Some(dir) = &review {
                 write_missing(dir, &missing);
             }
@@ -647,8 +659,6 @@ fn english_goes_into_every_story_script() {
         "partial reveals: {} mapped, {} whole",
         report.mapped_reveals, report.whole_reveals
     );
-    let save_labels =
-        labels::translate(&mut scripts, steam.titles(), &translation.dates).expect("save labels");
 
     let symbols = check_scripts(&scripts, &aligned, &font_codes(&vita));
     eprintln!("non-ASCII characters in English messages: {symbols:?}");
@@ -659,10 +669,11 @@ fn english_goes_into_every_story_script() {
     assert_eq!(report.from_steam, FROM_STEAM);
     assert_eq!(report.mapped_reveals, MAPPED_REVEALS);
     assert_eq!(report.whole_reveals, WHOLE_REVEALS);
-    assert_eq!(save_labels, SAVE_LABELS);
+    assert_eq!(report.save_labels, SAVE_LABELS);
     assert!(report.unmapped_speakers.is_empty());
     check_terms(&scripts, &report);
-    check_label_titles(steam.titles(), &speakers, &translation.dates);
+    check_label_titles(steam.titles(), &speakers, &translation);
+    check_speaker_names(&names, &translation);
 
     if let Some(dir) = &review {
         write_review(dir, &report);

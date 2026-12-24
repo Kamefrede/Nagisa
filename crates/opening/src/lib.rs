@@ -2,8 +2,8 @@
 //!
 //! The opening, `op00.mp4`, is built from Steam's karaoke `op00_kfx.wmv`. Eight times it shows a
 //! character's name in black kanji over a white band, with the name romanised in large outlined
-//! letters behind them. This crate replaces each name's kanji with Steam's English for it and
-//! keeps the romanised letters.
+//! letters behind them. This crate replaces each name's kanji with the translation's name, or
+//! else Steam's English for it, and keeps the romanised letters.
 //!
 //! The band behind the kanji is rebuilt, not painted over: its layers pan at steady speeds while
 //! the kanji hold still, so what the kanji cover in one frame shows in others (`solve`). The
@@ -19,6 +19,7 @@ mod text;
 use std::path::{Path, PathBuf};
 
 pub use names::Kanji;
+use translation::Texts;
 
 /// The libavfilter chain from Steam's `op00_kfx.wmv` to the Vita opening's frames.
 ///
@@ -53,6 +54,10 @@ pub enum Error {
     },
     #[error("the bundled font doesn't load")]
     Font,
+    #[error("opening_cards.{card}: the font has no {ch:?}")]
+    MissingGlyph { card: &'static str, ch: char },
+    #[error("opening_cards.{card}: {name:?} doesn't fit the frame. Shorten it")]
+    TooWide { card: &'static str, name: String },
     #[error("the movie frame isn't 960 × 544 YUV 4:2:0")]
     FrameSize,
 }
@@ -63,13 +68,20 @@ pub fn kanji() -> Vec<Kanji> {
     cards::CARDS.iter().map(|card| card.kanji).collect()
 }
 
-/// The English name on each card, in the order they show, from the player's Steam folder.
+/// The name on each card, in the order they show: the one `own` gives it, or else Steam's
+/// English from the player's Steam folder. `own` is the `opening_cards` section of
+/// `translation.json`.
 ///
 /// # Errors
 ///
 /// When `Gameexe.ini` or `Seen.txt` can't be read or lacks a name.
-pub fn names(steam: &Path) -> Result<Vec<String>, Error> {
-    names::english(steam, &kanji())
+pub fn names(steam: &Path, own: &Texts) -> Result<Vec<String>, Error> {
+    let steam = names::english(steam, &kanji())?;
+    Ok(cards::CARDS
+        .iter()
+        .zip(steam)
+        .map(|(card, steam)| own.own(card.id).map_or(steam, str::to_owned))
+        .collect())
 }
 
 /// The cards' bands, gathered while the movie is scanned frame by frame.
@@ -113,7 +125,7 @@ impl Capture {
     ///
     /// # Errors
     ///
-    /// When the font doesn't load.
+    /// When the font doesn't load, or a name has a letter it lacks or doesn't fit the frame.
     pub fn finish(self, names: &[String]) -> Result<Cards, Error> {
         let cards = self
             .cards

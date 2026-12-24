@@ -44,7 +44,8 @@ pub enum Output {
 /// Renders every image of `render.tsv`.
 ///
 /// `vita_dir` is the decrypted `PCSG00415` folder and `steam_dir` the Steam `CLANNAD` folder,
-/// whose `Seen.txt` supplies the Steam lines some images show. `translation` holds the other texts.
+/// whose `Seen.txt` supplies the Steam lines some images show, unless `translation` has its own.
+/// `translation` holds the other texts.
 ///
 /// # Errors
 ///
@@ -55,10 +56,10 @@ pub fn render_all(
     steam_dir: &Path,
     translation: &Translation,
 ) -> Result<Vec<Rendered>, Error> {
-    render_specs(vita_dir, steam_dir, specs(translation)?)
+    render_specs(vita_dir, steam_dir, translation, specs(translation)?)
 }
 
-/// Renders the given specs, as [`render_all`] does for all of them.
+/// Renders the given specs of `translation`, as [`render_all`] does for all of them.
 ///
 /// # Errors
 ///
@@ -66,6 +67,7 @@ pub fn render_all(
 pub fn render_specs(
     vita_dir: &Path,
     steam_dir: &Path,
+    translation: &Translation,
     specs: Vec<Spec>,
 ) -> Result<Vec<Rendered>, Error> {
     let styles = styles()?;
@@ -74,7 +76,7 @@ pub fn render_specs(
     let mut seen: Option<reallive::Seen> = None;
     let mut rendered = Vec::new();
     for spec in specs {
-        let lines = steam_lines(&spec, steam_dir, &mut seen)?;
+        let lines = steam_lines(&spec, steam_dir, translation, &mut seen)?;
         match spec.target {
             Target::Archive { archive, id } => {
                 let original = read_archive(&mut archives, vita_dir, archive, id)?;
@@ -152,13 +154,23 @@ pub fn read_archive(
     })
 }
 
-/// The Steam lines the spec's fade steps name, by their `@seen:` reference.
+/// The Steam lines the spec's fade steps name, by their `@seen:` reference, from the translated
+/// `Seen.txt` when there is one.
 fn steam_lines(
     spec: &Spec,
     steam_dir: &Path,
+    translation: &Translation,
     seen: &mut Option<reallive::Seen>,
 ) -> Result<HashMap<&'static str, String>, Error> {
     let mut lines = HashMap::new();
+    let path = translation
+        .seen
+        .clone()
+        .unwrap_or_else(|| steam_dir.join("Seen.txt"));
+    let unreadable = |source| Error::Seen {
+        path: path.clone(),
+        source,
+    };
     for step in &spec.steps {
         let Operation::Fade(Fade { text, .. }) = step.operation else {
             continue;
@@ -175,23 +187,31 @@ fn steam_lines(
             })
             .ok_or_else(|| bad("a Steam line is @seen:<scene>:<item>"))?;
         if seen.is_none() {
-            let path = steam_dir.join("Seen.txt");
-            let data = std::fs::read(&path).map_err(|source| Error::Io { path, source })?;
-            *seen = Some(reallive::Seen::new(data).map_err(Error::Seen)?);
+            let data = std::fs::read(&path).map_err(|source| Error::Io {
+                path: path.clone(),
+                source,
+            })?;
+            *seen = Some(reallive::Seen::new(data).map_err(unreadable)?);
         }
         let archive = seen.as_ref().ok_or_else(|| bad("Seen.txt is not loaded"))?;
-        let items = archive
+        let mut items = archive
             .scene(scene)
-            .map_err(Error::Seen)?
+            .map_err(unreadable)?
             .ok_or_else(|| bad("the Steam scene does not exist"))?
             .items()
-            .map_err(Error::Seen)?;
-        let Some(reallive::Item::Line(line)) = items.get(item) else {
+            .map_err(unreadable)?;
+        let item = items
+            .get_mut(item)
+            .ok_or_else(|| bad("the Steam item does not exist"))?;
+        if translation.seen.is_some() {
+            item.replace_characters(&translation.characters);
+        }
+        let reallive::Item::Line(line) = item else {
             return Err(bad("the Steam item is not a text line"));
         };
         let plain = line.plain_text();
-        if plain.is_empty() || !plain.is_ascii() {
-            return Err(bad("the Steam line is not English"));
+        if plain.is_empty() {
+            return Err(bad("the Steam line is empty"));
         }
         lines.insert(text, plain);
     }
@@ -245,6 +265,7 @@ pub fn render<S: std::hash::BuildHasher>(
                 erase(&mut canvas, rect, *method);
             }
             Operation::Text {
+                name,
                 styles: names,
                 options,
                 text,
@@ -253,13 +274,11 @@ pub fn render<S: std::hash::BuildHasher>(
                     .iter()
                     .map(|name| find(name))
                     .collect::<Result<_, _>>()?;
-                let layer = text::draw(text, &used, icons, *options, boxed).map_err(|error| {
-                    bad(match error {
-                        TextError::UnknownFont => "unknown font",
-                        TextError::MissingGlyph(_) => "a character is missing from the font",
-                        TextError::UnknownIcon => "unknown icon",
-                        TextError::TooLong => "the text doesn't fit its box",
-                    })
+                let layer = text::draw(text, &used, icons, *options, boxed).map_err(|source| {
+                    Error::Text {
+                        text: name.clone(),
+                        source,
+                    }
                 })?;
                 composite(&mut canvas, &layer, options.rotate, boxed);
             }
@@ -271,8 +290,12 @@ pub fn render<S: std::hash::BuildHasher>(
                 if rect.y + fade.pitch * (fade.frames - 1) + rect.height > canvas.height {
                     return Err(bad("the frames leave the image"));
                 }
-                fade_frames(&mut canvas, rect, fade, style, line)
-                    .map_err(|_| bad("the fade line doesn't fit its frame"))?;
+                fade_frames(&mut canvas, rect, fade, style, line).map_err(|source| {
+                    Error::Text {
+                        text: fade.text.replace(SEEN_PREFIX, "Seen.txt "),
+                        source,
+                    }
+                })?;
             }
         }
     }
@@ -414,6 +437,41 @@ mod tests {
         for spec in &specs {
             assert!(!spec.steps.is_empty(), "{:?} has no steps", spec.target);
         }
+    }
+
+    /// Renders the one text of the music mode's header onto a blank image.
+    fn render_header(completion: &str) -> Result<Rgba, Error> {
+        let translation = Translation::parse(&format!(
+            r#"{{"language": "Test", "images": {{
+                "music_mode_header": {{"completion": "{completion}"}}
+            }}}}"#
+        ))?;
+        let spec = specs(&translation)?
+            .into_iter()
+            .find(|spec| {
+                spec.steps.iter().any(|step| {
+                    matches!(&step.operation, Operation::Text { name, .. }
+                        if name == "images.music_mode_header.completion")
+                })
+            })
+            .unwrap();
+        let blank = Rgba::new(960, 544);
+        render(&spec, &blank, &styles()?, &[], &HashMap::new())
+    }
+
+    #[test]
+    fn a_text_that_cannot_be_drawn_is_named_with_the_reason() {
+        assert!(render_header("Completado, ¡sí!").is_ok());
+        let error = |completion| render_header(completion).unwrap_err().to_string();
+        assert_eq!(
+            error("Completion 😀"),
+            "images.music_mode_header.completion: the image fonts have no '😀'"
+        );
+        assert_eq!(
+            error(&"Completion ".repeat(40)),
+            "images.music_mode_header.completion: it doesn't fit its box, even at 60% of its \
+             size. Shorten it"
+        );
     }
 
     #[test]
