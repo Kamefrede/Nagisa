@@ -106,7 +106,7 @@ The patch relies on these shapes:
 | Message | `F1[id] 'text' 'speaker' #id #1 10 11 12 #0 14`. Opcode `10` shows it and pops `#id`. Its read flag is the header base plus `#id` |
 | Voice | `#0 'v/<id>' #0 38`, directly before the message's `F1` |
 | Several speakers | `... #id #1 10 'text2' 'speaker2' #id2 #2 10 ...`. The engine joins the speakers on one plate, the name tab above the message window |
-| Choice | `F1[id] 'option' #n 'option' #n ... #count #1 #var 1F`, then compares on `var`. Option index is option ID minus choice ID |
+| Choice | `F1[id] 'option' #n 'option' #n ... #count #1 #var 1F`, then compares on `var`. Option index is option ID minus choice ID. The options are pushed last to first |
 | Calls | `09` calls a scene by name (`'seenNNNN' 09`), `0E` enters one through an entry point index, and `0A` returns |
 | Save label | A string, then `01`. The engine stores it in the save slot |
 | Native event | `#<id> #0 4B` starts an event task, a routine built into the eboot, such as event 1 (`Event_PmfMovie`) or the staff rolls 19 to 21 |

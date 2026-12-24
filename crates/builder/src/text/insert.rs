@@ -24,6 +24,7 @@ use crate::charset::Charset;
 /// Shows the message pushed before it.
 const SHOW: u8 = 0x10;
 /// Ends a choice: `F1[id] 'option' #n ... #count #1 #var 1F`.
+/// The options are pushed last to first.
 const CHOICE_END: u8 = 0x1F;
 /// A message's text and speaker strings: `'text' 'speaker' #id #n 10`.
 const PART_LEN: usize = 5;
@@ -324,7 +325,7 @@ impl<'a> ScriptWriter<'a> {
             return;
         }
         let place = Place::seen(line.to_string());
-        for (index, option) in options.into_iter().zip(&choice.options) {
+        for (index, option) in options.into_iter().rev().zip(&choice.options) {
             let option = self.charset.encode(option, &place);
             self.script.instructions[index] = Instruction::Str(option);
         }
@@ -533,6 +534,57 @@ mod tests {
         assert_eq!(texts, ["Hola.", "Un té."]);
         assert_eq!(report.unlocks, unlocks);
         assert_eq!(report.overridden.len(), 1);
+    }
+
+    #[test]
+    fn the_first_option_goes_to_the_one_pushed_last() {
+        let string = |text: &str| Instruction::Str(SjisString::encode(text).expect("encodes"));
+        let (mut script, _) = script();
+        script.instructions = vec![
+            Instruction::Message(1),
+            string("い"),
+            Instruction::Int(2),
+            string("あ"),
+            Instruction::Int(1),
+            Instruction::Int(2),
+            Instruction::Int(1),
+            Instruction::Int(1089),
+            Instruction::Op(CHOICE_END),
+        ];
+        let entry = Entry {
+            at: 0,
+            id: 1,
+            kind: Kind::Choice,
+            target: Target::Steam {
+                lines: vec![SteamRef { scene: 1, item: 0 }],
+                evidence: Evidence::Order,
+            },
+        };
+        let choice = Item::Choice(reallive::Choice {
+            options: vec!["First".to_owned(), "Second".to_owned()],
+        });
+        let seen = SeenText {
+            scenes: BTreeMap::from([(1, vec![choice])]),
+            ..SeenText::default()
+        };
+        let translation = Translation::english().expect("the shipped translation");
+        let sources = Sources {
+            steam: &Steam::new(seen, Vec::new()),
+            speakers: &Speakers::new(&[], &translation.speakers, " & "),
+            overrides: &BTreeMap::new(),
+            honorifics: Honorifics { san: "", kun: "" },
+        };
+        let mut scripts = [(SCRIPT, script)];
+        insert(
+            &mut scripts,
+            &[(SCRIPT, vec![entry])],
+            &sources,
+            &mut Charset::default(),
+        )
+        .expect("inserts");
+        let instructions = &scripts[0].1.instructions;
+        assert_eq!(instructions[1], string("Second"));
+        assert_eq!(instructions[3], string("First"));
     }
 
     #[test]
