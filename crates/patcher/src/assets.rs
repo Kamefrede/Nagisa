@@ -9,7 +9,7 @@ use builder::BuildError;
 use builder::archive::{RepackError, repack};
 use images::{Output, Target};
 use native::{MovieError, Recipe};
-use translation::{Problem, Translation};
+use translation::{Filled, Problem, StoryLine, Translation};
 
 use crate::{Movie, Steam};
 
@@ -90,7 +90,7 @@ pub fn build(
     on_step: &(impl Fn(&str) + Sync),
 ) -> Result<(), AssetError> {
     on_step("Text, game code and credits");
-    let drawn = draw(vita, steam, license, translation, out)?;
+    let drawn = draw(vita, steam, license, translation, out, on_step)?;
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
             on_step("Opening movie. This is one of the two longest steps.");
@@ -221,6 +221,29 @@ struct Drawn {
     dangopedia: [(u32, pt2::Image); 2],
 }
 
+/// Writes the lines of a translated `Seen.txt` into `translation.json`. The patch doesn't need them
+/// there, so it is built even when that fails.
+fn fill(translation: &Translation, story: &[StoryLine], on_step: &impl Fn(&str)) {
+    match translation.fill(story) {
+        Ok(Filled { written, left_out }) => {
+            if written > 0 {
+                on_step(&format!(
+                    "Wrote {written} story lines of Seen.txt into translation.json"
+                ));
+            }
+            if left_out > 0 {
+                on_step(&format!(
+                    "{left_out} story lines of Seen.txt are blank or can't be written into \
+                     translation.json. The patch still takes them from Seen.txt."
+                ));
+            }
+        }
+        Err(error) => on_step(&format!(
+            "The story lines aren't in translation.json. {error} The patch doesn't need them there."
+        )),
+    }
+}
+
 /// Writes and draws every text of the translation, and `eboot.bin` into `out`.
 ///
 /// # Errors
@@ -233,6 +256,7 @@ fn draw(
     license: &Path,
     translation: &Translation,
     out: &Path,
+    on_step: &impl Fn(&str),
 ) -> Result<Drawn, AssetError> {
     let (credits, names, built, rendered, dangopedia) = std::thread::scope(|scope| {
         let credits = scope.spawn(|| ending::render_credits(vita, &translation.credits));
@@ -242,7 +266,10 @@ fn draw(
         });
         let rendered = scope.spawn(|| images::render_all(vita, steam.dir(), translation));
         let dangopedia = scope.spawn(|| images::dango::files(vita, &steam.art(), translation));
-        let built = builder::build(vita, steam.dir(), license, translation, out);
+        let built = builder::write_text(vita, steam.dir(), translation).and_then(|written| {
+            fill(translation, written.story(), on_step);
+            written.build(vita, steam.dir(), license, translation, out)
+        });
         (
             joined(credits),
             joined(names),

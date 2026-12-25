@@ -19,7 +19,7 @@ The patcher reads a folder called `translation` next to the executable. Every fi
 Nagisa/
   nagisa.exe
   translation/
-    translation.json      menus, images, manual, credits, names and single story lines
+    translation.json      menus, images, manual, credits, names and the story's lines
     Seen.txt              the story, from a translation of the Steam release
     overrides/
       g00/                pictures that replace Steam's
@@ -37,6 +37,8 @@ A text comes from the first of these places that has it:
 
 So `translation.json` can correct anything in `Seen.txt`.
 
+With a `Seen.txt` in the folder, the patcher writes the whole story into the [`lines`](#lines) section of `translation.json`. You can then edit any line there. A line that you haven't edited keeps following `Seen.txt`.
+
 ## Quick start with a Steam fan translation
 
 A fan translation of the Steam release replaces its `Seen.txt`. The patcher can take the whole story from that file.
@@ -47,20 +49,25 @@ A fan translation of the Steam release replaces its `Seen.txt`. The patcher can 
 4. When the report says that a character "no longer shows as itself", fill in [`characters`](#characters). The report quotes a text with the character, which tells you its letter.
 5. Run the patcher again, until the report is gone.
 6. Translate the rest of `translation.json`: the menus, the manual, the credits and the lines that only the Vita has.
+7. Correct the story where you want to. The first run has written every line of it into [`lines`](#lines).
+
+Close `translation.json` in your editor before you run the patcher, and open it again after. Otherwise your editor may save an older copy over the new one.
 
 ## Quick start from nothing
 
-1. Open `translation/translation.json` and set `language` to the name of your language.
-2. Translate the texts between the quotation marks on the right. Never change the IDs on the left.
-3. Run the patcher often. It lists the texts that don't fit.
+1. Copy `Seen.txt` from your Steam CLANNAD folder into `translation/`.
+2. Run the patcher once. It writes every line of the story into the `lines` section of `translation/translation.json`, in English and in the order of the story. You may close the patcher once it has printed how many lines it wrote.
+3. Open `translation/translation.json` and set `language` to the name of your language.
+4. Translate the texts between the quotation marks on the right. Never change the IDs on the left.
+5. Run the patcher often. It lists the texts that don't fit. Save and close the file first, and open it again after.
 
-The story itself is in Steam's `Seen.txt`. To translate all of it, unpack a copy with a tool for the RealLive engine, change its text and rebuild it (see [Seen.txt](#seentxt)). The `lines` section can replace single lines without such a tool.
+You can translate the story bit by bit. What you haven't translated yet stays in English. Keep `Seen.txt` in the folder while you work.
 
 ## translation.json
 
 The file that comes with the patcher holds all of Nagisa's own English. Some of its entries are blank. Those are Steam's text, and the patcher takes it from `Seen.txt`. Fill one in to replace it.
 
-An entry that you leave blank or remove stays in English. The patcher prints how many do.
+An entry that you leave blank or remove stays in English. The patcher prints how many do. Story lines are the exception: with a `Seen.txt`, the patcher fills them in again.
 
 These rules hold for every entry:
 
@@ -88,7 +95,7 @@ The name of the translation, which the patcher prints and the patch's README nam
 }
 ```
 
-Your fan translation's table differs from this example. The section applies to `Seen.txt` alone. Leave it out when you have no `Seen.txt`.
+Your fan translation's table differs from this example. The section applies to `Seen.txt` alone. Leave it out when you have no `Seen.txt`. When you change it, the next run corrects the letters of the lines in `lines` that you haven't edited.
 
 ### system
 
@@ -147,19 +154,49 @@ A name may take 39 bytes. When several characters speak at once, their names sha
 
 ### lines
 
-Single story lines, by their ID. The file comes with the lines that only the Vita has:
+The lines of the story, by their ID:
 
 ```json
 "lines": {
   "05a743b:496": "¡Enhorabuena, hermana!",
-  "658ef23:58": "{size:156}*¡ZAS!*"
+  "658ef23:58": "{size:156}*¡ZAS!*",
+  "a9a275b:1": "¿Quieres {term:12}té{/term}, {given_name}?"
 }
 ```
 
-You can add any other line of the story. An ID is the number of the game's script in hexadecimal, a colon, then the number of the message. The report names the ID of each line that doesn't fit. There is no full list of the IDs.
+An ID is the number of the game's script in hexadecimal, a colon, then the number of the message. The report names the same IDs.
 
-- A line here can't mark a glossary term, so its terms don't show in red. Reading the line still unlocks the entry.
-- Each option of a choice has an ID too, so you can replace one option alone. An option takes no tokens but `{surname}` and `{given_name}`.
+The file comes with 141 lines that only the Vita has. With a `Seen.txt` in the folder, the patcher adds every other line and every option of a choice, about 103,000 in all. They come in the order of the story, one scene after the other. The file then takes about 10 MB, which VS Code handles well. Notepad may be slow.
+
+What happens to a line depends on what you do with it:
+
+- **You leave it alone.** It follows `Seen.txt`. When you replace `Seen.txt` or change `characters`, the next run updates it.
+- **You edit it.** It is yours. It wins over `Seen.txt`, and the patcher never changes it.
+- **You delete it or leave it blank.** The next run fills it in from `Seen.txt` again.
+
+These rules hold for the text:
+
+- Keep the tokens of a line, such as `{click}` (see [Tokens](#tokens)).
+- `％Ａ`, `％Ｂ`, `％Ｃ` and `％Ｄ` stand for names that change as the story goes on. Keep them as they are.
+- `{term:12}` and `{/term}` stand around a term of the glossary. The number is that of its entry. The term shows in red, and the player can open its entry. Translate the words between them.
+- When you leave out a term, reading the line still unlocks its entry.
+- An option of a choice takes no tokens but `{surname}` and `{given_name}`.
+
+The patcher writes the file only after it has read a whole `Seen.txt` with the structure that it needs. When it can't replace the file, it says so and builds the patch all the same. A line that the file can't hold, such as a blank one, stays in `Seen.txt` alone. The patcher prints how many there are.
+
+### generated
+
+The last section of the file, which the patcher writes:
+
+```json
+"generated": {
+  "a9a275b:1": "9ce0c48ade79"
+}
+```
+
+It holds a short fingerprint of each line that the patcher took from `Seen.txt`. The patcher uses it to tell the lines that you have edited from the others. Leave it alone. When you delete it, every line counts as yours and no longer follows `Seen.txt`.
+
+Without a `Seen.txt` in the folder, the patcher ignores the section, uses every line as it stands and writes nothing.
 
 ### glossary
 
@@ -228,6 +265,8 @@ A token in braces stands for something that isn't text. A token works only in th
 | `{click}` | `lines` | A pause until the player presses a button, in lines that show in parts |
 | `{size:156}` | `lines` | The size of the text after it, in percent. `{size:0}` goes back to normal |
 | `{surname}`, `{given_name}` | `lines` | The player's name |
+| `{term:12}` | `lines` | Starts a term of glossary entry 12, in red |
+| `{/term}` | `lines` | Ends the term |
 | `{month}`, `{day}`, `{weekday}` | `dates.label` | The parts of the date |
 | `{month}`, `{day}`, `{year}` | `dates.save_slot` | The parts of the date |
 
@@ -413,7 +452,7 @@ Seen.txt: 1 problem
 
 Each line names the entry, quotes its text and says what to change. `px` means pixels. The number of letters is an estimate, since an `m` is wider than an `i`.
 
-- A line of `Seen.txt` shows its scene, its place in that scene counted from 0, and the ID that replaces it in `lines`.
+- A line of `Seen.txt` shows its scene, its place in that scene counted from 0, and its ID in `lines`. You can correct it in either file.
 - A line with the player's name is measured with a name of 16 wide letters.
 - When a file has more than 20 problems, the window shows the first 20. The file `translation-problems.txt` next to the `translation` folder lists all of them.
 - A mistake in the format of `translation.json`, such as a missing comma, stops the patcher at once. It names the line and column.
@@ -433,15 +472,28 @@ The patcher can't tell whether a text reads well in its place, so look at everyt
 
 Share your `translation` folder, not the patch. Players put it in place of the one next to their own patcher, and build the patch from their own games.
 
-- Don't include files of the Steam or Vita game that you haven't changed.
+- Don't include files of the Steam or Vita game that you haven't changed, such as Steam's own `Seen.txt`.
+- Don't share lines that you haven't translated. When you started from Steam's own `Seen.txt`, those lines are Steam's text (see below).
 - Don't include the finished patch. It holds the game's own code, music and pictures.
 - Add a README with the version of Nagisa that you tested with.
+
+### Leaving out Steam's text
+
+This applies when you started from Steam's own `Seen.txt`. Make a copy of your `translation` folder to share, and change only the copy:
+
+1. Delete `Seen.txt`.
+2. Delete the lines of `lines` that you haven't translated. Those are the ones that are still in English.
+3. Delete the whole `generated` section, and the comma before it.
+
+The patcher then takes the missing lines from the player's own Steam copy, so the patch is the same. Keep your own folder as it is, since you need it to go on.
+
+### Sharing a translation with a translated Seen.txt
+
+Share the translated `Seen.txt` along with `translation.json`. The names of saves and the glossary come from it too. You may leave out the lines that you haven't edited, and `generated`. The player's patcher fills them in again.
 
 ## Known limits
 
 - Trophies stay Japanese.
-- Choices can only be translated through `Seen.txt`.
-- There is no list of the IDs for `lines`. The report names those of lines that don't fit.
 - A letter's place in the game's font depends on the translation. When a new version of your translation uses other letters, the previews of older saves can show wrong ones until the player saves again.
 - `honorific_san` and `honorific_kun` can't be empty, because a blank entry stays English.
 - Right-to-left scripts and scripts that join their letters aren't supported.

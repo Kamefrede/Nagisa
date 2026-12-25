@@ -521,6 +521,18 @@ mod tests {
             ]
         );
         let differing = steam.translate(script(&[
+            ["One", "First."],
+            ["Extra", "No entry."],
+            ["Two", "Second."],
+            ["Three", "Third."],
+        ]));
+        assert_eq!(differing, []);
+        assert_eq!(
+            encode(&steam)[2],
+            entry(2, "Three", "The third."),
+            "a script that isn't translated yet doesn't replace the database"
+        );
+        let differing = steam.translate(script(&[
             ["One", "Es el primero."],
             ["Sobra", "Ninguna."],
             ["Dos", "Es el segundo."],

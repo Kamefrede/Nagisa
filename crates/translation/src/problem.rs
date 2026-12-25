@@ -149,9 +149,8 @@ pub fn quoted_as_written(text: &str) -> String {
     format!("\"{}…\"", start.trim_end())
 }
 
-/// `text` with the game's control codes written as tokens. The marks around a glossary term,
-/// which no translator writes, are left out.
-fn readable(text: &str) -> String {
+/// `text` with the game's control codes written as tokens.
+pub fn readable(text: &str) -> String {
     let mut readable = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('\\') {
@@ -178,6 +177,12 @@ fn readable(text: &str) -> String {
             }
             Some('D') => {
                 let end = 1 + digits(&code[1..]);
+                match code[1..end].parse::<u32>() {
+                    Ok(entry) => {
+                        let _ = write!(readable, "{{term:{}}}", u64::from(entry) + 1);
+                    }
+                    Err(_) => readable.push_str("{/term}"),
+                }
                 let after = &code[end..];
                 after.strip_prefix(';').unwrap_or(after)
             }
@@ -201,7 +206,10 @@ mod tests {
     fn a_quoted_text_shows_tokens_instead_of_codes() {
         assert_eq!(
             quoted(r"\c＊Ｂ!\f \D12;Té\D;\Nno"),
-            r#""{center}{given_name}!{click} Té{break}no""#
+            format!(
+                r#""{{center}}{{given_name}}!{{click}} {{term:{}}}Té{{/term}}{{break}}no""#,
+                13
+            )
         );
         let long = format!("{} end", "word ".repeat(12));
         assert_eq!(quoted(&long), format!("\"{}…\"", long[..59].trim_end()));

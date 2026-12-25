@@ -532,7 +532,7 @@ fn a_broken_translation_has_all_its_problems_in_one_report() {
         "Congratulations! ".repeat(60),
         "Term ".repeat(30),
     );
-    fs::write(folder.join("translation.json"), json).unwrap();
+    fs::write(folder.join("translation.json"), &json).unwrap();
 
     let vita = Vita::identify(&vita_dir).unwrap();
     let license = vita.own_license().unwrap().expect("a NoNpDrm work.bin");
@@ -556,6 +556,11 @@ fn a_broken_translation_has_all_its_problems_in_one_report() {
     };
     assert_eq!(steps.into_inner().unwrap(), ["Text, game code and credits"]);
     assert!(!out.exists(), "nothing is written");
+    assert_eq!(
+        fs::read_to_string(folder.join("translation.json")).unwrap(),
+        json,
+        "no lines are taken from a Seen.txt with other lines than Steam's"
+    );
 
     let report = report::full(&problems);
     let lines: Vec<&str> = report.lines().filter(|line| !line.is_empty()).collect();

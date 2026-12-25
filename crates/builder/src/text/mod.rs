@@ -180,6 +180,7 @@ pub fn insert_all(
     let mut scripts = japanese.clone();
     let mut problems = Vec::new();
     let (steam, names) = read_steam(steam, translation, &mut problems)?;
+    let seen_is_whole = problems.is_empty();
     let aligned = align_all(&scripts, &steam);
     let system = &translation.system;
     let [san, kun] = HONORIFICS;
@@ -195,6 +196,10 @@ pub fn insert_all(
     let mut report = insert::insert(&mut scripts, &aligned, &sources, charset)?;
     problems.append(&mut report.problems);
     report.problems = problems;
+    if !seen_is_whole {
+        // Some of its lines are Steam's English, put in place of what couldn't be read.
+        report.story.clear();
+    }
     report.save_labels = labels::translate(&mut scripts, steam.titles(), translation, charset)?;
     Ok(Inserted {
         scripts,

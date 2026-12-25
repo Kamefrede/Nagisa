@@ -1,10 +1,10 @@
 //! English for messages the alignment gives no Steam line, or the wrong one.
 //!
 //! The `lines` section of `translation.json` holds English of our own, for messages Steam has no
-//! line for. A translation may put any other story message there too. `overrides.tsv` names Steam lines instead, for messages the alignment pairs one line
-//! off, and for name variants whose Steam line the alignment cannot find. Each row is
-//! `script<TAB>message<TAB>@scene:item`: the script's archive ID in hex, the message ID in
-//! decimal, and the Steam line. Lines starting with `#` are comments. Neither file ever holds the
+//! line for. A translation may put any other story message there too. `overrides.tsv` names Steam
+//! lines instead, for messages the alignment pairs one line off, and for name variants whose Steam
+//! line the alignment cannot find. Each row is `script<TAB>message<TAB>@scene:item`: the script's
+//! archive ID in hex, the message ID in decimal, and the Steam line. Lines starting with `#` are comments. Neither file ever holds the
 //! Japanese text, nor Steam's.
 //!
 //! An override wins over the aligned Steam line, and `translation.json` over `overrides.tsv`.

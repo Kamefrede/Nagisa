@@ -43,6 +43,7 @@ pub enum FontError {
 }
 
 /// The rebuilt font files.
+#[derive(Debug)]
 pub struct Fonts {
     /// New contents by imgsys ID: four `.fnt`/`.pro` pairs and `merged.pro`.
     pub files: BTreeMap<u32, Vec<u8>>,

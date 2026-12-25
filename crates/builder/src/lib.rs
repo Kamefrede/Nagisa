@@ -30,7 +30,7 @@ use split::{Split, SplitError};
 use strings::SPEAKER_JOINER;
 use text::insert::{Report, line_entry};
 use text::{Inserted, TextError, speakers};
-use translation::{Place, Problem, Translation, too_wide};
+use translation::{Place, Problem, StoryLine, Translation, too_wide};
 use wrap::plate::{LABEL_WIDTH, Plate, label_width};
 use wrap::{Misfit, Names};
 
@@ -81,7 +81,8 @@ pub struct Built {
 }
 
 /// Every text the game shows, in the codes of the font drawn for it.
-struct Written {
+#[derive(Debug)]
+pub struct Written {
     text: Inserted,
     /// The bytes of each of [`strings::SYSTEM_STRINGS`].
     strings: Vec<Vec<u8>>,
@@ -96,7 +97,19 @@ struct Written {
 }
 
 /// Encodes every text, then draws the font that shows them.
-fn write_text(vita: &Path, steam: &Path, translation: &Translation) -> Result<Written, BuildError> {
+///
+/// The inputs are the decrypted Vita game `vita` and the Steam CLANNAD folder `steam`.
+/// `translation` holds the text that isn't Steam's.
+///
+/// # Errors
+///
+/// Fails when an input does not read. What is wrong with the translation is told by
+/// [`Written::build`].
+pub fn write_text(
+    vita: &Path,
+    steam: &Path,
+    translation: &Translation,
+) -> Result<Written, BuildError> {
     let mut charset = Charset::default();
     let mut text = text::insert_all(vita, steam, translation, &mut charset)?;
     let mut problems = std::mem::take(&mut text.report.problems);
@@ -128,94 +141,103 @@ fn read(path: PathBuf) -> Result<Vec<u8>, BuildError> {
     fs::read(&path).map_err(|source| BuildError::Read { path, source })
 }
 
-/// Builds the text, fonts and game code, writing `eboot.bin` into `out`.
-///
-/// The inputs are the decrypted Vita game `vita`, the Steam CLANNAD folder `steam` and the
-/// player's `NoNpDrm` license (`work.bin` or `.rif`). `translation` holds the text that isn't
-/// Steam's.
-/// `out` is the rePatch folder's `PCSG00415`. The archive contents come back in
-/// [`Built::archives`].
-///
-/// # Errors
-///
-/// Fails when an input does not read, the license does not decrypt the eboot or an output does not
-/// write. Fails with every problem of the translation at once: characters the font can't draw, and
-/// texts that don't fit the message window (`split`), the choices (`wrap::choice`), the speaker
-/// plate or the save screen (`wrap::plate`), the Dangopedia page (`dango`) or the game's own
-/// buffers (`strings` and `payload`).
-pub fn build(
-    vita: &Path,
-    steam: &Path,
-    license: &Path,
-    translation: &Translation,
-    out: &Path,
-) -> Result<Built, BuildError> {
-    let Written {
-        text: Inserted {
-            mut scripts,
-            report,
-            ..
-        },
-        strings,
-        dangopedia,
-        payload,
-        joiner,
-        charset,
-        fonts,
-        mut problems,
-    } = write_text(vita, steam, translation)?;
-    problems.extend(payload.check(&fonts.merged, &charset));
-    problems.extend(dango::check(&dangopedia, &fonts.merged, &charset));
-    let (splits, mut misfits) = split::split(&mut scripts, &fonts.merged, &payload.names)?;
-    let longest = vec![wrap::widest_letter(&fonts.merged); NAME_MAX];
-    let longest_names = wrap::widest_names(&longest, &payload.names, &fonts.merged);
-    for choice in wrap::choice::choices(&scripts, &fonts.merged, longest_names) {
-        misfits.extend(choice.check());
+impl Written {
+    /// Every message and option of the story, with the text a translated `Seen.txt` gives it. Empty
+    /// when that file is damaged or has other lines than Steam's.
+    #[must_use]
+    pub fn story(&self) -> &[StoryLine] {
+        &self.text.report.story
     }
-    for Misfit { at, text, what } in misfits {
-        let place = report.places.get(&at).cloned();
-        let place = place.unwrap_or_else(|| Place::json(line_entry(at)));
-        problems.push(Problem::of_text(place, &charset.decode(&text), &what));
-    }
-    let plates = wrap::plate::plates(&scripts, &joiner);
-    problems.extend(misfit_plates(
-        &plates,
-        longest_names,
-        &fonts.merged,
-        |plate| {
-            let text = charset.decode(plate);
-            let place = speakers::place(&text, &translation.speakers, &charset.decode(&joiner));
-            (text, place)
-        },
-    ));
-    problems.extend(wide_labels(&report, &fonts.merged, &charset));
-    if !problems.is_empty() {
-        return Err(BuildError::Problems(problems));
-    }
-    let encoded = text::encode(&scripts)?;
 
-    let seen = Seen::new(read(steam.join("Seen.txt"))?).map_err(ClashError::from)?;
-    let clashes = names::clashes(&seen)?;
-    let dangopedia = dango::data(&dangopedia, &report.unlocks, &fonts.merged)?;
-    let signed = eboot::patch(
-        &read(vita.join("eboot.bin"))?,
-        &read(license.to_owned())?,
-        &clashes,
-        &dangopedia,
-        &payload.data()?,
-        &strings,
-    )?;
-    let eboot_path = out.join("eboot.bin");
-    fs::write(&eboot_path, signed).map_err(|source| BuildError::Write {
-        path: eboot_path,
-        source,
-    })?;
+    /// Builds the text, fonts and game code, writing `eboot.bin` into `out`.
+    ///
+    /// `vita`, `steam` and `translation` are those of [`write_text`], and `license` is the player's
+    /// `NoNpDrm` license (`work.bin` or `.rif`). `out` is the rePatch folder's `PCSG00415`. The archive contents come back in
+    /// [`Built::archives`].
+    ///
+    /// # Errors
+    ///
+    /// Fails when an input does not read, the license does not decrypt the eboot or an output does not
+    /// write. Fails with every problem of the translation at once: characters the font can't draw, and
+    /// texts that don't fit the message window (`split`), the choices (`wrap::choice`), the speaker
+    /// plate or the save screen (`wrap::plate`), the Dangopedia page (`dango`) or the game's own
+    /// buffers (`strings` and `payload`).
+    pub fn build(
+        self,
+        vita: &Path,
+        steam: &Path,
+        license: &Path,
+        translation: &Translation,
+        out: &Path,
+    ) -> Result<Built, BuildError> {
+        let Self {
+            text:
+                Inserted {
+                    mut scripts,
+                    report,
+                    ..
+                },
+            strings,
+            dangopedia,
+            payload,
+            joiner,
+            charset,
+            fonts,
+            mut problems,
+        } = self;
+        problems.extend(payload.check(&fonts.merged, &charset));
+        problems.extend(dango::check(&dangopedia, &fonts.merged, &charset));
+        let (splits, mut misfits) = split::split(&mut scripts, &fonts.merged, &payload.names)?;
+        let longest = vec![wrap::widest_letter(&fonts.merged); NAME_MAX];
+        let longest_names = wrap::widest_names(&longest, &payload.names, &fonts.merged);
+        for choice in wrap::choice::choices(&scripts, &fonts.merged, longest_names) {
+            misfits.extend(choice.check());
+        }
+        for Misfit { at, text, what } in misfits {
+            let place = report.places.get(&at).cloned();
+            let place = place.unwrap_or_else(|| Place::json(line_entry(at)));
+            problems.push(Problem::of_text(place, &charset.decode(&text), &what));
+        }
+        let plates = wrap::plate::plates(&scripts, &joiner);
+        problems.extend(misfit_plates(
+            &plates,
+            longest_names,
+            &fonts.merged,
+            |plate| {
+                let text = charset.decode(plate);
+                let place = speakers::place(&text, &translation.speakers, &charset.decode(&joiner));
+                (text, place)
+            },
+        ));
+        problems.extend(wide_labels(&report, &fonts.merged, &charset));
+        if !problems.is_empty() {
+            return Err(BuildError::Problems(problems));
+        }
+        let encoded = text::encode(&scripts)?;
 
-    Ok(Built {
-        archives: BTreeMap::from([(text::SCRIPTS, encoded), ("imgsys", fonts.files)]),
-        text: report,
-        splits,
-    })
+        let seen = Seen::new(read(steam.join("Seen.txt"))?).map_err(ClashError::from)?;
+        let clashes = names::clashes(&seen)?;
+        let dangopedia = dango::data(&dangopedia, &report.unlocks, &fonts.merged)?;
+        let signed = eboot::patch(
+            &read(vita.join("eboot.bin"))?,
+            &read(license.to_owned())?,
+            &clashes,
+            &dangopedia,
+            &payload.data()?,
+            &strings,
+        )?;
+        let eboot_path = out.join("eboot.bin");
+        fs::write(&eboot_path, signed).map_err(|source| BuildError::Write {
+            path: eboot_path,
+            source,
+        })?;
+
+        Ok(Built {
+            archives: BTreeMap::from([(text::SCRIPTS, encoded), ("imgsys", fonts.files)]),
+            text: report,
+            splits,
+        })
+    }
 }
 
 /// The speaker plates that can't be shown with `names`: the longest one of each place, since a

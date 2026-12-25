@@ -158,7 +158,8 @@ impl Steam {
     }
 
     /// The translated script's term and description of the Dangopedia entry that Steam calls
-    /// `term`: those in the place where Steam's own script defines `term`.
+    /// `term`: those in the place where Steam's own script defines `term`. `None` when they are
+    /// still Steam's, since the database that Steam's page reads has a corrected English.
     #[must_use]
     pub fn translated_entry(&self, term: &str) -> Option<&(String, String)> {
         let translated = self.translated.as_ref()?;
@@ -167,7 +168,8 @@ impl Steam {
             .iter()
             .find_map(|(scene, definitions)| {
                 let at = definitions.iter().position(|(steams, _)| steams == term)?;
-                translated.definitions.get(scene)?.get(at)
+                let entry = translated.definitions.get(scene)?.get(at)?;
+                (entry != &definitions[at]).then_some(entry)
             })
     }
 

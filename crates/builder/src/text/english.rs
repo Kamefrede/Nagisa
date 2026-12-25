@@ -169,6 +169,12 @@ fn mark_terms(english: &mut English) {
     english.text = text;
 }
 
+/// The Dangopedia entries of the terms that `text` marks.
+pub fn marked_entries(text: &str) -> impl Iterator<Item = i32> {
+    text.split(TERM_MARK)
+        .filter_map(|rest| rest.split_once(TERM_MARK_END)?.0.parse().ok())
+}
+
 fn push_size(text: &mut String, percent: u32) {
     text.push_str(SIZE);
     text.push_str(&percent.to_string());

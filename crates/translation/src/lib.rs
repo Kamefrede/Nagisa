@@ -12,6 +12,7 @@
 //!
 //! What is wrong with a translation is a [`Problem`], so that all of it can be told at once.
 
+mod fill;
 mod json;
 mod problem;
 mod tokens;
@@ -22,7 +23,10 @@ use std::{fs, io};
 
 use json::{Json, Object};
 
+pub use fill::{FillError, Filled, StoryLine};
 pub use problem::{File, Place, Problem, letters, listed, quoted, shorten, too_wide};
+
+const FILE: &str = "translation.json";
 
 /// The English this repo ships. Its IDs are the only ones a translation may use.
 const ENGLISH: &str = include_str!("../../../translation/translation.json");
@@ -61,7 +65,9 @@ pub struct Translation {
     pub save_labels: Texts,
     /// Speaker names by Steam's English. Blank ones are Steam's.
     pub speakers: Texts,
-    /// Story lines, those of the English file and any the translation adds.
+    /// Story lines, those of the English file and any the translation adds. With a translated
+    /// `Seen.txt`, the lines that [`Self::fill`] wrote and nobody has edited since aren't among
+    /// them, since they follow that file.
     pub lines: BTreeMap<LineId, String>,
     /// The names on the opening's cards. Blank ones are Steam's.
     pub opening_cards: Texts,
@@ -119,16 +125,11 @@ impl Translation {
     ///
     /// Fails when `translation.json` can't be read, and as [`Self::parse`] does.
     pub fn load(folder: &Path) -> Result<Self, Error> {
-        let path = folder.join("translation.json");
-        let mut translation = match fs::read_to_string(&path) {
-            // Windows' Notepad may start a file with a byte order mark.
-            Ok(json) => Self::parse(json.trim_start_matches('\u{feff}'))?,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Self::english()?,
-            Err(source) => return Err(Error::Read { path, source }),
-        };
-        let seen = folder.join("Seen.txt");
-        if seen.is_file() {
-            translation.seen = Some(seen);
+        let path = folder.join(FILE);
+        let json = read(&path).map_err(|source| Error::Read { path, source })?;
+        let seen = Some(folder.join("Seen.txt")).filter(|seen| seen.is_file());
+        let mut translation = Self::with_seen(json.as_deref().unwrap_or(ENGLISH), seen)?;
+        if translation.seen.is_some() {
             let from_seen = translation.system.steams();
             translation.untranslated.retain(|entry| {
                 !entry.starts_with("save_labels.")
@@ -146,10 +147,18 @@ impl Translation {
     ///
     /// Fails when the text is no JSON.
     pub fn parse(json: &str) -> Result<Self, Error> {
+        Self::with_seen(json, None)
+    }
+
+    fn with_seen(json: &str, seen: Option<PathBuf>) -> Result<Self, Error> {
         let english: Json = serde_json::from_str(ENGLISH)?;
-        let file: Json = serde_json::from_str(json)?;
+        let mut file: Json = serde_json::from_str(json)?;
+        let mut merge = Merge {
+            glossary_entries: entry_count(&english, "glossary"),
+            ..Merge::default()
+        };
+        merge.take_generated(&mut file, seen.is_some());
         let shipped = file == english;
-        let mut merge = Merge::default();
         let mut english = merge.object("", Some(english));
         let mut file = merge.object("", Some(file));
         let mut both = |name: &str| (english.remove(name), file.remove(name));
@@ -157,7 +166,7 @@ impl Translation {
         let image = |token: &str| Some(tokens::image(token));
         let translation = Self {
             language: merge.language(both("language").1),
-            seen: None,
+            seen,
             characters: merge.characters(both("characters").1),
             system: merge.texts("system", both("system"), tokens::system),
             dates: merge.dates(both("dates")),
@@ -288,6 +297,7 @@ type Both = (Option<Json>, Option<Json>);
 /// Lays a translator's texts over the English ones, and converts them.
 #[derive(Default)]
 struct Merge {
+    glossary_entries: usize,
     /// The entries that stay in English.
     untranslated: Vec<String>,
     problems: Vec<Problem>,
@@ -320,6 +330,24 @@ impl Merge {
         }
     }
 
+    /// Takes the `generated` section out of `file`. When there is a `Seen.txt` for them to
+    /// `follow`, the lines that are as [`Translation::fill`] wrote them go too.
+    fn take_generated(&mut self, file: &mut Json, follow: bool) {
+        let Json::Object(Object { entries, .. }) = file else {
+            return;
+        };
+        let hashes = self.object("generated", entries.remove("generated"));
+        let (true, Some(Json::Object(lines))) = (follow, entries.get_mut("lines")) else {
+            return;
+        };
+        lines
+            .entries
+            .retain(|id, line| match (line, hashes.get(id)) {
+                (Json::Text(line), Some(Json::Text(hash))) => fill::hash(line) != *hash,
+                _ => true,
+            });
+    }
+
     /// The text of an entry, or `None` when it is missing or blank.
     fn given(&mut self, entry: &str, json: Option<Json>) -> Option<String> {
         let Json::Text(text) = json? else {
@@ -331,14 +359,20 @@ impl Merge {
 
     fn converted(&mut self, entry: &str, text: &str, token: Token) -> Option<String> {
         let quoted = problem::quoted_as_written(text);
-        if text.contains(|ch: char| ch == '\\' || ch.is_control()) {
+        if text.contains(tokens::is_forbidden) {
             let what = "has a backslash or a control character. Write a line break as {break}. \
                         The translators' guide lists the other tokens.";
             self.problem(entry, format!("{quoted} {what}"));
             return None;
         }
         let unknown = match tokens::convert(text, token) {
-            Ok(converted) => return Some(converted),
+            Ok(converted) => {
+                let Some(what) = tokens::wrong_term(text, self.glossary_entries) else {
+                    return Some(converted);
+                };
+                self.problem(entry, format!("{quoted} {what}"));
+                return None;
+            }
             Err(unknown) => unknown,
         };
         for token in unknown {
@@ -474,14 +508,10 @@ impl Merge {
 
     /// The entry's name and the text of each story line.
     fn by_message(&mut self, lines: Option<Json>) -> BTreeMap<LineId, (String, Json)> {
-        let message = |id: &str| -> Option<LineId> {
-            let (script, message) = id.split_once(':')?;
-            Some((u32::from_str_radix(script, 16).ok()?, message.parse().ok()?))
-        };
         let mut by_message = BTreeMap::new();
         for (id, text) in self.object("lines", lines) {
             let entry = within("lines", &id);
-            let Some(message) = message(&id) else {
+            let Some(message) = line_id(&id) else {
                 let what = "isn't named <script ID>:<message ID>, such as 05a743b:496.";
                 self.problem(&entry, what);
                 continue;
@@ -514,6 +544,39 @@ impl Merge {
         }
         characters
     }
+}
+
+/// How many entries the object called `section` has.
+fn entry_count(file: &Json, section: &str) -> usize {
+    let Json::Object(file) = file else {
+        return 0;
+    };
+    match file.entries.get(section) {
+        Some(Json::Object(section)) => section.entries.len(),
+        _ => 0,
+    }
+}
+
+/// The text of the `translation.json` at `path`, or `None` when there is none.
+fn read(path: &Path) -> io::Result<Option<String>> {
+    match fs::read_to_string(path) {
+        // Windows' Notepad may start a file with a byte order mark.
+        Ok(json) => Ok(Some(json.trim_start_matches('\u{feff}').to_owned())),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// The line that an entry of `lines` names.
+fn line_id(id: &str) -> Option<LineId> {
+    let (script, message) = id.split_once(':')?;
+    Some((u32::from_str_radix(script, 16).ok()?, message.parse().ok()?))
+}
+
+/// The entry of `lines` that names a line.
+#[must_use]
+pub fn line_name((script, message): LineId) -> String {
+    format!("{script:07x}:{message}")
 }
 
 /// The name of the entry `id` of `group`, where an empty name is the whole file.
@@ -736,7 +799,7 @@ mod tests {
             .skip(1)
             .filter_map(|rest| Some(rest.split_once("```")?.0))
             .collect();
-        assert_eq!(examples.len(), 11);
+        assert_eq!(examples.len(), 12);
         for example in examples {
             let mut problems = Translation::parse(&format!("{{{example}}}"))
                 .expect(example)

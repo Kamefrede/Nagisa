@@ -22,7 +22,7 @@ Addresses in these notes are virtual addresses in the decrypted eboot, whose cod
 
 The patcher reads its text from a folder called `translation` next to the executable. [The translators' guide](translating.md) describes the folder for the people who fill it: the entries, tokens and pictures, and what fits where. These notes cover how the code uses it.
 
-A text comes from `translation.json` first, then from the translated `Seen.txt`, then from Steam's English or Nagisa's own. The player's original Steam folder is always needed.
+A text comes from `translation.json` first, then from the translated `Seen.txt`, then from Steam's English or Nagisa's own. The patcher also writes the story of that `Seen.txt` into `translation.json` (see [The list of lines](#the-list-of-lines)). The player's original Steam folder is always needed.
 
 `crates/translation` loads the folder. The repo's `translation/translation.json` is Nagisa's own English, and the patcher embeds it. It also defines the IDs, by which the builder's tables name texts. It leaves `save_labels`, `speakers`, `glossary`, `opening_cards`, the notice and the names in `system` blank. They are Steam's text, which never enters the repo.
 
@@ -40,6 +40,7 @@ A text comes from `translation.json` first, then from the translated `Seen.txt`,
 | `opening_cards` | `crates/opening/src/cards.rs` |
 | `images`, `manual` | `crates/images/src/render.tsv` |
 | `credits` | `crates/ending/src/credits.txt` |
+| `generated` | `crates/translation/src/fill.rs` |
 
 `crates/translation/src/tokens.rs` turns the tokens in braces into each consumer's control codes. The style and icon names in `images` and `manual` are those of `styles.tsv` and `icons.tsv` in `crates/images/src`.
 
@@ -62,7 +63,22 @@ The translated file also gives the Dangopedia's entries, its notice and the name
 
 The save labels are the exception to `characters`. Steam also shows a `title()` string in the title bar of its window, so fan translations write it as Windows-1252. The patch always reads titles that way, and Steam's English titles are ASCII.
 
-A line of `lines` can't mark a Dangopedia term. Reading the message still unlocks the term's entry, because the builder keeps the unlocks of the Steam line it replaces.
+Steam's own `Seen.txt` in the folder gives the English patch. Its glossary definitions differ from those of `dangopedia.dbs` in 15 entries, and some are wrong. So a definition that is still Steam's gives way to the database.
+
+A line of `lines` marks a Dangopedia term with `{term:12}` and `{/term}`. The token has the number that the page shows, and the script's `\D` mark counts from 0. Reading the message also unlocks the entries of the Steam line it replaces, even when the line leaves the term out.
+
+### The list of lines
+
+Translators need to see which ID belongs to which line. So a run with a `Seen.txt` in the folder writes every story message and option into `lines`, 103,342 of them, and the file grows to about 10 MB. `builder::Written::story` lists them, with the text the script would get. `crates/translation/src/fill.rs` turns the control codes into tokens and writes the file. It adds about a second to a run.
+
+- The list is in the order of the story. The scripts' IDs are hashes, so `insert.rs` orders the scripts by the Steam scenes of their lines, and takes the middle line of each. `lines` as a whole takes this order, the translator's own lines included. Lines that name nothing in the story go last.
+- `generated` holds a hash for each written line: the first 6 bytes of the SHA-256 of its text in `translation.json`, in UTF-8 and in hexadecimal. A line that matches its hash is no override. The builder takes the text from `Seen.txt`, so an untouched list can't change the patch. Any other line is the translator's. 48 bits keep the chance that an edited line matches its old hash below one in 10^14.
+- An edited line keeps its old hash, so undoing the edit makes it follow `Seen.txt` again.
+- Without a `Seen.txt`, hashes mean nothing and every line is an override. A shared `translation.json` then still has its whole story.
+- A text is written only when its tokens read back as the same control codes. Others are left out and counted. Neither Steam's file nor the Spanish fan translation has any.
+- Nothing is written when `Seen.txt` can't be read or has other lines than Steam's. Other problems don't stop the list, since its IDs help to fix them.
+- The rest of the file is copied byte for byte, apart from the line breaks between sections. serde_json's `RawValue` gives each value as it is written, so nothing unknown or repeated is lost.
+- The new file is written beside the old one as `._translation.json`, then renamed over it. When that fails, the patcher prints a notice and goes on.
 
 ### The overrides folder
 

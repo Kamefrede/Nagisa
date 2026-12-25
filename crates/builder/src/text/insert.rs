@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use psb::{EditError, Instruction, Message, Script, SjisString};
 use reallive::{Item, Line};
-use translation::{Place, Problem};
+use translation::{File, Place, Problem, StoryLine, line_name};
 
 use super::align::{Entry, Kind, Steam, SteamRef, TEST_SCRIPTS, Target, Unmatched};
 use super::english::{self, Honorifics, Sizing};
@@ -77,6 +77,9 @@ pub struct Report {
     pub save_labels: Vec<(SjisString, Place)>,
     /// Where each message and choice took its text from.
     pub places: BTreeMap<MessageRef, Place>,
+    /// Every message and option, script by script in the order of the story, with the text a
+    /// translated `Seen.txt` gives it.
+    pub story: Vec<StoryLine>,
     /// Entries of `lines` that name no story message.
     pub problems: Vec<Problem>,
 }
@@ -102,8 +105,8 @@ pub struct Sources<'a> {
 }
 
 /// The entry of `translation.json` that names a story message.
-pub(crate) fn line_entry((script, message): MessageRef) -> String {
-    format!("lines.{script:07x}:{message}")
+pub(crate) fn line_entry(at: MessageRef) -> String {
+    format!("lines.{}", line_name(at))
 }
 
 /// Writes the new text into every story script, given each script's alignment from
@@ -121,10 +124,12 @@ pub fn insert(
     let mut report = Report::default();
     let mut missing = Vec::new();
     let mut used = BTreeSet::new();
+    let mut in_story = BTreeMap::new();
     for ((id, script), (_, entries)) in scripts.iter_mut().zip(aligned) {
         if TEST_SCRIPTS.contains(id) {
             continue;
         }
+        in_story.insert(*id, place_in_story(entries));
         let mut writer = ScriptWriter {
             id: *id,
             script,
@@ -142,6 +147,11 @@ pub fn insert(
             }
         }
     }
+    report.story.sort_by_key(|line| {
+        let script = line.id.0;
+        let middle = in_story.get(&script).copied().flatten();
+        (middle.is_none(), middle, script)
+    });
     if !missing.is_empty() {
         return Err(InsertError::MissingOverrides(missing));
     }
@@ -161,6 +171,20 @@ pub fn insert(
         )
     }));
     Ok(report)
+}
+
+/// Where a script plays in the story, by Steam's scenes: the middle one of its lines there, since a
+/// few of its lines may be shared with scenes far away.
+fn place_in_story(entries: &[Entry]) -> Option<SteamRef> {
+    let mut lines: Vec<SteamRef> = entries
+        .iter()
+        .filter_map(|entry| match &entry.target {
+            Target::Steam { lines, .. } => lines.first().copied(),
+            Target::Unmatched(_) => None,
+        })
+        .collect();
+    lines.sort_unstable();
+    lines.get(lines.len() / 2).copied()
 }
 
 struct ScriptWriter<'a> {
@@ -184,6 +208,7 @@ impl<'a> ScriptWriter<'a> {
         let at = (self.id, entry.id);
         let parts = extra_parts(self.script, entry.at);
         if let Some((english, place)) = self.english(at, entry, &message, !parts.is_empty())? {
+            self.tell(at, &english, &place);
             let text = self.charset.encode(&english, &place);
             self.report.places.insert(at, place);
             let speaker = self.speaker(&message.speaker);
@@ -238,6 +263,12 @@ impl<'a> ScriptWriter<'a> {
         Ok(Some((english, self.steam_place(first, at))))
     }
 
+    /// Adds a message or option to [`Report::story`].
+    fn tell(&mut self, id: MessageRef, text: &str, place: &Place) {
+        let text = (place.file == File::Seen).then(|| text.to_owned());
+        self.report.story.push(StoryLine { id, text });
+    }
+
     fn shown_lines(&self, lines: &[SteamRef]) -> Vec<&'a Line> {
         lines
             .iter()
@@ -248,8 +279,8 @@ impl<'a> ScriptWriter<'a> {
             .collect()
     }
 
-    /// Text of our own marks no Dangopedia terms. Reading it still unlocks the entries of the
-    /// Steam lines it replaces, which may have no other line.
+    /// Text of our own may leave out the Dangopedia terms of the Steam lines it replaces. Reading it
+    /// still unlocks their entries, which may have no other line.
     fn keep_unlocks(&mut self, at: MessageRef, entry: &Entry, japanese: &str) {
         let Target::Steam { lines, .. } = &entry.target else {
             return;
@@ -282,6 +313,7 @@ impl<'a> ScriptWriter<'a> {
             self.miss(at, &speaker, &text);
             return Ok(());
         };
+        self.tell(at, &english, &place);
         let speaker = self.speaker(&speaker);
         let text = self.charset.encode(&english, &place);
         self.report.places.insert(at, place);
@@ -326,6 +358,7 @@ impl<'a> ScriptWriter<'a> {
             let Some((text, place)) = text else {
                 continue;
             };
+            self.tell(at, &text, &place);
             if text.contains('\\') {
                 self.report.problems.push(Problem::new(
                     place,
@@ -356,7 +389,13 @@ impl<'a> ScriptWriter<'a> {
         };
         self.used.insert(at);
         let (english, place) = match row {
-            Override::Own(own) => (own.clone(), Place::json(line_entry(at))),
+            Override::Own(own) => {
+                for entry in english::marked_entries(own) {
+                    self.unlock(at, Some(entry));
+                    self.report.terms.push((at, Some(entry)));
+                }
+                (own.clone(), Place::json(line_entry(at)))
+            }
             &Override::Steam(line) => {
                 let Some(Item::Line(shown)) = self.sources.steam.shown(line) else {
                     return Err(InsertError::NotALine { at, line });
@@ -550,11 +589,31 @@ mod tests {
         assert_eq!(texts, ["Hola.", r"\D3;té\D;"]);
         let unlocks = BTreeMap::from([(3, BTreeSet::from([130]))]);
         assert_eq!(report.unlocks, unlocks);
+        let line = |message, text: Option<&str>| StoryLine {
+            id: (SCRIPT, message),
+            text: text.map(str::to_owned),
+        };
+        assert_eq!(
+            report.story,
+            [line(1, Some("Hola.")), line(2, Some(r"\D3;té\D;"))]
+        );
 
         let (texts, report) = insert_with(&[((SCRIPT, 2), "Un té.")]).expect("inserts");
         assert_eq!(texts, ["Hola.", "Un té."]);
         assert_eq!(report.unlocks, unlocks);
         assert_eq!(report.overridden.len(), 1);
+        assert_eq!(report.story, [line(1, Some("Hola.")), line(2, None)]);
+    }
+
+    #[test]
+    fn a_line_of_the_file_can_mark_a_term_which_reading_it_unlocks() {
+        let (texts, report) = insert_with(&[((SCRIPT, 1), r"Un \D7;café\D;.")]).expect("inserts");
+        assert_eq!(texts[0], r"Un \D7;café\D;.");
+        assert_eq!(report.unlocks[&7], BTreeSet::from([129]));
+        assert_eq!(
+            report.terms,
+            [((SCRIPT, 1), Some(7)), ((SCRIPT, 2), Some(3))]
+        );
     }
 
     /// Inserts Steam's choice of "First" and "Second", with `lines` in the translation, and
