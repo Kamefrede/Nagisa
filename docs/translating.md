@@ -4,7 +4,7 @@ Nagisa can build the CLANNAD Vita patch in your language. You write the texts, a
 
 The repository holds this guide as `docs/translating.md`. The download holds it as `TRANSLATING.md`.
 
-## What you need
+## Requirements
 
 - The patcher, unpacked from its zip, with all its files kept together.
 - Your copy of the Vita game and your Steam copy of CLANNAD, as `README.txt` describes. The Steam copy must be unmodified. When you installed a fan translation into it, take the translated `Seen.txt` out first, then verify the game's files in Steam.
@@ -35,8 +35,6 @@ A text comes from the first of these places that has it:
 2. Your translated `Seen.txt`.
 3. Steam's English, or Nagisa's own.
 
-So `translation.json` can correct anything in `Seen.txt`.
-
 With a `Seen.txt` in the folder, the patcher writes the whole story into the [`lines`](#lines) section of `translation.json`. You can then edit any line there. A line that you haven't edited keeps following `Seen.txt`.
 
 ## Quick start with a Steam fan translation
@@ -46,10 +44,10 @@ A fan translation of the Steam release replaces its `Seen.txt`. The patcher can 
 1. Copy the translated `Seen.txt` into `translation/`.
 2. Open `translation/translation.json` and set `language` to the name of your language.
 3. Run the patcher. It lists everything that doesn't fit yet (see [The report](#the-report)).
-4. When the report says that a character "no longer shows as itself", fill in [`characters`](#characters). The report quotes a text with the character, which tells you its letter.
+4. When the report says that a character "no longer shows as itself", fill in [`characters`](#characters).
 5. Run the patcher again, until the report is gone.
-6. Translate the rest of `translation.json`: the menus, the manual, the credits and the lines that only the Vita has.
-7. Correct the story where you want to. The first run has written every line of it into [`lines`](#lines).
+6. Translate the rest of `translation.json`: the menus, the manual, the credits, the names of speakers and the lines that only the Vita has.
+7. Correct the story where you want to. The patcher has written every line of it into [`lines`](#lines).
 
 Close `translation.json` in your editor before you run the patcher, and open it again after. Otherwise your editor may save an older copy over the new one.
 
@@ -65,9 +63,14 @@ You can translate the story bit by bit. What you haven't translated yet stays in
 
 ## translation.json
 
-The file that comes with the patcher holds all of Nagisa's own English. Some of its entries are blank. Those are Steam's text, and the patcher takes it from `Seen.txt`. Fill one in to replace it.
+The file that comes with the patcher holds all of Nagisa's own English. Some of its entries are blank, because their English is Steam's. Fill one in to replace it.
 
-An entry that you leave blank or remove stays in English. The patcher prints how many do. Story lines are the exception: with a `Seen.txt`, the patcher fills them in again.
+When you leave one blank, its text comes from here:
+
+- `save_labels`, `glossary`, and the blank entries of `system`: your `Seen.txt`. Without one, they stay in English.
+- `speakers` and `opening_cards`: always Steam's English, even with a translated `Seen.txt`. Translate these in `translation.json`.
+
+Any other entry that you leave blank or remove stays in English. The patcher prints how many do. Story lines are the exception: with a `Seen.txt`, the patcher fills them in again.
 
 These rules hold for every entry:
 
@@ -86,7 +89,9 @@ The name of the translation, which the patcher prints and the patch's README nam
 
 ### characters
 
-`Seen.txt` is stored in Shift-JIS, a Japanese encoding without accented letters. A fan translation stores each such letter as a Japanese character that it doesn't need, mostly half-width katakana. This section says which letter each one stands for:
+You need this section only when your `Seen.txt` comes from a fan translation.
+
+`Seen.txt` can't store letters such as `é`. A fan translation stores another character instead, mostly a small Japanese one, so `café` may be stored as `caf｢`. List each of those characters with the letter that it stands for:
 
 ```json
 "characters": {
@@ -95,7 +100,16 @@ The name of the translation, which the patcher prints and the patch's README nam
 }
 ```
 
-Your fan translation's table differs from this example. The section applies to `Seen.txt` alone. Leave it out when you have no `Seen.txt`. When you change it, the next run corrects the letters of the lines in `lines` that you haven't edited.
+The characters differ between fan translations. To find yours:
+
+1. Run the patcher. The report names each small Japanese character once, and quotes a text that has it.
+2. Work out the letter from the word. `caf｢` must be `café`, so `｢` is `é`.
+3. Write the character on the left and the letter on the right. Copy the character from the report.
+4. Run the patcher again. It corrects every line that you haven't edited.
+
+List every character that the report names, even when the game's font has its letter built in.
+
+The report finds only the small Japanese characters. When the story shows another wrong character in the game, add it here too. When the name of a save shows one, write that name in [`save_labels`](#save_labels) instead, since this section doesn't change it.
 
 ### system
 
@@ -168,11 +182,11 @@ An ID is the number of the game's script in hexadecimal, a colon, then the numbe
 
 The file comes with 141 lines that only the Vita has. With a `Seen.txt` in the folder, the patcher adds every other line and every option of a choice, about 103,000 in all. They come in the order of the story, one scene after the other. The file then takes about 10 MB, which VS Code handles well. Notepad may be slow.
 
-What happens to a line depends on what you do with it:
+With a `Seen.txt` in the folder, each run of the patcher treats a line by what you did with it:
 
-- **You leave it alone.** It follows `Seen.txt`. When you replace `Seen.txt` or change `characters`, the next run updates it.
-- **You edit it.** It is yours. It wins over `Seen.txt`, and the patcher never changes it.
-- **You delete it or leave it blank.** The next run fills it in from `Seen.txt` again.
+- A line that you haven't edited follows `Seen.txt`. When you replace `Seen.txt` or change `characters`, the next run updates it.
+- A line that you have edited wins over `Seen.txt`. The patcher never changes it.
+- A line that you deleted or left blank is filled in from `Seen.txt` again.
 
 These rules hold for the text:
 
@@ -286,7 +300,7 @@ Texts of `images` and `manual` may change style and show button icons. Copy thes
 
 For example: `"Press {@○} to open it. {man-link}→ See p.12{}"`.
 
-## Which letters you can use
+## Supported letters
 
 The story, the menus' prompts and the save screen use the game's text font:
 
@@ -295,7 +309,9 @@ The story, the menus' prompts and the save screen use the game's text font:
 - Your translation may use up to 48 other letters, such as `ó`, `¿` or `É`. A capital counts as a letter of its own.
 - Greek and Cyrillic letters work, but show in the game's wide Japanese style. A speaker's name takes two bytes for each.
 
-The images, the manual and the opening's cards have only the letters of Western European languages (Latin-1), such as `ß`, `ø` and `¿`. They lack `ő`, `ł`, `œ` and all Greek and Cyrillic letters. The staff rolls use the font of the story, which has more letters.
+The images, the manual and the opening's cards have only the letters of Western European languages (Latin-1), such as `ß`, `ø` and `¿`. They lack `ő`, `ł`, `œ` and all Greek and Cyrillic letters. The patcher reports each one that is missing, and builds no patch until you replace it. Write a plain letter there, such as `l` for `ł`. The staff rolls use the font of the story, which has more letters.
+
+Two lines of the story also show as images: `ce87696:479` and `ce87696:481`. They may use only the letters of the images. When the report names one of them, change it in [`lines`](#lines).
 
 The player's name takes only the letters A to Z without accents, and digits.
 
@@ -306,11 +322,11 @@ The player's name takes only the letters A to Z without accents, and digits.
 - Keep every scene, and add none.
 - Keep every line, choice and voice of a scene in its order.
 - Keep the number of options of each choice, and of the titles, character names and glossary entries that a scene sets.
-- Rebuild it for the version of the engine that Steam's file uses, 10002.
+- Keep the version of the engine that Steam's file uses, 10002. When the report says that yours has another, someone who knows RealLive tools must build the file again.
 
 You may change all text and the speaker tags. The patcher ignores the tags and takes the speakers from Steam's file.
 
-The strings that set the title of Steam's window are the names of saves on the Vita. The patcher reads them as Windows-1252, as Windows shows them, and doesn't apply `characters` to them.
+The strings that set the title of Steam's window are the names of saves on the Vita. The patcher reads them as Windows-1252, as Windows shows them, and doesn't apply `characters` to them. A translation whose language uses another encoding, such as Polish, shows wrong letters there, and the report can't tell. Write those names in [`save_labels`](#save_labels).
 
 ## Lines that are too long
 
@@ -397,7 +413,7 @@ These pictures can be replaced:
 - 116×184: `MN_SLB_BTN01`
 - 42×120: `MN_SLB_PAGE00`, `MN_SLB_PAGE01`, `MN_SLB_PAGE02`, `MN_SLB_PAGE03`, `MN_SLB_PAGE04`
 
-### What shows of a picture
+### Visible parts of a picture
 
 The Vita's screen is wider than Steam's, so the patch doesn't show every part of a picture. Columns and rows count from 0 at the top left.
 
