@@ -298,6 +298,51 @@ fn every_rendered_image_renders_and_round_trips() {
     }
 }
 
+/// Two story lines are drawn into images. Those of `translation.json` go there too, without their
+/// control codes.
+#[test]
+fn a_story_line_of_the_translation_goes_into_its_image() {
+    let Some((vita, steam)) = game_dirs() else {
+        eprintln!("skipped: CLANNADVITA_VITA_DIR or CLANNADVITA_STEAM_DIR is not set");
+        return;
+    };
+    let render = |first: &str, second: &str| {
+        let json = format!(
+            r#"{{"language": "Test", "lines": {{"ce87696:479": "{first}", "ce87696:481": "{second}"}}}}"#
+        );
+        let translation = Translation::parse(&json).unwrap();
+        assert_eq!(translation.problems, []);
+        let mut specs = images::specs(&translation).unwrap();
+        specs.retain(|spec| {
+            let fades = |step: &Step| matches!(step.operation, Operation::Fade(_));
+            spec.steps.iter().any(fades)
+        });
+        assert_eq!(specs.len(), 4);
+        images::render_specs(&vita, &steam, &translation, specs)
+    };
+    let pixels = |first: &str, second: &str| -> Vec<_> {
+        let rendered = render(first, second).unwrap();
+        rendered.into_iter().map(|item| item.image.pixels).collect()
+    };
+
+    let steams = pixels("", "");
+    let own = pixels("Puedo llevarte.", "Al lugar de los deseos.");
+    assert!(steams.iter().zip(&own).all(|(steams, own)| steams != own));
+    let coded = pixels(
+        "Puedo{break}llevarte.",
+        &format!("Al {{term:{}}}lugar{{/term}} de los deseos.", 1),
+    );
+    assert!(own == coded, "a control code shows in an image");
+
+    let Err(images::Error::Problems(problems)) = render("Puedo.", "Do miejsca życzeń.") else {
+        panic!("the image fonts lack ż and ń");
+    };
+    assert!(problems.iter().all(|problem| {
+        let problem = problem.to_string();
+        problem.starts_with("lines.ce87696:481: ") && problem.contains("'ń', 'ż'")
+    }));
+}
+
 /// Every button icon cuts cleanly from the game: ink reaches full strength inside the crop and
 /// never touches its edge, so the coordinates hold the whole glyph and nothing next to it.
 #[test]

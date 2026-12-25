@@ -123,7 +123,8 @@ pub struct Fade {
     pub frames: usize,
     /// Rows from one frame's top to the next.
     pub pitch: usize,
-    /// The Steam line, as `@seen:<scene>:<item>`.
+    /// The story line, as `@seen:<scene>:<item>:<script>:<message>`: its place in `Seen.txt`,
+    /// then its ID in the `lines` of `translation.json`.
     pub text: &'static str,
 }
 

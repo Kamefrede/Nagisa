@@ -129,6 +129,31 @@ pub fn letters(text: &str) -> usize {
         .count()
 }
 
+/// A story line as an image shows it: on one row, without its control codes. The player's name
+/// stays a token, since no image can show it.
+#[must_use]
+pub fn plain(text: &str) -> String {
+    let readable = readable(text);
+    let mut plain = String::with_capacity(readable.len());
+    let mut rest = readable.as_str();
+    while let Some((before, token, after)) = rest.split_once('{').and_then(|(before, rest)| {
+        let (token, after) = rest.split_once('}')?;
+        Some((before, token, after))
+    }) {
+        plain.push_str(before);
+        match token {
+            "break" | "click" => plain.push(' '),
+            "surname" | "given_name" => {
+                let _ = write!(plain, "{{{token}}}");
+            }
+            _ => {}
+        }
+        rest = after;
+    }
+    plain.push_str(rest);
+    plain.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// `text` between quotation marks, with its control codes as the tokens of `translation.json`.
 /// A long text is cut short.
 #[must_use]
@@ -213,6 +238,15 @@ mod tests {
         );
         let long = format!("{} end", "word ".repeat(12));
         assert_eq!(quoted(&long), format!("\"{}…\"", long[..59].trim_end()));
+    }
+
+    #[test]
+    fn a_plain_line_keeps_only_what_an_image_can_show() {
+        assert_eq!(
+            plain(r"\s125Al \D12;lugar\D;\Ndonde\f se cumplen.").as_str(),
+            "Al lugar donde se cumplen."
+        );
+        assert_eq!(plain("Ven, ＊Ｂ."), "Ven, {given_name}.");
     }
 
     #[test]

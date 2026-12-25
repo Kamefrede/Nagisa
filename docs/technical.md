@@ -444,7 +444,7 @@ Most image families scale by 0.75, Steam's 1280×960 against the Vita's layouts.
 
 ### Rendered images
 
-`crates/images/src/render.tsv` and `styles.tsv` describe every rendered image and manual page as steps. Erase steps rebuild the background under the Japanese, and text steps lay out the English that an ID names in `translation.json`. A `@seen:<scene>:<item>` text is read from the translated `Seen.txt`, or else the player's, at build time, so Steam's text never enters the repo.
+`crates/images/src/render.tsv` and `styles.tsv` describe every rendered image and manual page as steps. Erase steps rebuild the background under the Japanese, and text steps lay out the English that an ID names in `translation.json`. A `@seen:<scene>:<item>:<script>:<message>` text is a story line, read at build time, so Steam's text never enters the repo. It comes from the `lines` entry that `<script>:<message>` names, then the translated `Seen.txt`, then the player's.
 
 The manual's button icons are cut from the player's own pages at build time, and `icons.tsv` holds only their positions. They join the text's mask, so they take the text's colour. Manual pages are written back as 8-bit PNGs on each page's own palette. rePatch can replace manual pages but not delete them, so all 26 ship.
 

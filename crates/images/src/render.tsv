@@ -821,16 +821,16 @@ imgcg/102a78f	text	446	354	291	52	note,c,rot=-48.6	dedication
 imgcg/102a78f	text	547	354	298	52	note,c,rot=-50.0	message
 imgcg/776ac0d	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
 imgcg/776ac0d	erase	0	0	1024	910	clear	-
-imgcg/776ac0d	fade	0	0	640	20	fade-small,45,20	@seen:6416:468
+imgcg/776ac0d	fade	0	0	640	20	fade-small,45,20	@seen:6416:468:ce87696:481
 imgcg/c2a7fa8	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
 imgcg/c2a7fa8	erase	0	0	1024	910	clear	-
-imgcg/c2a7fa8	fade	0	0	640	20	fade-small,45,20	@seen:6416:466
+imgcg/c2a7fa8	fade	0	0	640	20	fade-small,45,20	@seen:6416:466:ce87696:479
 imgscr/941ba18	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
 imgscr/941ba18	erase	0	0	1024	1360	clear	-
-imgscr/941ba18	fade	0	0	960	30	fade-large,45,30	@seen:6416:468
+imgscr/941ba18	fade	0	0	960	30	fade-large,45,30	@seen:6416:468:ce87696:481
 imgscr/5ebba86	image	-	-	-	-	story	Fade-in line, 45 frames, English from Steam’s script
 imgscr/5ebba86	erase	0	0	1024	1360	clear	-
-imgscr/5ebba86	fade	0	0	960	30	fade-large,45,30	@seen:6416:466
+imgscr/5ebba86	fade	0	0	960	30	fade-large,45,30	@seen:6416:466:ce87696:479
 imgcg/9323214	image	-	-	-	-	story,baseball_cards_and_scoreboard	Baseball game stat cards and scoreboard
 imgcg/9323214	erase	13	34	123	27	cols	-
 imgcg/9323214	erase	260	13	252	18	clear	-

@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use translation::{Place, Problem, Translation};
+use translation::{LineId, Place, Problem, Translation, line_id, line_name, plain};
 
 use crate::Error;
 use crate::choice;
@@ -20,7 +20,7 @@ use crate::raster::Rgba;
 use crate::spec::{Fade, Operation, Spec, Style, Target, specs, styles};
 use crate::text::{self, TextError, blur_mask, composite, sample, to_f32};
 
-/// Steam lines drawn into images, as `@seen:<scene>:<item>` in `render.tsv`.
+/// Story lines drawn into images, as `@seen:<scene>:<item>:<script>:<message>` in `render.tsv`.
 const SEEN_PREFIX: &str = "@seen:";
 
 /// A rendered image next to its original.
@@ -78,7 +78,7 @@ pub fn render_specs(
     let mut rendered = Vec::new();
     let mut problems = Vec::new();
     for spec in specs {
-        let lines = steam_lines(&spec, steam_dir, translation, &mut scripts)?;
+        let lines = story_lines(&spec, steam_dir, translation, &mut scripts)?;
         let render = |before: &Rgba| match render(&spec, before, &styles, &icons, &lines) {
             Err(Error::Problems(found)) => Ok(Err(found)),
             image => image.map(Ok),
@@ -197,9 +197,17 @@ impl Scripts {
         })
     }
 
-    /// The text of a line: the translated one, or else Steam's where the translated script lacks
-    /// the line, which the builder reports.
-    fn line(&self, scene: u16, item: usize, translation: &Translation) -> Option<String> {
+    /// The text of a line: that of `translation.json`, then the translated script's, or else
+    /// Steam's where the translated script lacks the line, which the builder reports.
+    fn line(&self, reference: &Reference, translation: &Translation) -> Option<StoryLine> {
+        let &Reference { scene, item, id } = reference;
+        let entry = format!("lines.{}", line_name(id));
+        if let Some(own) = translation.lines.get(&id) {
+            return Some(StoryLine {
+                place: Place::json(entry),
+                text: plain(own),
+            });
+        }
         let line = |seen: &reallive::Seen| {
             let mut items = seen.scene(scene).ok()??.items().ok()?;
             match (item < items.len()).then(|| items.swap_remove(item))? {
@@ -211,24 +219,45 @@ impl Scripts {
             reallive::replace_characters(&mut text, &translation.characters);
             text
         });
-        translated.or_else(|| line(&self.steam))
+        Some(StoryLine {
+            place: Place::seen(format!("scene {scene}, line {item} ({entry})")),
+            text: translated.or_else(|| line(&self.steam))?,
+        })
     }
 }
 
-/// The scene and line that `@seen:<scene>:<item>` names.
-fn steam_line(reference: &str) -> Option<(u16, usize)> {
-    let (scene, item) = reference.strip_prefix(SEEN_PREFIX)?.split_once(':')?;
-    Some((scene.parse().ok()?, item.parse().ok()?))
+/// A story line that an image shows, and where the translator wrote it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoryLine {
+    pub place: Place,
+    pub text: String,
 }
 
-/// The Steam lines the spec's fade steps name, by their `@seen:` reference, from the translated
-/// `Seen.txt` when there is one.
-fn steam_lines(
+/// What `@seen:<scene>:<item>:<script>:<message>` names.
+struct Reference {
+    scene: u16,
+    item: usize,
+    id: LineId,
+}
+
+impl Reference {
+    fn parse(reference: &str) -> Option<Self> {
+        let mut parts = reference.strip_prefix(SEEN_PREFIX)?.splitn(3, ':');
+        Some(Self {
+            scene: parts.next()?.parse().ok()?,
+            item: parts.next()?.parse().ok()?,
+            id: line_id(parts.next()?)?,
+        })
+    }
+}
+
+/// The story lines the spec's fade steps name, by their `@seen:` reference.
+fn story_lines(
     spec: &Spec,
     steam_dir: &Path,
     translation: &Translation,
     scripts: &mut Option<Scripts>,
-) -> Result<HashMap<&'static str, String>, Error> {
+) -> Result<HashMap<&'static str, StoryLine>, Error> {
     let mut lines = HashMap::new();
     for step in &spec.steps {
         let Operation::Fade(Fade { text, .. }) = step.operation else {
@@ -238,14 +267,14 @@ fn steam_lines(
             line: step.line,
             reason,
         };
-        let (scene, item) =
-            steam_line(text).ok_or_else(|| bad("a Steam line is @seen:<scene>:<item>"))?;
+        let reference = Reference::parse(text)
+            .ok_or_else(|| bad("a story line is @seen:<scene>:<item>:<script>:<message>"))?;
         let scripts = match scripts {
             Some(scripts) => scripts,
             None => scripts.insert(Scripts::read(steam_dir, translation)?),
         };
         let line = scripts
-            .line(scene, item, translation)
+            .line(&reference, translation)
             .ok_or_else(|| bad("the Steam line does not exist"))?;
         lines.insert(text, line);
     }
@@ -255,7 +284,7 @@ fn steam_lines(
 /// Runs a spec's steps on a copy of `original`.
 ///
 /// `icons` are the button icons of `icons.tsv`, as [`icon::load`] cuts them. `lines` maps each
-/// `@seen:` reference of the spec to its Steam text.
+/// `@seen:` reference of the spec to its story line.
 ///
 /// # Errors
 ///
@@ -266,7 +295,7 @@ pub fn render<S: std::hash::BuildHasher>(
     original: &Rgba,
     styles: &[Style],
     icons: &[Icon],
-    lines: &HashMap<&'static str, String, S>,
+    lines: &HashMap<&'static str, StoryLine, S>,
 ) -> Result<Rgba, Error> {
     let mut canvas = original.clone();
     let mut problems = Vec::new();
@@ -320,19 +349,17 @@ pub fn render<S: std::hash::BuildHasher>(
             }
             Operation::Fade(fade) => {
                 let style = find(fade.style)?;
-                let line = lines
+                let StoryLine { place, text } = lines
                     .get(fade.text)
-                    .ok_or_else(|| bad("the Steam line was not loaded"))?;
+                    .ok_or_else(|| bad("the story line was not loaded"))?;
                 if rect.y + fade.pitch * (fade.frames - 1) + rect.height > canvas.height {
                     return Err(bad("the frames leave the image"));
                 }
-                let (scene, item) =
-                    steam_line(fade.text).ok_or_else(|| bad("the Steam line was not loaded"))?;
-                let place = Place::seen(format!("scene {scene}, line {item}"));
-                if line.trim().is_empty() {
-                    problems.push(Problem::new(place, "is blank, but an image shows it."));
-                } else if let Err(error) = fade_frames(&mut canvas, rect, fade, style, line) {
-                    problems.push(Problem::of_text(place, line, &error.to_string()));
+                if text.trim().is_empty() {
+                    let what = "is blank, but an image shows it.";
+                    problems.push(Problem::new(place.clone(), what));
+                } else if let Err(error) = fade_frames(&mut canvas, rect, fade, style, text) {
+                    problems.push(Problem::of_text(place.clone(), text, &error.to_string()));
                 }
             }
         }

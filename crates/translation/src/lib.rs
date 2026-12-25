@@ -24,7 +24,7 @@ use std::{fs, io};
 use json::{Json, Object};
 
 pub use fill::{FillError, Filled, StoryLine};
-pub use problem::{File, Place, Problem, letters, listed, quoted, shorten, too_wide};
+pub use problem::{File, Place, Problem, letters, listed, plain, quoted, shorten, too_wide};
 
 const FILE: &str = "translation.json";
 
@@ -568,7 +568,9 @@ fn read(path: &Path) -> io::Result<Option<String>> {
 }
 
 /// The line that an entry of `lines` names.
-fn line_id(id: &str) -> Option<LineId> {
+/// The line that an entry of `lines` names.
+#[must_use]
+pub fn line_id(id: &str) -> Option<LineId> {
     let (script, message) = id.split_once(':')?;
     Some((u32::from_str_radix(script, 16).ok()?, message.parse().ok()?))
 }
