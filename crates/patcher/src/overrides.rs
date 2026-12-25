@@ -298,7 +298,7 @@ mod tests {
             .split_once("These pictures can be replaced:")
             .expect("the list's introduction");
         let (list, _) = rest
-            .split_once("### What shows of a picture")
+            .split_once("### Visible parts of a picture")
             .expect("the section after the list");
         let listed: Vec<&str> = list
             .lines()
